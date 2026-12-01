@@ -96,22 +96,25 @@ adminTest.describe('the district’s side navigation', () => {
     // Files asks for the site first, as Pages does.
     await expect(page.locator('#nav-file-library')).toHaveAttribute('aria-controls', 'site-flyout')
     // Payload's own groups are drawn once, inside the fold, and nowhere else.
-    await expect(page.locator('#nav-pages')).toHaveCount(1)
-    await expect(page.locator('#nav-everything-else #nav-pages')).toHaveCount(1)
+    await expect(page.locator('#nav-tenants')).toHaveCount(1)
+    await expect(page.locator('#nav-everything-else #nav-tenants')).toHaveCount(1)
+    // ...less what the menu above already opens: nothing is listed twice (Jason, 2026-12-01).
+    for (const slug of ['pages', 'posts', 'events', 'alerts', 'users', 'resources'])
+      await expect(page.locator(`#nav-${slug}`), slug).toHaveCount(0)
 
     await setFold(page, false)
-    await expect(page.locator('#nav-pages')).toBeHidden()
+    await expect(page.locator('#nav-tenants')).toBeHidden()
     await setFold(page, true)
-    await expect(page.locator('#nav-pages')).toBeVisible()
+    await expect(page.locator('#nav-tenants')).toBeVisible()
 
     // Remembered: still open on the next screen.
     await page.reload()
     await showNav(page)
-    await expect(page.locator('#nav-pages')).toBeVisible()
+    await expect(page.locator('#nav-tenants')).toBeVisible()
     await setFold(page, false)
     await page.reload()
     await showNav(page)
-    await expect(page.locator('#nav-pages')).toBeHidden()
+    await expect(page.locator('#nav-tenants')).toBeHidden()
   })
 
   adminTest(
@@ -362,7 +365,7 @@ adminTest.describe('the district’s side navigation', () => {
 schoolTest.describe('a school manager’s side navigation — the same workflow', () => {
   schoolTest.skip(credentials === null, SKIP)
 
-  schoolTest('their menu, then everything else folded away', async ({ page }) => {
+  schoolTest('their menu, and nothing else', async ({ page }) => {
     await page.goto('/admin')
     await expect(page.locator('#nav-school')).toBeAttached({ timeout: 20_000 })
     await showNav(page)
@@ -374,7 +377,10 @@ schoolTest.describe('a school manager’s side navigation — the same workflow'
       'Files',
     ])
     await expect(page.locator('#nav-approvals')).toHaveCount(0)
-    await expect(page.locator('#nav-everything-else #nav-pages')).toHaveCount(1)
+    // No "Everything else" (Jason, 2026-12-01): it only repeated the menu, and Folders, which
+    // Files reaches.
+    await expect(page.locator('#nav-everything-else')).toHaveCount(0)
+    await expect(page.locator('#nav-pages')).toHaveCount(0)
     expect(await smallestText(page, '#action-menu')).toBeGreaterThanOrEqual(15)
   })
 

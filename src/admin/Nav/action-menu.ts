@@ -21,6 +21,8 @@ export type MenuItem = {
   /** Also current on these paths (and anything under them). */
   also?: readonly string[]
   panel?: PanelKind
+  /** The collection this item stands for, so "Everything else" does not list it again. */
+  collection?: string
 }
 
 /**
@@ -35,6 +37,7 @@ const PAGES: MenuItem = {
   href: SITE_PAGES_PATH,
   also: ['/admin/collections/pages', '/admin/update-page', '/admin/new-page'],
   panel: 'pages',
+  collection: 'pages',
 }
 const ANNOUNCEMENTS: MenuItem = {
   id: 'nav-menu-posts',
@@ -42,6 +45,7 @@ const ANNOUNCEMENTS: MenuItem = {
   href: '/admin/collections/posts',
   also: ['/admin/new-post'],
   panel: 'boards',
+  collection: 'posts',
 }
 const EVENTS: MenuItem = {
   id: 'nav-menu-events',
@@ -49,6 +53,7 @@ const EVENTS: MenuItem = {
   href: '/admin/collections/events',
   also: ['/admin/new-event', '/admin/collections/calendars'],
   panel: 'calendars',
+  collection: 'events',
 }
 const FILES: MenuItem = {
   id: 'nav-file-library',
@@ -56,6 +61,7 @@ const FILES: MenuItem = {
   href: '/admin/file-library',
   also: ['/admin/collections/resources', '/admin/upload-file', '/admin/replace-file'],
   panel: 'files',
+  collection: 'resources',
 }
 
 export const DISTRICT_MENU: readonly MenuItem[] = [
@@ -63,8 +69,13 @@ export const DISTRICT_MENU: readonly MenuItem[] = [
   PAGES,
   ANNOUNCEMENTS,
   EVENTS,
-  { id: 'nav-menu-alerts', label: 'Alerts', href: '/admin/collections/alerts' },
-  { id: 'nav-menu-users', label: 'Users', href: '/admin/collections/users' },
+  {
+    id: 'nav-menu-alerts',
+    label: 'Alerts',
+    href: '/admin/collections/alerts',
+    collection: 'alerts',
+  },
+  { id: 'nav-menu-users', label: 'Users', href: '/admin/collections/users', collection: 'users' },
   FILES,
 ]
 
@@ -75,3 +86,19 @@ const under = (pathname: string, base: string): boolean =>
 
 export const isCurrent = (item: MenuItem, pathname: string): boolean =>
   [item.href, ...(item.also ?? [])].some((base) => under(pathname, base))
+
+type NavGroup<E extends { slug: string }> = { label: string; entities: E[] }
+
+/**
+ * Payload's groups, less every collection the menu above already opens (Jason, 2026-12-01: no
+ * item twice in the side menu); a group left empty is dropped.
+ */
+export const everythingElse = <E extends { slug: string }, G extends NavGroup<E>>(
+  groups: readonly G[],
+  menu: readonly MenuItem[],
+): G[] => {
+  const inMenu = new Set(menu.flatMap((item) => (item.collection ? [item.collection] : [])))
+  return groups
+    .map((group) => ({ ...group, entities: group.entities.filter((e) => !inMenu.has(e.slug)) }))
+    .filter((group) => group.entities.length > 0)
+}

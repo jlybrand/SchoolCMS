@@ -1022,8 +1022,10 @@ school managers too the same day (Jason: "school should get a similar workflow")
     `filesQuery` in
     `site-flyout.ts`, pure), with "Loading…" in a status until it arrives and an alert if it
     fails; a level already read is kept, so going back is instant.
-- `EverythingElse` (`afterNavLinks`, server), both planes: Payload's groups, built by its exported
-  `getVisibleEntities` + `getNavGroups` and drawn by `DefaultNavClient`, inside one native
+- `EverythingElse` (`afterNavLinks`, server), district only (2026-12-01; a school manager has no
+  fold): Payload's groups, built by its exported `getVisibleEntities` + `getNavGroups`, less every
+  collection the menu already opens (`everythingElse`, pure in `action-menu.ts`, over each
+  `MenuItem.collection`; an emptied group is dropped), and drawn by `DefaultNavClient`, inside one native
   `<details>` labelled "Everything else" (`EverythingElseFold`) — not Payload's `NavGroup`, whose
   toggle has no `aria-expanded`. **Closed by default**; its open state is saved
   (`setPreference`, merged) in the same `nav` preference Payload keeps its own groups in, and read

@@ -210,9 +210,11 @@ test.describe('school plane — their school, not a tenant picker', () => {
     await expect(nav.locator('#nav-school')).toHaveText(/Your school\s*School A/, {
       timeout: 20_000,
     })
-    // Payload's links sit in the "Everything else" fold (2026-11-18), hidden from role queries
-    // while it is closed: found by their ids, so the checks hold open or shut.
-    await expect(nav.locator('#nav-posts')).toBeAttached()
+    // Their menu of actions, and no "Everything else" fold (Jason, 2026-12-01): it held only
+    // what the menu already opens.
+    await expect(nav.locator('#nav-menu-posts')).toBeAttached()
+    await expect(nav.locator('#nav-everything-else')).toHaveCount(0)
+    await expect(nav.locator('#nav-posts')).toHaveCount(0)
     await expect(nav.locator('#nav-tenants')).toHaveCount(0)
     await expect(nav.locator('#nav-users')).toHaveCount(0)
   })
@@ -273,10 +275,10 @@ adminTest.describe('school plane — the district is unchanged', () => {
       await expect(page.locator('#nav-school')).toHaveCount(0)
       const nav = page.locator('aside.nav')
       // Payload's own links, folded under "Everything else" (2026-11-18) and found by id, open or
-      // shut; Users is in the menu too.
+      // shut; Users is in the menu, so not in the fold too (2026-12-01).
       const fold = nav.locator('#nav-everything-else')
       await expect(fold.locator('#nav-tenants')).toHaveCount(1)
-      await expect(fold.locator('#nav-users')).toHaveCount(1)
+      await expect(fold.locator('#nav-users')).toHaveCount(0)
       await expect(nav.locator('#nav-menu-users')).toHaveAttribute(
         'href',
         '/admin/collections/users',

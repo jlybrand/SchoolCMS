@@ -663,10 +663,14 @@ const auditOpenSidebar = async (page: Page) => {
       ? route.fulfill({ status: 200, body: '{}' })
       : route.continue(),
   )
+  await expect(page.locator('#action-menu')).toBeVisible({ timeout: 20_000 })
+  // Only the district has the fold (2026-12-01); a school manager's menu is all there is.
   const fold = page.locator('#nav-everything-else')
-  if ((await fold.count()) > 0 && !(await fold.evaluate((el) => (el as HTMLDetailsElement).open)))
-    await fold.locator('summary').click()
-  await expect(page.locator('.nav-group__label').first()).toBeVisible({ timeout: 20_000 })
+  if ((await fold.count()) > 0) {
+    if (!(await fold.evaluate((el) => (el as HTMLDetailsElement).open)))
+      await fold.locator('summary').click()
+    await expect(page.locator('.nav-group__label').first()).toBeVisible({ timeout: 20_000 })
+  }
   const results = await new AxeBuilder({ page })
     .include('.nav')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
