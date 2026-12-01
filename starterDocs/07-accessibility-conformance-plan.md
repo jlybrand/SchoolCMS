@@ -136,6 +136,16 @@ the same rule to whatever is stored (`src/lib/link-label.ts`). The code box is P
 editor (Monaco), **bundled** — pinned `monaco-editor`, never loaded from a CDN — with Tab moving
 focus out as from any field (2.1.2) and a theme whose colors pass 4.5:1.
 
+_The link dialog (Jason, 2026-11-19: "much smaller", linking to "any page on the website … a media
+file")_: Payload's link drawer, shown as a small centered dialog, with two plain choices — "A page
+or file on this site" (first) and "A web address, email or phone" — and one native `<select>` of
+this site's pages (in site order, with their addresses) and files, in place of Payload's
+react-select picker. A page link takes the page's current address, so renames and moves never break
+it; a **file link names the file's type and size** in the link, "(PDF, 240 KB)", as the Document
+list does (2.4.4), and only this site's files can be linked. Two repairs to Payload's drawer markup
+came with it (`A11yPatch`): its fields' labels pointed at ids that do not exist, leaving the inputs
+unnamed, and the drawer was named by its internal slug.
+
 ### 4.5 Structured content over prose
 
 Meeting dates, staff records, events, and documents are typed fields rendered by tested

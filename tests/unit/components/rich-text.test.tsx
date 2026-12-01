@@ -174,6 +174,46 @@ describe('RichText', () => {
       expect(link.getAttribute('rel')).toContain('noopener')
       expect(link.textContent).toMatch(/new window/i)
     })
+
+    /** A link to a library file (Jason, 2026-11-19), once `fillRichTextLinks` has run. */
+    const fileLink = (extra: Record<string, unknown> = {}): RichTextDoc =>
+      [
+        {
+          kind: 'paragraph',
+          children: [
+            {
+              kind: 'link',
+              href: '/api/resources/file/supplies.pdf',
+              newTab: false,
+              file: { id: '7', note: 'PDF, 240 KB' },
+              children: [text('Supply list')],
+              ...extra,
+            },
+          ],
+        },
+      ] as RichTextDoc
+
+    it('names a linked file’s type and size in the link (WCAG 2.4.4)', () => {
+      const { getByRole } = renderComponent(<RichText content={fileLink()} />)
+      expect(getByRole('link').textContent).toBe('Supply list (PDF, 240 KB)')
+    })
+
+    it('keeps the file’s type and size inside the link’s own screen-reader words', () => {
+      const { getByRole } = renderComponent(
+        <RichText content={fileLink({ ariaLabel: 'Supply list for third grade' })} />,
+      )
+      expect(getByRole('link').getAttribute('aria-label')).toBe(
+        'Supply list for third grade (PDF, 240 KB)',
+      )
+    })
+
+    it('renders a link still waiting for its file as words — never an empty address', () => {
+      const { container } = renderComponent(
+        <RichText content={fileLink({ href: '', file: { id: '99', note: null } })} />,
+      )
+      expect(container.querySelector('a')).toBeNull()
+      expect(container.textContent).toBe('Supply list')
+    })
   })
 
   describe('lists', () => {

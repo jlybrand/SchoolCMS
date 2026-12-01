@@ -16,6 +16,8 @@ import {
   lexicalEditor,
 } from '@payloadcms/richtext-lexical'
 
+import { dd2LinkFields } from './link-fields'
+
 /**
  * CONSTRAINED RICH TEXT (`07` §4.4).
  *
@@ -109,32 +111,19 @@ export const CONSTRAINED_FEATURES = [
   }),
   BoldFeature(),
   ItalicFeature(),
-  /**
-   * Internal links go to PAGES only (Jason, 2026-10-29): a page is the only thing here with a
-   * public address, and `src/content/rich-text.ts` resolves the stored page to its path today,
-   * so a rename or a move never breaks the link. `maxDepth: 0` stores the page's id, not a copy
-   * of the whole page inside the words.
-   */
+  /** Links (pages only from 2026-10-29; library files too from 2026-11-19). */
   LinkFeature({
-    enabledCollections: ['pages'],
-    maxDepth: 0,
     /**
-     * A link's own screen-reader words (Jason, 2026-11-19: aria-labels kept "unless they are
-     * unnecessary"). The page renders them only when they add to the link's words and contain
-     * them — WCAG 2.5.3 (`linkLabelVerdict`, applied in `src/content/rich-text.ts`).
+     * Pages AND library files (Jason, 2026-11-19: "linking to any page on the website via
+     * permalink, a media file"). A page link takes the page's address at render, so a rename or
+     * a move never breaks it; a file link takes the file's (`fillRichTextLinks`). `maxDepth: 0`
+     * stores the id, not a copy of the document inside the words. The dialog's fields are
+     * Payload's, reworded, with a native picker and the link's screen-reader words
+     * (`dd2LinkFields`).
      */
-    fields: ({ defaultFields }) => [
-      ...defaultFields,
-      {
-        name: 'ariaLabel',
-        type: 'text',
-        label: 'Words for screen readers',
-        admin: {
-          description:
-            'Only when the link’s words need more, and include them: “Read more about the bond election” for a link that says “Read more”.',
-        },
-      },
-    ],
+    enabledCollections: ['pages', 'resources'],
+    maxDepth: 0,
+    fields: ({ defaultFields }) => dd2LinkFields(defaultFields),
   }),
   UnorderedListFeature(),
   OrderedListFeature(),

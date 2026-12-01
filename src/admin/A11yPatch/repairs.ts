@@ -100,6 +100,30 @@ export const repairAdminA11y = (root: ParentNode): void => {
     }
   }
 
+  // 1.3.1 / 4.1.2 — a label that points at nothing (the link dialog, 2026-11-19): in a drawer,
+  // Payload's `for="field-text-2-<uuid>"` misses the input's `id="field-text"`, leaving it unnamed.
+  // The label gets an id, and its field's input points at it.
+  const doc = root instanceof Document ? root : (root as Node).ownerDocument
+  for (const label of all(root, 'label.field-label[for]')) {
+    const target = label.getAttribute('for') ?? ''
+    if (!doc || target === '' || doc.getElementById(target)) continue
+    const control = label
+      .closest('.field-type')
+      ?.querySelector<HTMLInputElement>(
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea, select',
+      )
+    if (!control || control.labels?.length || control.hasAttribute('aria-labelledby')) continue
+    if (!label.id) label.id = `${target}-label`
+    control.setAttribute('aria-labelledby', label.id)
+  }
+
+  // 4.1.2 — a drawer named by its slug ("drawer_1_lexical-rich-text-link-oe68…", the link dialog,
+  // 2026-11-19): its own heading is its name.
+  for (const drawer of all(root, 'dialog.drawer[aria-label^="drawer_"]')) {
+    const title = drawer.querySelector('.drawer__header__title')?.textContent?.trim()
+    if (title) drawer.setAttribute('aria-label', title)
+  }
+
   // 4.1.2 — the list's "someone is editing this" lock: a focusable button whose only words are
   // a hover tooltip.
   for (const lock of all(root, '.locked[role="button"]')) {

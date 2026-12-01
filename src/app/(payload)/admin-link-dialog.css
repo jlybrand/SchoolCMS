@@ -1,0 +1,49 @@
+/**
+ * THE LINK DIALOG, SMALL (Jason, 2026-11-19: it "should be much smaller").
+ *
+ * Payload's link drawer is a full-height panel across most of the screen for five short fields.
+ * This makes that same drawer a centered dialog: Payload's drawer still opens it — so the
+ * floating link editor's Edit and Remove, focus, Escape and the backdrop all behave as before —
+ * only its box changes. Scoped to the drawer's own class, `lexical-link-edit-drawer`; no other
+ * drawer is touched.
+ *
+ * `!important` once, on the width: Payload sets the panel's width inline from JavaScript. Every
+ * other rule wins by being outside Payload's `payload-default` layer. Logical properties only.
+ */
+
+.lexical-link-edit-drawer.drawer {
+  align-items: center;
+  justify-content: center;
+}
+
+/* The dimmed backdrop (a close button) covers the screen behind the dialog. */
+.lexical-link-edit-drawer .drawer__close {
+  position: absolute;
+  inset: 0;
+}
+
+.lexical-link-edit-drawer .drawer__content {
+  inline-size: min(560px, calc(100vw - 32px)) !important;
+  block-size: auto;
+  max-block-size: calc(100vh - 64px);
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+  transform: none;
+}
+
+.lexical-link-edit-drawer .drawer__content-children {
+  padding-inline: 24px;
+  padding-block-end: 24px;
+}
+
+.lexical-link-edit-drawer .drawer__header {
+  margin-block: 20px 12px;
+}
+
+.lexical-link-edit-drawer .drawer__header__title {
+  font-size: 20px;
+}
+
+.lexical-link-edit-drawer .render-fields {
+  row-gap: 16px;
+}

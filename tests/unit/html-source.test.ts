@@ -351,6 +351,25 @@ describe('htmlToLexical', () => {
     expect(back.removals[0]!.message).not.toMatch(/ask the district team/i)
   })
 
+  it('writes a link to a library file as the file’s address, and reads it back as that file', () => {
+    const withFiles: SourceContext = {
+      ...ctx,
+      files: new Map([[9, { src: '/api/resources/file/supplies.pdf' }]]),
+    }
+    const doc = root(
+      paragraph([
+        link({ linkType: 'internal', doc: { relationTo: 'resources', value: 9 }, newTab: false }, [
+          text('Supply list'),
+        ]),
+      ]),
+    )
+    const html = lexicalToHtml(doc, withFiles)
+    expect(html).toBe('<p><a href="/api/resources/file/supplies.pdf">Supply list</a></p>')
+    const back = htmlToLexical(html, withFiles)
+    expect(back.removals).toEqual([])
+    expect(back.children).toEqual(doc.children)
+  })
+
   it('lists removals in a fixed order, each once', () => {
     expect(
       kinds(

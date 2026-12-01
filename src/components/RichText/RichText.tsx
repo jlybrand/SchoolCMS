@@ -69,20 +69,30 @@ const markUp = (node: Extract<RichTextInline, { kind: 'text' }>) => {
   return out
 }
 
+const LinkNode = ({ node }: { readonly node: Extract<RichTextInline, { kind: 'link' }> }) => {
+  const words = node.children.map((child, childIndex) => (
+    <span key={childIndex}>{markUp(child)}</span>
+  ))
+  // A link to a library file still waiting for its address (gone, or not filled): words only.
+  if (node.href === '') return <>{words}</>
+
+  // A file says what it is and how big — "PDF, 240 KB" — in the link (WCAG 2.4.4), and inside
+  // the link's own screen-reader words when it has them, which replace its content.
+  const note = node.file?.note ?? null
+  const label = node.ariaLabel ? (note ? `${node.ariaLabel} (${note})` : node.ariaLabel) : null
+  return (
+    <Link href={node.href} newWindow={node.newTab} {...(label ? { label } : {})}>
+      {words}
+      {note ? ` (${note})` : null}
+    </Link>
+  )
+}
+
 const Inlines = ({ nodes }: { readonly nodes: readonly RichTextInline[] }) => (
   <>
     {nodes.map((node, index) =>
       node.kind === 'link' ? (
-        <Link
-          href={node.href}
-          key={index}
-          newWindow={node.newTab}
-          {...(node.ariaLabel ? { label: node.ariaLabel } : {})}
-        >
-          {node.children.map((child, childIndex) => (
-            <span key={childIndex}>{markUp(child)}</span>
-          ))}
-        </Link>
+        <LinkNode key={index} node={node} />
       ) : (
         <span key={index}>{markUp(node)}</span>
       ),

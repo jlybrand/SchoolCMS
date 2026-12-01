@@ -4,6 +4,7 @@ import { expect, type Page } from '@playwright/test'
 import { adminCredentials, adminTest } from './support/admin-session'
 import { dropPage, makePage, uniqueTitle } from './support/fixture-pages'
 import { dropPost, makePost } from './support/fixture-posts'
+import { followLink } from './support/follow-link'
 import { SCHOOL_HOSTNAME, schoolTest, tenantIdFor } from './support/school-session'
 
 /**
@@ -131,7 +132,12 @@ schoolTest.describe('a school manager', () => {
     'is not told the site again — their one school is named in the menu',
     async ({ page }) => {
       await page.goto('/admin/collections/pages')
-      await page.locator('tbody tr a').first().click()
+      // The list re-renders after it looks ready, which can swallow a single click.
+      await followLink(
+        page,
+        page.locator('tbody tr a').first(),
+        /^\/admin\/collections\/pages\/\d+/,
+      )
       await expect(page.locator('[name="title"]')).toBeVisible({ timeout: 20_000 })
       await expect(page.locator('#doc-site')).toHaveCount(0)
     },

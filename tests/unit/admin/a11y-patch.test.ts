@@ -320,3 +320,46 @@ describe('an upload field’s chosen file (2026-11-13: the Image and Hero blocks
     ).toBe('Take the file out of this section')
   })
 })
+
+describe('drawers named by their slug', () => {
+  /**
+   * Payload names a drawer's `<dialog>` with its internal slug, so a screen reader opening the
+   * link dialog heard "drawer_1_lexical-rich-text-link-oe68…" (found 2026-11-19). The drawer's
+   * own heading is its name.
+   */
+  it('names a drawer by its heading instead of its slug', () => {
+    render(
+      '<dialog class="lexical-link-edit-drawer drawer drawer--is-open" open aria-modal="true" aria-label="drawer_1_lexical-rich-text-link-oe68kl32zf43ysqz92zz"><div class="drawer__content"><div class="drawer__header"><h2 class="drawer__header__title">Edit Link</h2></div></div></dialog>',
+    )
+    expect($('dialog').getAttribute('aria-label')).toBe('Edit Link')
+  })
+
+  it('leaves a drawer that is already named in words alone', () => {
+    render(
+      '<dialog class="drawer" aria-label="Choose a file"><h2 class="drawer__header__title">Upload</h2></dialog>',
+    )
+    expect($('dialog').getAttribute('aria-label')).toBe('Choose a file')
+  })
+})
+
+describe('labels that point at nothing', () => {
+  /**
+   * In a drawer (the link dialog, 2026-11-19) Payload's label says `for="field-text-2-<uuid>"`
+   * while the input's id is just `field-text`, so the input has no name (axe `label`). The label
+   * is given an id and the field's input points at it — attributes added, nothing moved.
+   */
+  const field = (labelFor: string, inputId: string) =>
+    `<div class="field-type text"><label class="field-label" for="${labelFor}">Words of the link<span class="required">*</span></label><div class="field-type__wrap"><input id="${inputId}" type="text" name="text"></div></div>`
+
+  it('names an input whose label points at an id that does not exist', () => {
+    render(field('field-text-2-bb784d8c', 'field-text'))
+    const input = $('input')
+    const labelId = input.getAttribute('aria-labelledby')!
+    expect(document.getElementById(labelId)?.textContent).toBe('Words of the link*')
+  })
+
+  it('leaves a label that points at its input alone', () => {
+    render(field('field-text', 'field-text'))
+    expect($('input').hasAttribute('aria-labelledby')).toBe(false)
+  })
+})

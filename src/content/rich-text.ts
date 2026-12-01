@@ -86,6 +86,18 @@ const hrefOf = (fields: Node, paths: PagePaths): string => {
   return typeof fields.url === 'string' ? fields.url.trim() : ''
 }
 
+/**
+ * A link to a library FILE (Jason, 2026-11-19): its id, for `fillRichTextLinks` to give an
+ * address. Null for anything else.
+ */
+const fileOf = (fields: Node): { id: string; note: null } | null => {
+  if (fields.linkType !== 'internal') return null
+  const doc = isNode(fields.doc) ? fields.doc : {}
+  if (doc.relationTo !== 'resources') return null
+  const ref = isNode(doc.value) ? doc.value.id : doc.value
+  return typeof ref === 'number' || typeof ref === 'string' ? { id: String(ref), note: null } : null
+}
+
 const toInline = (value: unknown, paths: PagePaths): RichTextInline[] => {
   if (!isNode(value)) return []
 
@@ -97,6 +109,7 @@ const toInline = (value: unknown, paths: PagePaths): RichTextInline[] => {
   if (value.type === 'link') {
     const fields = isNode(value.fields) ? value.fields : {}
     const href = hrefOf(fields, paths)
+    const file = fileOf(fields)
 
     const children = childrenOf(value)
       .flatMap((child) => toInline(child, paths))
@@ -109,7 +122,7 @@ const toInline = (value: unknown, paths: PagePaths): RichTextInline[] => {
      * unannounced while still looking clickable, so it is unwrapped — the words are the
      * content and they survive.
      */
-    if (href === '') return children
+    if (href === '' && file === null) return children
 
     // The link's own screen-reader words, held to 2.5.3 here whatever is stored.
     const label = linkLabelVerdict(
@@ -122,6 +135,7 @@ const toInline = (value: unknown, paths: PagePaths): RichTextInline[] => {
         href,
         newTab: fields.newTab === true,
         ...('keep' in label ? { ariaLabel: label.keep } : {}),
+        ...(file ? { file } : {}),
         children,
       },
     ]
