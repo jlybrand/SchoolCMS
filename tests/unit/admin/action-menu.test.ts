@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { DISTRICT_MENU, SCHOOL_MENU, isCurrent, type MenuItem } from '@/admin/Nav/action-menu'
+import {
+  DISTRICT_MENU,
+  SCHOOL_MENU,
+  everythingElse,
+  isCurrent,
+  type MenuItem,
+} from '@/admin/Nav/action-menu'
 
 /**
  * The short menus of actions (Jason, 2026-11-18) — PURE: what each plane lists, in order, which
@@ -83,5 +89,38 @@ describe('isCurrent', () => {
 
   it('elsewhere', () => {
     expect(isCurrent(item(DISTRICT_MENU, 'Alerts'), '/admin')).toBe(false)
+  })
+})
+
+describe('everythingElse — the fold lists only what the menu does not', () => {
+  // Payload's groups as the district sees them (getNavGroups), trimmed to slugs.
+  const group = (label: string, ...slugs: string[]) => ({
+    label,
+    entities: slugs.map((slug) => ({ slug, label: slug, type: 'collections' as const })),
+  })
+  const groups = [
+    group('Administration', 'tenants', 'users', 'audit-events'),
+    group('Content', 'pages', 'posts', 'post-folders', 'calendars', 'events'),
+    group('Site', 'navigation', 'alerts', 'resources', 'resource-folders'),
+    group('Staff directory', 'people'),
+  ]
+  const slugs = (g: ReturnType<typeof everythingElse>) =>
+    g.map((x) => [x.label, x.entities.map((e) => e.slug)])
+
+  it('drops each collection the district’s menu already opens (Jason, 2026-12-01)', () => {
+    expect(slugs(everythingElse(groups, DISTRICT_MENU))).toEqual([
+      ['Administration', ['tenants', 'audit-events']],
+      ['Content', ['post-folders', 'calendars']],
+      ['Site', ['navigation', 'resource-folders']],
+      ['Staff directory', ['people']],
+    ])
+  })
+
+  it('drops a group the menu empties', () => {
+    expect(slugs(everythingElse([group('Content', 'pages', 'posts')], DISTRICT_MENU))).toEqual([])
+  })
+
+  it('every menu item but Approvals names the collection it stands for', () => {
+    expect(DISTRICT_MENU.filter((i) => !i.collection).map((i) => i.label)).toEqual(['Approvals'])
   })
 })
