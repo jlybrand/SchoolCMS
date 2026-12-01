@@ -38,6 +38,11 @@ export type SourceImage = { src: string; alt: string }
 export type SourceContext = {
   /** Library files by id — every image the text holds. Its `src` is how the HTML names it. */
   images: ReadonlyMap<string | number, SourceImage>
+  /**
+   * Library files a LINK in the text goes to, by id (Jason, 2026-11-19) — written as the file's
+   * address, and read back as that file. Defaults to `images`.
+   */
+  files?: ReadonlyMap<string | number, { src: string }>
   /** An id for each new link and image node (Payload gives them ObjectID-like ids). */
   newId?: () => string
 }
@@ -136,18 +141,21 @@ const alignAttribute = (format: unknown): string => {
   return align ? ` style="text-align: ${align}"` : ''
 }
 
-const linkHref = (fields: Json): string => {
+const filesOf = (ctx: SourceContext) => ctx.files ?? ctx.images
+
+const linkHref = (fields: Json, ctx: SourceContext): string => {
   if (fields.linkType === 'internal') {
     const doc = isJson(fields.doc) ? fields.doc : {}
-    const id = doc.value
-    return doc.relationTo === 'pages' && (typeof id === 'number' || typeof id === 'string')
-      ? permalinkPath(id)
-      : ''
+    const id = isJson(doc.value) ? doc.value.id : doc.value
+    if (typeof id !== 'number' && typeof id !== 'string') return ''
+    if (doc.relationTo === 'pages') return permalinkPath(id)
+    if (doc.relationTo === 'resources') return filesOf(ctx).get(id)?.src ?? ''
+    return ''
   }
   return typeof fields.url === 'string' ? fields.url : ''
 }
 
-const inlineHtml = (nodes: Json[]): string =>
+const inlineHtml = (nodes: Json[], ctx: SourceContext): string =>
   nodes
     .map((node) => {
       if (node.type === 'linebreak') return '<br>'
@@ -162,8 +170,8 @@ const inlineHtml = (nodes: Json[]): string =>
       }
       if (node.type === 'link') {
         const fields = isJson(node.fields) ? node.fields : {}
-        const href = linkHref(fields)
-        const inner = inlineHtml(kids(node))
+        const href = linkHref(fields, ctx)
+        const inner = inlineHtml(kids(node), ctx)
         if (href === '') return inner
         const tab = fields.newTab === true ? ' target="_blank" rel="noopener"' : ''
         const label =
@@ -176,7 +184,7 @@ const inlineHtml = (nodes: Json[]): string =>
     })
     .join('')
 
-const listHtml = (list: Json, depth: number): string[] => {
+const listHtml = (list: Json, depth: number, ctx: SourceContext): string[] => {
   const pad = '  '.repeat(depth)
   const tag = list.listType === 'number' ? 'ol' : 'ul'
   const items: string[][] = []
@@ -184,17 +192,20 @@ const listHtml = (list: Json, depth: number): string[] => {
   for (const item of kids(list)) {
     if (item.type !== 'listitem') continue
     const nested = kids(item).filter((child) => child.type === 'list')
-    const words = inlineHtml(kids(item).filter((child) => child.type !== 'list'))
+    const words = inlineHtml(
+      kids(item).filter((child) => child.type !== 'list'),
+      ctx,
+    )
 
     // Lexical keeps a nested list in an item of its own; HTML puts it inside the item before.
     if (words === '' && nested.length > 0 && items.length > 0) {
       const previous = items[items.length - 1]!
-      for (const sub of nested) previous.push(...listHtml(sub, depth + 2))
+      for (const sub of nested) previous.push(...listHtml(sub, depth + 2, ctx))
       continue
     }
 
     const lines = [`${pad}  <li>${words}`]
-    for (const sub of nested) lines.push(...listHtml(sub, depth + 2))
+    for (const sub of nested) lines.push(...listHtml(sub, depth + 2, ctx))
     items.push(lines)
   }
 
@@ -210,17 +221,17 @@ const listHtml = (list: Json, depth: number): string[] => {
 const blockHtml = (node: Json, ctx: SourceContext): string[] => {
   switch (node.type) {
     case 'paragraph': {
-      const inner = inlineHtml(kids(node))
+      const inner = inlineHtml(kids(node), ctx)
       return inner === '' ? [] : [`<p${alignAttribute(node.format)}>${inner}</p>`]
     }
     case 'heading': {
       const tag = node.tag === 'h3' || node.tag === 'h4' ? node.tag : 'h2'
-      return [`<${tag}${alignAttribute(node.format)}>${inlineHtml(kids(node))}</${tag}>`]
+      return [`<${tag}${alignAttribute(node.format)}>${inlineHtml(kids(node), ctx)}</${tag}>`]
     }
     case 'quote':
-      return [`<blockquote>${inlineHtml(kids(node))}</blockquote>`]
+      return [`<blockquote>${inlineHtml(kids(node), ctx)}</blockquote>`]
     case 'list':
-      return listHtml(node, 0)
+      return listHtml(node, 0, ctx)
     case 'horizontalrule':
       return ['<hr>']
     case 'upload': {
@@ -350,6 +361,7 @@ type Mark = { bold: boolean; italic: boolean; large: boolean; link: Json | null 
 type Walker = {
   ctx: SourceContext
   imageBySrc: Map<string, string | number>
+  fileBySrc: Map<string, string | number>
   count: (kind: HtmlSourceRemovalKind, n?: number) => void
   id: () => string
 }
@@ -470,10 +482,14 @@ const linkNode = (element: Element, walker: Walker): Json | null => {
   const newTab = element.getAttribute('target') === '_blank'
   const permalink = /^\/dd2\/pages\/([^/?#]+)$/.exec(href)
   const pageId = permalink ? parsePermalinkId(permalink[1]) : null
+  // A library file's address, one this text already links to, is that file again.
+  const fileId = walker.fileBySrc.get(href)
   const fields =
     pageId !== null
       ? { linkType: 'internal', doc: { relationTo: 'pages', value: Number(pageId) }, newTab }
-      : { linkType: 'custom', url: href, newTab }
+      : fileId !== undefined
+        ? { linkType: 'internal', doc: { relationTo: 'resources', value: fileId }, newTab }
+        : { linkType: 'custom', url: href, newTab }
   return {
     version: 3,
     format: '',
@@ -691,6 +707,7 @@ export const htmlToLexical = (
   const walker: Walker = {
     ctx,
     imageBySrc: new Map([...ctx.images].map(([id, image]) => [image.src, id])),
+    fileBySrc: new Map([...filesOf(ctx)].map(([id, file]) => [file.src, id])),
     count: (kind, n = 1) => {
       if (n > 0) counts.set(kind, (counts.get(kind) ?? 0) + n)
     },

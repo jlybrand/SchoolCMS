@@ -1,5 +1,5 @@
 import type { CollectionConfig, Field } from 'payload'
-import { textImagesAreThisSites } from '@/collections/hooks/text-images'
+import { textFilesAreThisSites } from '@/collections/hooks/text-images'
 
 import {
   postsCreateAccess,
@@ -149,7 +149,7 @@ export const Posts: CollectionConfig = {
       deriveSlugFromTitle,
       uniquePostSlug,
       boardIsThisSchools,
-      textImagesAreThisSites,
+      textFilesAreThisSites,
     ],
     /**
      * The publish gate first, the review state last — the order pages use, for its reason.

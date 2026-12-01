@@ -7,6 +7,7 @@ import { postPath } from '@/lib/post-url'
 import { relationshipIdOf } from '@/access/predicates'
 
 import { fillRichTextImages } from './rich-text-images'
+import { fillRichTextLinks } from './rich-text-links'
 import { listPagePathIndex } from './pages'
 import { toPost } from './post-mapper'
 import { getImageAssets } from './resources'
@@ -99,7 +100,7 @@ export const getPostBySlug = async (ctx: ContentContext, slug: string): Promise<
   const post = toPost(docs[0], paths, images)
   if (!post) return null
   // Images in its words, filled in from the library (Jason, 2026-11-19).
-  return fillRichTextImages({ ...post, homeHostname: ctx.tenant.hostname })
+  return fillRichTextLinks(await fillRichTextImages({ ...post, homeHostname: ctx.tenant.hostname }))
 }
 
 /** Every page path of this site's own published, public posts — for its sitemap. */

@@ -153,3 +153,90 @@ describe('images only', () => {
     })
   })
 })
+
+/**
+ * A LINK to a library file (Jason, 2026-11-19: link to "a media file"): any kind of file — a PDF
+ * as readily as an image — but this site's library only, as an image in the words. The page
+ * gets its address and its note, "PDF, …", in one read.
+ */
+const textWithFileLink = (id: number | string) => ({
+  blockType: 'richText',
+  content: {
+    root: {
+      type: 'root',
+      children: [
+        {
+          type: 'paragraph',
+          children: [
+            {
+              type: 'link',
+              version: 3,
+              fields: { linkType: 'internal', doc: { relationTo: 'resources', value: id } },
+              children: [{ type: 'text', text: 'The form' }],
+            },
+          ],
+        },
+      ],
+    },
+  },
+})
+
+const pdf = (tenant: number) =>
+  payload.create({
+    collection: 'resources',
+    data: { tenant, title: 'A form', remediationStatus: 'attested' } as never,
+    file: tinyPdf(),
+    overrideAccess: true,
+  })
+
+describe('a link to a library file', () => {
+  it('is saved for this site’s file, of any kind, and refused for another school’s', async () => {
+    const mine = await pdf(f.tenantA)
+    await expect(page([textWithFileLink(mine.id)])).resolves.toBeTruthy()
+    const theirs = await pdf(f.tenantB)
+    const refused = await page([textWithFileLink(theirs.id)]).catch((error: unknown) => error)
+    const errors = (refused as { data?: { errors?: { path: string; message: string }[] } }).data
+      ?.errors
+    expect(errors?.[0]).toMatchObject({
+      path: 'layout.0.content',
+      message: expect.stringMatching(/another site’s library/),
+    })
+  })
+
+  it('gets the file’s address and its type and size when the page is read', async () => {
+    const file = await pdf(f.tenantA)
+    const [block] = await resolvePageBlocks(
+      ctx(),
+      [
+        {
+          kind: 'richText',
+          id: 'w',
+          content: [
+            {
+              kind: 'paragraph',
+              children: [
+                {
+                  kind: 'link',
+                  href: '',
+                  newTab: false,
+                  file: { id: String(file.id), note: null },
+                  children: [{ kind: 'text', text: 'The form', marks: [] }],
+                },
+              ],
+            },
+          ],
+        } as never,
+      ],
+      { serverUrl: 'http://a.localhost' },
+    )
+    expect(wordsOf([block!])[0]).toMatchObject({
+      children: [
+        {
+          kind: 'link',
+          href: expect.stringContaining('/api/resources/file/'),
+          file: { id: String(file.id), note: expect.stringMatching(/^PDF, \d+ KB$/) },
+        },
+      ],
+    })
+  })
+})

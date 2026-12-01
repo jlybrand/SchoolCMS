@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { textImagesAreThisSites } from '@/collections/hooks/text-images'
+import { textFilesAreThisSites } from '@/collections/hooks/text-images'
 
 import {
   pagesCreateAccess,
@@ -186,7 +186,7 @@ export const Pages: CollectionConfig = {
       uniqueSlugWithinParent,
       rootPageCannotBeParent,
       // An image in the words is this site's (Jason, 2026-11-19).
-      textImagesAreThisSites,
+      textFilesAreThisSites,
     ],
     /**
      * The hook half of two release-blocking gates. The access functions above are the other

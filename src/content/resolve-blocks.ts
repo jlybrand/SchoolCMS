@@ -10,6 +10,7 @@ import { addDays, localDateOf } from '@/lib/recurrence'
 import { listCalendarRefs, listEventOccurrences } from './events'
 import { listStaff } from './people'
 import { fillRichTextImages } from './rich-text-images'
+import { fillRichTextLinks } from './rich-text-links'
 import { getImageAsset, listFolderDocuments } from './resources'
 import { listPosts } from './posts'
 import type {
@@ -115,13 +116,15 @@ const resolveCalendar = async (
 
 /**
  * A page's sections, ready to render — and the images in their words filled in from the library,
- * once for the whole page (`fillRichTextImages`, Jason 2026-11-19).
+ * once for the whole page (`fillRichTextImages`), and its links to library files given their
+ * addresses (`fillRichTextLinks`) — Jason 2026-11-19.
  */
 export const resolvePageBlocks = async (
   ctx: ContentContext,
   blocks: readonly PageBlock[],
   options: Options,
-): Promise<ResolvedPageBlock[]> => fillRichTextImages(await resolveBlocks(ctx, blocks, options))
+): Promise<ResolvedPageBlock[]> =>
+  fillRichTextLinks(await fillRichTextImages(await resolveBlocks(ctx, blocks, options)))
 
 const resolveBlocks = async (
   ctx: ContentContext,

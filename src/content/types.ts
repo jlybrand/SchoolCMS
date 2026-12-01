@@ -681,6 +681,12 @@ export type RichTextLink = {
    * visible words and contain them (WCAG 2.5.3, `linkLabelVerdict`).
    */
   ariaLabel?: string
+  /**
+   * A link to a FILE in the site's library (Jason, 2026-11-19). The words hold only its id, so
+   * `href` is '' until the content layer fills it in (`fillRichTextLinks`), with `note` — the
+   * file's type and size, "PDF, 240 KB" (WCAG 2.4.4). One left waiting renders as words.
+   */
+  file?: { id: string; note: string | null }
   children: RichTextText[]
 }
 

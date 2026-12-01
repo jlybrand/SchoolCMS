@@ -370,6 +370,26 @@ describe('toRichText — links to a page', () => {
     })
   })
 
+  /**
+   * A link to a FILE in the library (Jason, 2026-11-19: link to "a media file"). Read at depth 0
+   * the words hold only its id, so the link waits for the content layer to fill in its address
+   * (`fillRichTextLinks`): `href` is '' and `file` names it until then.
+   */
+  it('keeps a link to a library file, waiting for its address', () => {
+    expect(
+      linkOf(toRichText(internal({ relationTo: 'resources', value: 7 }, 'Supply list'), paths)),
+    ).toEqual({
+      kind: 'link',
+      href: '',
+      file: { id: '7', note: null },
+      newTab: false,
+      children: [{ kind: 'text', text: 'Supply list', marks: [] }],
+    })
+    expect(
+      linkOf(toRichText(internal({ relationTo: 'resources', value: { id: 8 } }), paths)),
+    ).toMatchObject({ file: { id: '8' } })
+  })
+
   it('keeps the words of a link to anything that is not a page', () => {
     expect(linkOf(toRichText(internal({ relationTo: 'users', value: 5 }), paths))).toMatchObject({
       kind: 'text',

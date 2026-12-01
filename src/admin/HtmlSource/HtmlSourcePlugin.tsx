@@ -28,24 +28,39 @@ export const OPEN_HTML_SOURCE_COMMAND: LexicalCommand<void> = createCommand('OPE
 
 type Opened = { code: string; ctx: SourceContext; opening: number }
 
-const uploadIds = (root: { children?: unknown[] }): (string | number)[] =>
-  (root.children ?? []).flatMap((node) => {
-    const n = node as { type?: string; relationTo?: string; value?: unknown }
-    const value =
-      typeof n.value === 'object' && n.value !== null ? (n.value as { id?: unknown }).id : n.value
-    return n.type === 'upload' &&
-      n.relationTo === 'resources' &&
-      (typeof value === 'number' || typeof value === 'string')
-      ? [value]
-      : []
-  })
+const idOf = (ref: unknown): string | number | null => {
+  const id = typeof ref === 'object' && ref !== null ? (ref as { id?: unknown }).id : ref
+  return typeof id === 'number' || typeof id === 'string' ? id : null
+}
+
+/** Every library file the text holds — its images, and the files its links go to. */
+const libraryIds = (node: unknown, out: (string | number)[] = []): (string | number)[] => {
+  if (typeof node !== 'object' || node === null) return out
+  const n = node as {
+    type?: string
+    relationTo?: string
+    value?: unknown
+    fields?: { linkType?: string; doc?: { relationTo?: string; value?: unknown } }
+    children?: unknown[]
+  }
+  const image = n.type === 'upload' && n.relationTo === 'resources' ? idOf(n.value) : null
+  const linked =
+    n.type === 'link' &&
+    n.fields?.linkType === 'internal' &&
+    n.fields.doc?.relationTo === 'resources'
+      ? idOf(n.fields.doc.value)
+      : null
+  for (const id of [image, linked]) if (id !== null && !out.includes(id)) out.push(id)
+  for (const child of n.children ?? []) libraryIds(child, out)
+  return out
+}
 
 /**
- * The text's library images, so the HTML can name them by their real address and alt text. One
- * request, as the signed-in author. An image it cannot look up keeps a stand-in address, so
- * updating the text never drops it.
+ * The text's library files — images and linked files — so the HTML can name them by their real
+ * address (and an image by its alt text). One request, as the signed-in author. A file it cannot
+ * look up keeps a stand-in address, so updating the text never drops it.
  */
-const lookUpImages = async (
+const lookUpFiles = async (
   ids: (string | number)[],
 ): Promise<Map<string | number, SourceImage>> => {
   const images = new Map<string | number, SourceImage>()
@@ -82,7 +97,7 @@ export const HtmlSourcePlugin = () => {
         OPEN_HTML_SOURCE_COMMAND,
         () => {
           const root = editor.getEditorState().toJSON().root as { children?: unknown[] }
-          void lookUpImages(uploadIds(root)).then((images) => {
+          void lookUpFiles(libraryIds(root)).then((images) => {
             const ctx: SourceContext = { images }
             setOpened({ code: lexicalToHtml(root, ctx), ctx, opening: Date.now() })
           })

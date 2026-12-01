@@ -26,6 +26,8 @@ import '@/styles/tokens.css'
 import './admin-overrides.css'
 // The platform's brand (Jason, 2026-11-18) — after the fixes, which it never undoes.
 import './admin-brand.css'
+// The link dialog, small and centered (Jason, 2026-11-19).
+import './admin-link-dialog.css'
 
 const serverFunction: ServerFunctionClient = async function (args) {
   'use server'
