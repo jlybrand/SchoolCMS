@@ -55,11 +55,11 @@ describe('checkPostDates — what a set of dates means', () => {
   it('refuses an Expires that is not after it goes live', () => {
     expect(checkPostDates({ expiresAt: at(-1) }, NOW)).toEqual({
       ok: false,
-      errors: { expiresAt: 'Choose an expiration after the announcement goes live.' },
+      errors: { expiresAt: 'Choose an expiration after the post goes live.' },
     })
     expect(checkPostDates({ publishAt: at(24), expiresAt: at(12) }, NOW)).toEqual({
       ok: false,
-      errors: { expiresAt: 'Choose an expiration after the announcement goes live.' },
+      errors: { expiresAt: 'Choose an expiration after the post goes live.' },
     })
   })
 
@@ -71,7 +71,7 @@ describe('checkPostDates — what a set of dates means', () => {
     expect(checkPostDates({ expiresAt: at(10), featuredUntil: at(20) }, NOW)).toEqual({
       ok: false,
       errors: {
-        featuredUntil: 'Featuring can’t outlast the announcement. Choose a time before it expires.',
+        featuredUntil: 'Featuring can’t outlast the post. Choose a time before it expires.',
       },
     })
   })

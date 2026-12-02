@@ -5,9 +5,10 @@ import type { ListViewServerProps } from 'payload'
 
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import { createPostHref } from '@/admin/Announcements/announcements'
+import { newPostHref } from '@/admin/Announcements/announcements'
 
 import { boardTree } from './board-tree'
+import { newBoardHref } from './new-board'
 import styles from './Boards.module.css'
 
 /**
@@ -20,7 +21,7 @@ import styles from './Boards.module.css'
  * site names are routing data, read as the platform. District only — a school manager is sent
  * home, as from the approval queue; they pick a board when posting and never manage them.
  */
-export const BoardsListView = async ({ payload, user, newDocumentURL }: ListViewServerProps) => {
+export const BoardsListView = async ({ payload, user }: ListViewServerProps) => {
   if (!isDistrictAdmin(user as AuthUser | null)) redirect('/admin')
 
   const [tenants, folders, boards] = await Promise.all([
@@ -51,14 +52,14 @@ export const BoardsListView = async ({ payload, user, newDocumentURL }: ListView
   return (
     <Gutter>
       <div className={styles.view} id="boards">
-        <h1 className={styles.title}>Announcement boards</h1>
+        <h1 className={styles.title}>Post boards</h1>
         <p className={styles.muted}>
           Each site’s folders. Open a folder to see its boards: choose a board to change it, or post
-          a new announcement on it.
+          a new post on it.
         </p>
         <p className={styles.actions}>
           <Link href="/admin/collections/post-folders/create">Add a folder</Link>
-          <Link href={newDocumentURL}>Add a board</Link>
+          <Link href={newBoardHref()}>New board</Link>
         </p>
 
         {tree.map((site) => (
@@ -88,8 +89,8 @@ export const BoardsListView = async ({ payload, user, newDocumentURL }: ListView
                           </Link>
                           {/* Board-first, as in Finalsite (Jason, 2026-10-29). Named in full for
                               a screen reader: every site has a "News". */}
-                          <Link href={createPostHref(board.id)}>
-                            New announcement
+                          <Link href={newPostHref(board.id)}>
+                            New post
                             <span className={styles.visuallyHidden}>
                               {' '}
                               on {site.name} · {folder.name} → {board.name}

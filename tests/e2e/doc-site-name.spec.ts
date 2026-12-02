@@ -55,7 +55,7 @@ adminTest.describe('the district sees which site a document is on', () => {
     }
   })
 
-  adminTest('on an announcement’s form', async ({ page, baseURL }) => {
+  adminTest('on a post’s form', async ({ page, baseURL }) => {
     const post = await makePost(baseURL, { title: uniqueTitle('Picture day') })
     try {
       await page.goto(`/admin/collections/posts/${post.id}`)

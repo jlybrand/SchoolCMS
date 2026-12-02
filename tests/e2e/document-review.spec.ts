@@ -112,7 +112,7 @@ adminTest.describe('reviewing on the page itself', () => {
     },
   )
 
-  adminTest('a waiting announcement offers its dates beside Approve', async ({ page, baseURL }) => {
+  adminTest('a waiting post offers its dates beside Approve', async ({ page, baseURL }) => {
     const fixture = await makePost(baseURL, { title: uniqueTitle('Review announcement') })
     const school = await schoolRequest(baseURL)
     try {
@@ -122,7 +122,7 @@ adminTest.describe('reviewing on the page itself', () => {
       expect(sent.ok(), await sent.text()).toBe(true)
       await page.goto(`/admin/collections/posts/${fixture.id}`)
       const panel = page.locator('#document-review')
-      await expect(panel).toContainText('School A sent this announcement for approval.', {
+      await expect(panel).toContainText('School A sent this post for approval.', {
         timeout: 20_000,
       })
       // Closed by default, as in the queue, so Approve stays one click.

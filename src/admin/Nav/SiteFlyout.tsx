@@ -4,7 +4,8 @@ import { useConfig } from '@payloadcms/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { boardHref, createPostHref } from '@/admin/Announcements/announcements'
+import { boardHref, newPostHref } from '@/admin/Announcements/announcements'
+import { newBoardHref } from '@/admin/Boards/new-board'
 import type { FolderNode } from '@/admin/Resources/file-library'
 import { schoolEditPath } from '@/admin/SchoolPlane/school-plane'
 import {
@@ -68,7 +69,7 @@ const headingOf = (step: Step): { title: string; subtitle: string | null } => {
     case 'pages':
       return { title: `Pages — ${step.site.name}`, subtitle: null }
     case 'boards':
-      return { title: 'Announcements', subtitle: 'Choose a board' }
+      return { title: 'Posts', subtitle: 'Choose a board' }
     case 'posts':
       return { title: step.board.name, subtitle: step.site.name }
     case 'calendars':
@@ -87,14 +88,12 @@ const calendarLabel = (calendar: CalendarChoice): ReactNode => (
   </>
 )
 
-/** Where each panel starts. A school manager has one school, so Pages opens on its pages. */
-const firstStep = (kind: PanelKind, plane: Plane, sites: readonly SiteChoice[]): Step => {
+/** Where each panel starts. One site — a school manager's — and Pages opens on its pages. */
+const firstStep = (kind: PanelKind, sites: readonly SiteChoice[]): Step => {
   if (kind === 'boards') return { level: 'boards' }
   if (kind === 'calendars') return { level: 'calendars' }
   if (kind === 'files') return { level: 'folders' }
-  return plane === 'school' && sites.length === 1
-    ? { level: 'pages', site: sites[0]! }
-    : { level: 'sites' }
+  return sites.length === 1 ? { level: 'pages', site: sites[0]! } : { level: 'sites' }
 }
 
 /**
@@ -139,7 +138,7 @@ export const SiteFlyout = ({
       routes: { api },
     },
   } = useConfig()
-  const [step, setStep] = useState<Step>(() => firstStep(kind, plane, sites))
+  const [step, setStep] = useState<Step>(() => firstStep(kind, sites))
   const [loaded, setLoaded] = useState<Loaded>({})
   /** The imported calendar whose dialog is open. */
   const [feed, setFeed] = useState<CalendarChoice | null>(null)
@@ -149,7 +148,7 @@ export const SiteFlyout = ({
     if (id) document.getElementById(`flyout-calendar-${id}`)?.focus()
   }, [feed])
   const heading = useRef<HTMLHeadingElement>(null)
-  const onOneSite = plane === 'school' && sites.length === 1
+  const onOneSite = sites.length === 1
 
   const urls: readonly string[] =
     step.level === 'pages'
@@ -300,44 +299,64 @@ export const SiteFlyout = ({
 
     if (step.level === 'boards') {
       const tree = boardsBySite(docs(0), docs(1), sites)
+      // Board first (Jason, 2026-12-02): New announcement asks which board; New board is the
+      // district's, on the chosen site when there is one.
+      const actions = (
+        <div className={styles.flyoutActions}>
+          {tree.length > 0 ? leave(newPostHref(), 'New post', styles.flyoutAction) : null}
+          {plane === 'district'
+            ? leave(
+                newBoardHref(sites.length === 1 ? sites[0]!.id : null),
+                'New board',
+                styles.flyoutAction,
+              )
+            : null}
+        </div>
+      )
       return tree.length === 0 ? (
-        <p className={styles.flyoutFor}>There are no announcement boards yet.</p>
+        <>
+          {actions}
+          <p className={styles.flyoutFor}>There are no boards yet.</p>
+        </>
       ) : (
-        tree.map((site) => (
-          <section
-            aria-labelledby={`flyout-site-${site.id}`}
-            className={styles.group}
-            key={site.id}
-          >
-            <h3 className={styles.groupTitle} id={`flyout-site-${site.id}`}>
-              {site.name}
-            </h3>
-            {site.folders.map((folder) => (
-              <div key={folder.id}>
-                <p className={styles.groupFolder}>{folder.name}</p>
-                <ul className={`${styles.sites} ${styles.nested}`}>
-                  {folder.boards.map((board) => (
-                    <li key={board.id}>
-                      <button
-                        className={`${styles.site} ${styles.siteButton}`}
-                        onClick={() =>
-                          setStep({
-                            level: 'posts',
-                            site: { id: site.id, name: site.name },
-                            board: { id: board.id, name: board.name },
-                          })
-                        }
-                        type="button"
-                      >
-                        {board.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </section>
-        ))
+        <>
+          {actions}
+          {tree.map((site) => (
+            <section
+              aria-labelledby={`flyout-site-${site.id}`}
+              className={styles.group}
+              key={site.id}
+            >
+              <h3 className={styles.groupTitle} id={`flyout-site-${site.id}`}>
+                {site.name}
+              </h3>
+              {site.folders.map((folder) => (
+                <div key={folder.id}>
+                  <p className={styles.groupFolder}>{folder.name}</p>
+                  <ul className={`${styles.sites} ${styles.nested}`}>
+                    {folder.boards.map((board) => (
+                      <li key={board.id}>
+                        <button
+                          className={`${styles.site} ${styles.siteButton}`}
+                          onClick={() =>
+                            setStep({
+                              level: 'posts',
+                              site: { id: site.id, name: site.name },
+                              board: { id: board.id, name: board.name },
+                            })
+                          }
+                          type="button"
+                        >
+                          {board.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          ))}
+        </>
       )
     }
 
@@ -345,7 +364,7 @@ export const SiteFlyout = ({
       const posts = docs() as PostRow[]
       return (
         <>
-          {leave(createPostHref(step.board.id), 'Create post', styles.flyoutAction)}
+          {leave(newPostHref(step.board.id), 'New post', styles.flyoutAction)}
           {posts.length === 0 ? (
             <p className={styles.flyoutFor}>There are no posts on this board yet.</p>
           ) : (
@@ -366,8 +385,8 @@ export const SiteFlyout = ({
           {leave(
             boardHref(step.board.id),
             posts.length >= BOARD_POSTS_SHOWN
-              ? 'See all on the announcements screen'
-              : 'Open on the announcements screen',
+              ? 'See all on the posts screen'
+              : 'Open on the posts screen',
             styles.flyoutMore,
           )}
         </>

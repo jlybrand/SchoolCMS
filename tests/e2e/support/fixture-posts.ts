@@ -45,6 +45,8 @@ export const makePost = async (
     selected = false,
     /** A tag ticked, so the form shows the tags field with a chip. */
     tagged = false,
+    /** On the website: published by the district. */
+    published = false,
   } = {},
 ): Promise<FixturePost> => {
   const admin = await playwrightRequest.newContext({
@@ -58,7 +60,7 @@ export const makePost = async (
     `/api/post-boards?where[tenant][equals]=${tenant}&where[name][equals]=News`,
   )
   const tag = tagged ? await firstId(admin, '/api/post-tags?sort=name') : null
-  const res = await admin.post('/api/posts?draft=true&depth=0', {
+  const res = await admin.post(`/api/posts?${published ? '' : 'draft=true&'}depth=0`, {
     data: {
       title,
       tenant,
@@ -67,7 +69,7 @@ export const makePost = async (
       body: BODY,
       visibility: 'public',
       ...(selected ? { syndication: { scope: 'selected', syndicatedTo: [tenant] } } : {}),
-      _status: 'draft',
+      _status: published ? 'published' : 'draft',
     },
   })
   expect(res.ok(), `create fixture post: ${res.status()} ${await res.text()}`).toBe(true)

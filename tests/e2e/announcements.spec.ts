@@ -2,6 +2,7 @@ import { expect, request as playwrightRequest, type APIRequestContext } from '@p
 
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { expectNoBlockingViolations, schoolRequest, uniqueTitle } from './support/fixture-pages'
+import { followLink } from './support/follow-link'
 import { dropPost, makePost } from './support/fixture-posts'
 import { SCHOOL_HOSTNAME, schoolTest, tenantIdFor } from './support/school-session'
 
@@ -36,7 +37,7 @@ const newsBoardOf = async (request: APIRequestContext): Promise<number> => {
   return board!.id
 }
 
-schoolTest.describe('post an announcement — school manager', () => {
+schoolTest.describe('post a post — school manager', () => {
   schoolTest.skip(credentials === null, SKIP)
   // In order: one test gives School A a second board for a while, and the others expect one.
   schoolTest.describe.configure({ mode: 'serial' })
@@ -45,19 +46,22 @@ schoolTest.describe('post an announcement — school manager', () => {
     '@smoke from the task to the queue: headline, words, one button',
     async ({ page, baseURL }) => {
       await page.goto('/admin')
-      await page.getByRole('link', { name: /Post an announcement/ }).click()
-      // Their one board opens with the headline showing (Jason, 2026-11-04: announcements screen).
-      await expect(page).toHaveURL(/\/admin\/collections\/posts\?new=1/, { timeout: 20_000 })
+      await page.getByRole('link', { name: /Add a post/ }).click()
+      // Their one board: no board question, straight to the headline (Jason, 2026-12-02).
+      await expect(page).toHaveURL(/\/admin\/new-post$/, { timeout: 20_000 })
+      await expect(page.locator('#new-post-board')).toHaveText('School A · School A → News', {
+        timeout: 20_000,
+      })
       const view = page.locator('#new-post')
-      await expect(view.getByRole('heading', { name: 'New announcement' })).toBeVisible({
+      await expect(view.getByRole('heading', { name: 'New post' })).toBeVisible({
         timeout: 20_000,
       })
 
       // Nothing typed: told in words, focus on the field.
-      const start = view.getByRole('button', { name: 'Write the announcement' })
+      const start = view.getByRole('button', { name: 'Write the post' })
       await expect(async () => {
         await start.click()
-        await expect(view.getByText('Give the announcement a headline.')).toBeVisible({
+        await expect(view.getByText('Give the post a headline.')).toBeVisible({
           timeout: 1_000,
         })
       }).toPass({ timeout: 15_000 })
@@ -83,7 +87,7 @@ schoolTest.describe('post an announcement — school manager', () => {
         // Sending it with no words — before the editor has even loaded — is stopped in words,
         // and the editor still takes typing after it (a refused submit used to lock it).
         await controls.getByRole('button', SEND).click()
-        await expect(page.getByText('Write the announcement before sending it.')).toBeVisible()
+        await expect(page.getByText('Write the post before sending it.')).toBeVisible()
         const stored = await district.get(`/api/posts/${id}?draft=true&depth=0`)
         expect(((await stored.json()) as { reviewState: string | null }).reviewState).not.toBe(
           'submitted',
@@ -150,32 +154,28 @@ schoolTest.describe('post an announcement — school manager', () => {
       ).doc as { id: number }
       let postId: string | null = null
       try {
-        // Two boards: none is assumed — the task lands on the folders to choose one.
+        // Two boards: none is assumed — THE BOARD COMES FIRST (Jason, 2026-12-02).
         await page.goto('/admin/new-post')
-        await expect(page.locator('#board-heading')).toHaveText('Choose a board', {
+        const view = page.locator('#new-post')
+        const question = view.getByRole('group', { name: 'Which board is it for?' })
+        await expect(question).toBeVisible({ timeout: 20_000 })
+        await expect(view.getByLabel('What is the headline?')).toHaveCount(0)
+        // Only their own boards, by folder; no other school.
+        await expect(question.getByRole('radio')).toHaveCount(2)
+        await expect(view).not.toContainText('School B')
+
+        // Next with nothing chosen: told, and asked again.
+        await view.getByRole('button', { name: 'Next' }).click()
+        await expect(view.getByText('Choose a board.')).toBeVisible({ timeout: 20_000 })
+        await expectNoBlockingViolations(page, '#new-post')
+
+        await question.getByRole('radio', { name: /^Scores/ }).check()
+        await view.getByRole('button', { name: 'Next' }).click()
+        await expect(page.locator('#new-post-board')).toHaveText('School A · Athletics → Scores', {
           timeout: 20_000,
         })
-        await expect(page.locator('#new-post')).toHaveCount(0)
-        await expectNoBlockingViolations(page, '#announcements')
-
-        const tree = page.getByRole('navigation', { name: 'Folders and boards' })
-        // Retried: Payload rewrites a list's address just after it loads and re-renders the
-        // screen, which can eat a click and close the folder just opened.
-        await expect(async () => {
-          const athletics = tree.locator('details').filter({ hasText: 'Athletics' })
-          if ((await athletics.getAttribute('open')) === null) {
-            await athletics.locator('summary').click({ timeout: 5_000 })
-          }
-          await athletics.getByRole('link', { name: 'Scores' }).click({ timeout: 5_000 })
-          await expect(page.locator('#board-heading')).toHaveText('Athletics → Scores', {
-            timeout: 5_000,
-          })
-        }).toPass({ timeout: 30_000 })
-
-        await page.locator('#create-post').click()
-        const view = page.locator('#new-post')
         await view.getByLabel('What is the headline?').fill('Final score')
-        await view.getByRole('button', { name: 'Write the announcement' }).click()
+        await view.getByRole('button', { name: 'Write the post' }).click()
         await page.waitForURL(/\/admin\/collections\/posts\/\d+/, { timeout: 20_000 })
         postId = postIdFrom(page.url())
         const stored = await district.get(`/api/posts/${postId}?draft=true&depth=0`)
@@ -189,12 +189,12 @@ schoolTest.describe('post an announcement — school manager', () => {
     },
   )
 
-  schoolTest(`@a11y the new-announcement screen, errors showing`, async ({ page }) => {
+  schoolTest(`@a11y the new-post screen, errors showing`, async ({ page }) => {
     await page.goto('/admin/new-post')
     const view = page.locator('#new-post')
     await expect(async () => {
-      await view.getByRole('button', { name: 'Write the announcement' }).click()
-      await expect(view.getByText('Give the announcement a headline.')).toBeVisible({
+      await view.getByRole('button', { name: 'Write the post' }).click()
+      await expect(view.getByText('Give the post a headline.')).toBeVisible({
         timeout: 1_000,
       })
     }).toPass({ timeout: 20_000 })
@@ -202,11 +202,11 @@ schoolTest.describe('post an announcement — school manager', () => {
   })
 })
 
-adminTest.describe('an announcement in the approval queue — district admin', () => {
+adminTest.describe('a post in the approval queue — district admin', () => {
   adminTest.skip(credentials === null, SKIP)
 
   adminTest(
-    '@smoke the diff names it an announcement, and one click publishes it',
+    '@smoke the diff names it a post, and one click publishes it',
     async ({ page, baseURL }) => {
       const title = uniqueTitle('Book fair')
       const post = await makePost(baseURL, { title })
@@ -219,9 +219,9 @@ adminTest.describe('an announcement in the approval queue — district admin', (
 
         await page.goto('/admin/approvals')
         const item = page.getByRole('article', { name: new RegExp(title) })
-        await expect(item).toContainText('New announcement', { timeout: 20_000 })
+        await expect(item).toContainText('New post', { timeout: 20_000 })
         await expect(item.getByRole('row', { name: /^Headline/ })).toContainText(title)
-        await expect(item.getByRole('link', { name: 'Open the announcement' })).toHaveAttribute(
+        await expect(item.getByRole('link', { name: 'Open the post' })).toHaveAttribute(
           'href',
           `/admin/collections/posts/${post.id}`,
         )
@@ -246,8 +246,38 @@ adminTest.describe('an announcement in the approval queue — district admin', (
  * The announcements screen (Jason, 2026-11-04) — Finalsite's Posts module: folders, a folder's
  * boards, a board's posts, "Create post" at the top right. Fixture posts are on School A's board.
  */
-adminTest.describe('the announcements screen — district admin', () => {
+adminTest.describe('the posts screen — district admin', () => {
   adminTest.skip(credentials === null, SKIP)
+
+  /** Delete (Jason, 2026-12-02): the district deletes any post — here a live one, from its form. */
+  adminTest(
+    'deletes a live post from its own form, and lands on its board',
+    async ({ page, baseURL }) => {
+      const title = uniqueTitle('Snow day')
+      const post = await makePost(baseURL, { title, published: true })
+      try {
+        await page.goto(`/admin/collections/posts/${post.id}`)
+        await expect(page.locator('#field-title')).toHaveValue(title, { timeout: 20_000 })
+        const confirm = page.getByRole('button', { name: 'Delete the post' })
+        await expect(async () => {
+          await page.getByRole('button', { name: `Delete this post “${title}”` }).click()
+          await expect(confirm).toBeVisible({ timeout: 2_000 })
+        }).toPass({ timeout: 20_000 })
+        await expect(
+          page.getByText(`“${title}” leaves the website now and is removed for good.`),
+        ).toBeVisible()
+        await confirm.click()
+        await page.waitForURL(/\/admin\/collections\/posts\?board=\d+$/, { timeout: 20_000 })
+        await expect(page.getByRole('row', { name: new RegExp(title) })).toHaveCount(0, {
+          timeout: 20_000,
+        })
+        const gone = await post.admin.get(`/api/posts/${post.id}?depth=0`)
+        expect(gone.status()).toBe(404)
+      } finally {
+        await dropPost(post)
+      }
+    },
+  )
 
   adminTest(
     '@smoke every site’s folders; a board lists its posts; Create post starts one there',
@@ -289,14 +319,17 @@ adminTest.describe('the announcements screen — district admin', () => {
           `/admin/collections/posts/${post.id}`,
         )
 
-        // Create post: the headline here, focused; Cancel puts the screen back.
-        await page.locator('#create-post').click()
+        // New announcement: its own screen, on this board only — no other site's folders beside
+        // it (Jason, 2026-12-02) — headline focused; Back returns to the board.
+        await followLink(page, page.locator('#create-post'), /^\/admin\/new-post$/)
         const headline = page.locator('#new-post').getByLabel('What is the headline?')
         await expect(headline).toBeFocused({ timeout: 20_000 })
-        await expect(page.locator('#create-post')).toHaveCount(0)
-        await page.locator('#new-post').getByRole('link', { name: 'Cancel' }).click()
-        await expect(page.locator('#new-post')).toHaveCount(0, { timeout: 20_000 })
-        await expect(page.locator('#create-post')).toBeVisible()
+        await expect(page.locator('#new-post-board')).toHaveText('School A · School A → News')
+        await expect(page.locator('#new-post')).not.toContainText('School B')
+        await page.locator('#new-post').getByRole('link', { name: 'Back to News' }).click()
+        await expect(page.locator('#board-heading')).toHaveText('School A → News', {
+          timeout: 20_000,
+        })
       } finally {
         await dropPost(post)
       }
@@ -304,7 +337,7 @@ adminTest.describe('the announcements screen — district admin', () => {
   )
 })
 
-schoolTest.describe('the announcements screen — school manager', () => {
+schoolTest.describe('the posts screen — school manager', () => {
   schoolTest.skip(credentials === null, SKIP)
 
   schoolTest(
@@ -332,6 +365,43 @@ schoolTest.describe('the announcements screen — school manager', () => {
     },
   )
 
+  /**
+   * Delete (Jason, 2026-12-02): a school manager deletes their own post that was never live, from
+   * the board's list, after confirming; a live one offers no Delete — that is the district's.
+   */
+  schoolTest(
+    '@a11y deletes their own never-live post from the board; a live post offers no Delete',
+    async ({ page, baseURL }) => {
+      const draftTitle = uniqueTitle('Bake sale')
+      const liveTitle = uniqueTitle('Field trip')
+      const draft = await makePost(baseURL, { title: draftTitle })
+      const live = await makePost(baseURL, { title: liveTitle, published: true })
+      try {
+        await page.goto(`/admin/collections/posts?board=${await newsBoardOf(page.request)}`)
+        const draftRow = page.getByRole('row', { name: new RegExp(draftTitle) })
+        await expect(draftRow).toBeVisible({ timeout: 20_000 })
+        const liveRow = page.getByRole('row', { name: new RegExp(liveTitle) })
+        await expect(liveRow).toBeVisible()
+        await expect(liveRow.getByRole('button', { name: /^Delete/ })).toHaveCount(0)
+
+        const confirm = page.getByRole('button', { name: 'Delete the post' })
+        await expect(async () => {
+          await draftRow.getByRole('button', { name: `Delete “${draftTitle}”` }).click()
+          await expect(confirm).toBeVisible({ timeout: 2_000 })
+        }).toPass({ timeout: 20_000 })
+        await expect(page.getByText(`“${draftTitle}” is removed for good.`)).toBeVisible()
+        await expectNoBlockingViolations(page, 'h1')
+        await confirm.click()
+        await expect(draftRow).toHaveCount(0, { timeout: 20_000 })
+        const gone = await draft.admin.get(`/api/posts/${draft.id}?draft=true&depth=0`)
+        expect(gone.status()).toBe(404)
+      } finally {
+        await dropPost(draft)
+        await dropPost(live)
+      }
+    },
+  )
+
   schoolTest('another school’s board in the address opens nothing', async ({ page, baseURL }) => {
     // School B's board, looked up as the district: the manager cannot read it to find it.
     const admin = await asDistrict(baseURL)
@@ -343,12 +413,20 @@ schoolTest.describe('the announcements screen — school manager', () => {
     await admin.dispose()
     expect(boardB, 'the seed gives School B a board').toBeDefined()
 
+    // An old "Create post" address goes on to New announcement, which refuses the board in words.
     await page.goto(`/admin/collections/posts?board=${boardB!.id}&new=1`)
+    await expect(page).toHaveURL(new RegExp(`/admin/new-post\\?board=${boardB!.id}$`), {
+      timeout: 20_000,
+    })
+    await expect(page.locator('#new-post')).toContainText('That board can’t be opened', {
+      timeout: 20_000,
+    })
+    await expect(page.locator('#new-post').getByLabel('What is the headline?')).toHaveCount(0)
+
+    await page.goto(`/admin/collections/posts?board=${boardB!.id}`)
     await expect(page.locator('#board-heading')).toHaveText('That board can’t be opened', {
       timeout: 20_000,
     })
-    await expect(page.locator('#create-post')).toHaveCount(0)
-    await expect(page.locator('#new-post')).toHaveCount(0)
     await expect(page.locator('#announcements table')).toHaveCount(0)
   })
 })

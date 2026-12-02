@@ -174,9 +174,7 @@ describe('where', () => {
     })
     const tenantB = await payload.findByID({ collection: 'tenants', id: f.tenantB, depth: 0 })
     const uses = await usesFor(f.managerA, file.id)
-    expect(uses?.announcements).toEqual([
-      { id: post.id, title: post.title, alsoOn: [tenantB.name] },
-    ])
+    expect(uses?.posts).toEqual([{ id: post.id, title: post.title, alsoOn: [tenantB.name] }])
   })
 
   it('a school page showing a district page that uses the file', async () => {

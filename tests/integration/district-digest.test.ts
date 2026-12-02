@@ -134,7 +134,7 @@ describe('the district digest', () => {
     await runDistrictDigest(await req(), DIGEST_HOUR)
 
     const [message] = send.mock.calls[0]!
-    expect(message.text).toContain('Book fair (announcement) — School A')
+    expect(message.text).toContain('Book fair (post) — School A')
   })
 
   it('school managers are never mailed the district digest', async () => {

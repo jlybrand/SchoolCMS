@@ -18,7 +18,7 @@ export const HistoryView = async ({ doc, initPageResult }: DocumentViewServerPro
   const collection = initPageResult.collectionConfig?.slug
   const id = (doc as { id?: number | string } | undefined)?.id
   if ((collection !== 'pages' && collection !== 'posts') || id === undefined) return null
-  const noun = collection === 'posts' ? 'announcement' : 'page'
+  const noun = collection === 'posts' ? 'post' : 'page'
   const rows = await loadPublishHistory(initPageResult.req, collection, id)
 
   return (

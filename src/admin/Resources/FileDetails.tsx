@@ -380,8 +380,7 @@ const DeleteFile = ({
   const titleId = useId()
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const used =
-    uses !== null && uses.pages.length + uses.announcements.length + uses.linked.length > 0
+  const used = uses !== null && uses.pages.length + uses.posts.length + uses.linked.length > 0
 
   const onDelete = async () => {
     setBusy(true)
@@ -431,14 +430,11 @@ const DeleteFile = ({
         </h2>
         {used && uses ? (
           <>
-            <p>
-              It’s used on these published pages and announcements. They’ll show nothing in its
-              place.
-            </p>
+            <p>It’s used on these published pages and posts. They’ll show nothing in its place.</p>
             <UsesList uses={uses} />
           </>
         ) : (
-          <p>It isn’t used on any published page or announcement.</p>
+          <p>It isn’t used on any published page or post.</p>
         )}
         <p>This can’t be undone.</p>
         {failure ? (

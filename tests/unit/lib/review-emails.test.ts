@@ -169,19 +169,19 @@ describe('outcomeEmail — what the school manager reads', () => {
 })
 
 /** An announcement's outcome — named as one; linked to `/news/{slug}` on its site when known. */
-describe('outcomeEmail — an announcement', () => {
+describe('outcomeEmail — a post', () => {
   const post = {
-    noun: 'announcement' as const,
+    noun: 'post' as const,
     title: 'Picture day',
     school: 'Oakbrook Elementary',
     pageUrl: null,
     editUrl: 'https://admin.dd2.org/admin/collections/posts/9',
   }
 
-  it('approved with no address: names it as an announcement and links nowhere', () => {
+  it('approved with no address: names it as a post and links nowhere', () => {
     const email = outcomeEmail({ outcome: 'approved', ...post })
-    expect(email.subject).toBe('Your announcement is approved: Picture day')
-    expect(email.text).toContain('approved your announcement “Picture day”')
+    expect(email.subject).toBe('Your post is approved: Picture day')
+    expect(email.text).toContain('approved your post “Picture day”')
     expect(email.text).toContain('Oakbrook Elementary')
     expect(email.html).not.toContain('href=')
     expect(email.text).not.toMatch(/https?:/)
@@ -195,27 +195,27 @@ describe('outcomeEmail — an announcement', () => {
     expect(email.html).toContain(`href="${url}"`)
   })
 
-  it('changes requested: names it as an announcement and links to its form', () => {
+  it('changes requested: names it as a post and links to its form', () => {
     const email = outcomeEmail({ outcome: 'changes-requested', note: 'Add the time.', ...post })
-    expect(email.text).toContain('your announcement “Picture day”')
+    expect(email.text).toContain('your post “Picture day”')
     expect(email.html).toContain(`href="${post.editUrl}"`)
   })
 })
 
-describe('outcomeEmail — an announcement approved for later', () => {
+describe('outcomeEmail — a post approved for later', () => {
   it('says it is approved and when it goes live, and links nowhere yet', () => {
     const email = outcomeEmail({
       outcome: 'scheduled',
-      noun: 'announcement',
+      noun: 'post',
       title: 'Picture day',
       school: 'School A',
       pageUrl: 'https://a.example/news/picture-day',
       editUrl: 'https://admin.example/admin/collections/posts/9',
       goesLive: '2026-11-10T13:00:00.000Z',
     })
-    expect(email.subject).toBe('Your announcement is approved: Picture day')
+    expect(email.subject).toBe('Your post is approved: Picture day')
     expect(email.text).toContain(
-      'The district approved your announcement “Picture day” for School A’s website. It goes live on Nov 10, 2026, 8:00 AM.',
+      'The district approved your post “Picture day” for School A’s website. It goes live on Nov 10, 2026, 8:00 AM.',
     )
     expect(email.text).not.toContain('https://a.example')
     expect(email.html).toContain('It goes live on Nov 10, 2026, 8:00 AM.')

@@ -16,12 +16,10 @@ const VIA_LABEL: Record<UseVia, string> = {
  */
 export const UsesList = ({ uses, headingLevel = 3 }: { uses: FileUses; headingLevel?: 3 | 4 }) => {
   const Group = headingLevel === 3 ? 'h3' : 'h4'
-  const empty = uses.pages.length + uses.announcements.length + uses.linked.length === 0
+  const empty = uses.pages.length + uses.posts.length + uses.linked.length === 0
   return (
     <>
-      {empty ? (
-        <p className={styles.empty}>Not used on any published page or announcement.</p>
-      ) : null}
+      {empty ? <p className={styles.empty}>Not used on any published page or post.</p> : null}
 
       {uses.pages.length > 0 ? (
         <>
@@ -59,11 +57,11 @@ export const UsesList = ({ uses, headingLevel = 3 }: { uses: FileUses; headingLe
         </>
       ) : null}
 
-      {uses.announcements.length > 0 ? (
+      {uses.posts.length > 0 ? (
         <>
-          <Group className={styles.group}>Announcements</Group>
+          <Group className={styles.group}>Posts</Group>
           <ul className={styles.list}>
-            {uses.announcements.map((post) => (
+            {uses.posts.map((post) => (
               <li key={String(post.id)}>
                 <a href={`/admin/collections/posts/${String(post.id)}`}>{post.title}</a>
                 {post.alsoOn.length > 0 ? (

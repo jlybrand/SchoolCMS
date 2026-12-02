@@ -149,7 +149,7 @@ export const ApprovalItem = ({
               'scheduled',
             )
           : finish(
-              item.noun === 'announcement'
+              item.noun === 'post'
                 ? `Published. “${item.title}” is approved for ${item.school}.`
                 : `Published. “${item.title}” will be on ${item.school}’s site within a few seconds.`,
               'published',
@@ -205,11 +205,9 @@ export const ApprovalItem = ({
         <h2 className={styles.itemTitle} id={titleId}>
           {item.title}
           {item.diff.isNew ? (
-            <span className={styles.badge}>
-              {item.noun === 'announcement' ? 'New announcement' : 'New page'}
-            </span>
-          ) : item.noun === 'announcement' ? (
-            <span className={styles.badge}>Announcement</span>
+            <span className={styles.badge}>{item.noun === 'post' ? 'New post' : 'New page'}</span>
+          ) : item.noun === 'post' ? (
+            <span className={styles.badge}>Post</span>
           ) : null}
         </h2>
         <p className={styles.meta}>

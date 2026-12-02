@@ -55,7 +55,7 @@ export type FileUses = {
     via: UseVia[]
     staffOnly: boolean
   }[]
-  announcements: { id: string | number; title: string; alsoOn: string[] }[]
+  posts: { id: string | number; title: string; alsoOn: string[] }[]
   /** Pages on other sites showing a district page that uses the file (`linkMode: 'reuse'`). */
   linked: { id: string | number; title: string; site: string }[]
 }
@@ -128,7 +128,7 @@ export const findFileUses = (input: FileUsesInput): FileUses => {
   )
 
   const own = relationshipIdOf(file.tenant as never)
-  const announcements = byTitle(
+  const posts = byTitle(
     input.posts.map((post) => ({
       id: post.id,
       title: textOf(post.title, String(post.id)),
@@ -155,7 +155,7 @@ export const findFileUses = (input: FileUsesInput): FileUses => {
     }),
   )
 
-  return { pages, announcements, linked }
+  return { pages, posts, linked }
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -163,11 +163,11 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 /** One line for the replace form. Linked pages are pages too. */
 export const usesSummary = (uses: FileUses): string => {
   const pages = uses.pages.length + uses.linked.length
-  const announcements = uses.announcements.length
-  if (pages === 0 && announcements === 0) return 'Not used on any published page or announcement.'
+  const posts = uses.posts.length
+  if (pages === 0 && posts === 0) return 'Not used on any published page or post.'
   const parts = [
     pages > 0 ? count(pages, 'page', 'pages') : null,
-    announcements > 0 ? count(announcements, 'announcement', 'announcements') : null,
+    posts > 0 ? count(posts, 'post', 'posts') : null,
   ].filter(Boolean)
   return `Used on ${parts.join(' and ')}.`
 }

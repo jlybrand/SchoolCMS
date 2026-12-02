@@ -46,13 +46,12 @@ export const checkPostDates = (input: PostDatesInput, now: Date): PostDatesCheck
   const live = publishAt ?? now.toISOString()
 
   if (expiresAt !== null && expiresAt <= live) {
-    errors.expiresAt = 'Choose an expiration after the announcement goes live.'
+    errors.expiresAt = 'Choose an expiration after the post goes live.'
   }
   if (featuredUntil !== null) {
     if (featuredUntil <= now.toISOString()) errors.featuredUntil = 'Choose a time in the future.'
     else if (expiresAt !== null && featuredUntil > expiresAt) {
-      errors.featuredUntil =
-        'Featuring can’t outlast the announcement. Choose a time before it expires.'
+      errors.featuredUntil = 'Featuring can’t outlast the post. Choose a time before it expires.'
     }
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors }

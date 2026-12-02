@@ -60,7 +60,7 @@ export const makeNotifyReviewOutcome =
       const tenant = relationshipIdOf((doc.tenant ?? null) as never)
       const school = tenant === null ? null : await deps.schoolFor(tenant, req)
       const path = await deps.pathFor(doc, req)
-      const noun = deps.collection === 'posts' ? 'announcement' : 'page'
+      const noun = deps.collection === 'posts' ? 'post' : 'page'
       const email = outcomeEmail({
         outcome,
         noun,

@@ -115,7 +115,7 @@ export const NewPostForm = ({
           What is the headline?
         </label>
         <p className={styles.hint} id={`${id}-title-hint`}>
-          A few words that say what the news is. You write the announcement on the next screen.
+          A few words that say what the news is. You write the post on the next screen.
         </p>
         <input
           autoComplete="off"
@@ -165,7 +165,7 @@ export const NewPostForm = ({
       ) : null}
 
       <button className={styles.button} disabled={busy} type="submit">
-        {busy ? 'Starting the announcement…' : 'Write the announcement'}
+        {busy ? 'Starting the post…' : 'Write the post'}
       </button>
     </form>
   )

@@ -41,7 +41,7 @@ const PAGES: MenuItem = {
 }
 const ANNOUNCEMENTS: MenuItem = {
   id: 'nav-menu-posts',
-  label: 'Announcements',
+  label: 'Posts',
   href: '/admin/collections/posts',
   also: ['/admin/new-post'],
   panel: 'boards',

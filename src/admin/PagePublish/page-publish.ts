@@ -42,7 +42,7 @@ export const headerLabel = (state: PublishState, time: string | null): string =>
 export const initialWhen = (state: PublishState): PublishWhen => (state.scheduled ? 'later' : 'now')
 
 /** What is being published, in the dialog's words — announcements share it (2026-11-12). */
-export type PublishNoun = 'page' | 'announcement'
+export type PublishNoun = 'page' | 'post'
 
 export const dialogHeading = (state: PublishState, noun: PublishNoun = 'page'): string => {
   if (state.scheduled) {

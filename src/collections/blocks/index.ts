@@ -286,7 +286,7 @@ export const feedBlock: Block = {
       label: 'Heading',
       admin: {
         description:
-          'Optional. A title above the announcements, like "District news" — it also names this part of the page for screen readers.',
+          'Optional. A title above the posts, like "District news" — it also names this part of the page for screen readers.',
       },
     },
     {
@@ -301,7 +301,7 @@ export const feedBlock: Block = {
       admin: {
         isSortable: false,
         description:
-          'Which boards to show announcements from. Another site’s board shows only the announcements shared with this site.',
+          'Which boards to show posts from. Another site’s board shows only the posts shared with this site.',
       },
     },
     {
@@ -312,7 +312,7 @@ export const feedBlock: Block = {
       label: 'Only these tags',
       admin: {
         isSortable: false,
-        description: 'Optional. Show only announcements with any of these tags.',
+        description: 'Optional. Show only posts with any of these tags.',
       },
     },
     {

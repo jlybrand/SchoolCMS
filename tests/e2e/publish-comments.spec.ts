@@ -68,12 +68,12 @@ adminTest.describe('the district’s comment', () => {
     },
   )
 
-  adminTest('an announcement gets the same dialog, comment and all', async ({ page, baseURL }) => {
+  adminTest('a post gets the same dialog, comment and all', async ({ page, baseURL }) => {
     const post = await makePost(baseURL, { title: uniqueTitle('Commented announcement') })
     try {
       await page.goto(`/admin/collections/posts/${post.id}`)
       await page.locator('#action-publish').click({ timeout: 20_000 })
-      const dialog = page.getByRole('dialog', { name: 'Publish this announcement' })
+      const dialog = page.getByRole('dialog', { name: 'Publish this post' })
       await dialog.getByLabel('Comment').fill('For Friday’s assembly.')
       await dialog.getByRole('button', { name: 'Publish now' }).click()
       await expect

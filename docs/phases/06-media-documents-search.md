@@ -1227,3 +1227,43 @@ calendar for everyone; nothing on the whole list.
 district sees it atop a page's, an announcement's and an event's form (before the title field),
 and site + calendar above a calendar's events list (axe both themes, 15px); nothing on the whole
 list; a school manager sees neither site badge, and only the calendar above the list.
+
+## 19. Posts: board first, New board, Delete (Jason, 2026-12-02)
+
+Announcements are called **posts** in the admin, on both planes: the menu, screens, buttons, the
+approval queue, the dashboard and the emails to staff. The public site keeps its own words.
+Internally the noun is `'post'` (was `'announcement'`). File and component names (`AnnouncementsView`,
+`src/admin/Announcements/`) are unchanged.
+
+| File                                                                    | Holds                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/admin/Announcements/announcements.ts`                              | `newPostHref(board?)` → `/admin/new-post[?board=<id>]` (replaces `createPostHref`); `newPostStep(tree, asked)` → `headline` (board named and visible, or the only one) / `choose` (`refused` when a named board can't be opened; only folders with a board) / `none`; `checkNewBoard(input, tree)`; `canDeletePost({district, publishedDate, status, reviewState})` |
+| `src/admin/Announcements/announcements-data.ts`                         | `viewerBoardTree(payload, user)` — site → folder → board AS THE VIEWER (a school sees only sites with folders)                                                                                                                                                                                                                                                      |
+| `src/admin/SchoolPlane/NewPostView.tsx`                                 | `/admin/new-post`: headline step on one board (`#new-post-board` "Site · Folder → Board", Back to the board) or the GET form "Which board is it for?" (radios by site and folder, hidden `picked=1`, "Choose a board." when Next is pressed with none)                                                                                                              |
+| `src/admin/Boards/new-board.ts`, `NewBoardView.tsx`, `NewBoardForm.tsx` | `/admin/new-board[?site]`, district only: "Which site is it for?" (GET form), then folder radios + "A new folder" (name field), board name; REST creates the folder if new, then the board (ids sent as numbers), then opens the board                                                                                                                              |
+| `src/admin/Announcements/AnnouncementsView.tsx`                         | `?new=1` → redirect to `newPostHref`; "New post" (`#create-post`) links to the New post screen; "New board" + "Manage folders and boards", one per line; posts read with `_status` and `publishedDate` (the status column read "Draft" for live posts without `_status`); a Delete per row where `canDeletePost`                                                    |
+| `src/admin/Announcements/DeletePost.tsx`                                | `DeletePostButton` (confirmation: "Delete this post?", live → "leaves the website now"; the server's refusal shown as a toast); `PostDeleteField` — the `postDelete` ui field at the foot of a post's form, shown when `docPermissions.delete` and `canDeletePost` over the form's values                                                                           |
+| `src/admin/Nav/SiteFlyout.tsx`, `Nav.module.css`                        | board list starts with "New post" and (district) "New board"; a board's level: "← All boards" on its own line above "New post" (`flyoutBack`/`flyoutAction` are `display: block`)                                                                                                                                                                                   |
+| `src/access/posts.ts`                                                   | `postsDeleteAccess`: district `true`; school manager `{ and: [tenant in theirs, publishedDate exists false, _status ≠ published] }`; system-sync/anonymous/no school `false`                                                                                                                                                                                        |
+| `src/collections/hooks/post-hooks.ts`                                   | `schoolDeleteRefusal({everPublished, reviewState})`; `schoolDeletesOnlyNeverLive` (beforeDelete, school managers only): any published version, or latest draft `scheduled` → 403 with the reason                                                                                                                                                                    |
+
+### Rules
+
+- Nothing is created until a board is known. One board: no question.
+- A school manager deletes their own school's post only if it was never live: never published (no
+  `publishedDate`; no published version), not live, not approved for later. The access rule reads
+  the main row; the hook reads the versions (an approval for later and a publish under a newer
+  draft live only there).
+- Payload's "Filter by Tenant" box is left as it was; our screens ignore it. Hiding it waits for a
+  "Which site?" chooser for Menus, Colors and Site settings, which read it.
+
+### Tests
+
+- `tests/unit/admin/announcements.test.ts`, `new-board.test.ts`, `unit/access/posts.test.ts`,
+  `unit/access/post-hooks.test.ts`
+- `tests/integration/tenant-isolation.test.ts` — deleting a post: own never-live yes; own live, own
+  once-live, own approved-for-later, another school's — no
+- `tests/e2e/announcements.spec.ts` (board question, refused board, school row delete, district
+  form delete), `boards-view.spec.ts` (New post on one board, the district's board question, New
+  board in a new folder), `side-nav.spec.ts` (back link above New post), `admin-planes-axe.spec.ts`
+  (both new screens)

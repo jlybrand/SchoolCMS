@@ -1,12 +1,11 @@
 import { Button, Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import type { ListViewServerProps } from 'payload'
 
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import { boardTree } from '@/admin/Boards/board-tree'
-import { boardById } from '@/admin/SchoolPlane/school-data'
-import { NewPostForm } from '@/admin/SchoolPlane/NewPostForm'
+import { newBoardHref } from '@/admin/Boards/new-board'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 
@@ -14,11 +13,14 @@ import {
   announcementStatus,
   boardFromQuery,
   boardHref,
-  createPostHref,
+  canDeletePost,
   findBoard,
+  newPostHref,
   soleBoard,
   wantsNewPost,
 } from './announcements'
+import { viewerBoardTree } from './announcements-data'
+import { DeletePostButton } from './DeletePost'
 import styles from './Announcements.module.css'
 
 /** Newest first, a page at a time — a board collects posts for years. */
@@ -41,13 +43,12 @@ const changed = new Intl.DateTimeFormat('en-US', {
 /**
  * News and announcements (`/admin/collections/posts`), in place of Payload's flat list — Finalsite's
  * Posts module (Jason, 2026-11-04): the sites' folders, each opened to its boards; choose a board
- * and its posts are listed, newest first, with "Create post" at the top right.
+ * and its posts are listed, newest first, with "New announcement" at the top right.
  *
  * Everything is read AS THE VIEWER, so access decides what is listed: the district sees every
  * site; a school manager sees their own school's folders, boards and posts, and opens straight
- * onto their board if they have only one. "Create post" shows the headline here, above the posts;
- * entering it starts the post on that board and opens its form (`createPostHref` says why not
- * Payload's create form).
+ * onto their board if they have only one. "New announcement" opens its own screen on that board
+ * (`NewPostView`, Jason 2026-12-02); "New board" is the district's.
  *
  * Native `<details>`/`<summary>` for folders, as on the boards screen: a real disclosure, keyboard
  * operable and announced with no script. The chosen board is `aria-current`.
@@ -56,27 +57,15 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
   const viewer = user as AuthUser | null
   const district = isDistrictAdmin(viewer)
   const audience = sendsForApproval(viewer) ? 'school' : 'district'
-  const asViewer = { user, overrideAccess: false, depth: 0, pagination: false } as const
-
-  const [tenants, folders, boards] = await Promise.all([
-    payload.find({ collection: 'tenants', ...asViewer, select: { name: true } }),
-    payload.find({ collection: 'post-folders', ...asViewer }),
-    payload.find({ collection: 'post-boards', ...asViewer }),
-  ])
-  const tree = boardTree(tenants.docs, folders.docs, boards.docs).filter(
-    // A site the viewer has nothing on is noise to a school; the district sees every site.
-    (site) => district || site.folders.length > 0,
-  )
-
   const asked = boardFromQuery(searchParams)
+  // An old "Create post" address: New announcement has its own screen now (Jason, 2026-12-02).
+  if (wantsNewPost(searchParams)) redirect(newPostHref(asked))
+
+  const tree = await viewerBoardTree(payload, user)
+
   const selected = asked ?? soleBoard(tree)
   const found = findBoard(tree, selected)
   const page = pageFromQuery(searchParams)
-  // "Create post": the headline, on this screen. The board is read again as the user, with its site.
-  const newOn =
-    found && selected && wantsNewPost(searchParams)
-      ? await boardById(payload, user, selected)
-      : null
 
   const posts =
     found && selected
@@ -90,19 +79,26 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
           sort: '-updatedAt',
           limit: PER_PAGE,
           page,
-          select: { title: true, reviewState: true, updatedAt: true },
+          // `_status` too: without it every post read as a draft, live ones included.
+          select: {
+            title: true,
+            _status: true,
+            reviewState: true,
+            publishedDate: true,
+            updatedAt: true,
+          },
         })
       : null
 
   return (
     <Gutter>
       <div className={styles.view} id="announcements">
-        <h1 className={styles.title}>News and announcements</h1>
+        <h1 className={styles.title}>Posts</h1>
 
         <div className={styles.layout}>
           <nav aria-label="Folders and boards" className={styles.tree}>
             {tree.length === 0 ? (
-              <p className={styles.muted}>There are no announcement boards yet.</p>
+              <p className={styles.muted}>There are no boards yet.</p>
             ) : (
               tree.map((site) => (
                 <section aria-labelledby={`site-${site.id}`} className={styles.site} key={site.id}>
@@ -144,6 +140,9 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
             )}
             {district ? (
               <p className={styles.manage}>
+                <Link href={newBoardHref(tree.length === 1 ? tree[0]!.id : null)} id="new-board">
+                  New board
+                </Link>
                 <Link href="/admin/collections/post-boards">Manage folders and boards</Link>
               </p>
             ) : null}
@@ -159,37 +158,19 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                       {found.folder} → {found.board}
                     </h2>
                   </div>
-                  {newOn ? null : (
-                    <Button
-                      buttonStyle="primary"
-                      el="link"
-                      id="create-post"
-                      margin={false}
-                      to={createPostHref(selected)}
-                    >
-                      Create post
-                    </Button>
-                  )}
+                  <Button
+                    buttonStyle="primary"
+                    el="link"
+                    id="create-post"
+                    margin={false}
+                    to={newPostHref(selected)}
+                  >
+                    New post
+                  </Button>
                 </div>
 
-                {newOn ? (
-                  <section
-                    aria-labelledby="new-post-heading"
-                    className={styles.newPost}
-                    id="new-post"
-                  >
-                    <h3 className={styles.newPostHeading} id="new-post-heading">
-                      New announcement
-                    </h3>
-                    <NewPostForm boards={[newOn]} focusOnOpen />
-                    <p className={styles.cancel}>
-                      <Link href={boardHref(selected)}>Cancel</Link>
-                    </p>
-                  </section>
-                ) : null}
-
                 {posts.docs.length === 0 ? (
-                  <p className={styles.muted}>No announcements on this board yet.</p>
+                  <p className={styles.muted}>No posts on this board yet.</p>
                 ) : (
                   <>
                     <table className={styles.posts}>
@@ -198,6 +179,9 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                           <th scope="col">Title</th>
                           <th scope="col">Status</th>
                           <th scope="col">Last changed</th>
+                          <th scope="col">
+                            <span className={styles.visuallyHidden}>Delete</span>
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -205,12 +189,28 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                           <tr key={post.id}>
                             <td>
                               <Link href={`/admin/collections/posts/${post.id}`}>
-                                {post.title || 'Untitled announcement'}
+                                {post.title || 'Untitled post'}
                               </Link>
                             </td>
                             <td>{announcementStatus(post, audience)}</td>
                             <td>
                               {post.updatedAt ? changed.format(new Date(post.updatedAt)) : ''}
+                            </td>
+                            {/* Delete, where the viewer may (Jason, 2026-12-02). */}
+                            <td>
+                              {canDeletePost({
+                                district,
+                                publishedDate: post.publishedDate,
+                                status: post._status,
+                                reviewState: post.reviewState,
+                              }) ? (
+                                <DeletePostButton
+                                  after={boardHref(selected)}
+                                  id={String(post.id)}
+                                  live={post._status === 'published'}
+                                  title={post.title ?? ''}
+                                />
+                              ) : null}
                             </td>
                           </tr>
                         ))}
@@ -240,8 +240,11 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                 <p className={styles.muted}>
                   {asked
                     ? 'It may have been removed, or it belongs to another school. Choose one of the boards listed.'
-                    : 'Open a folder and choose a board to see its announcements and create a post.'}
+                    : 'Open a folder and choose a board to see its posts.'}
                 </p>
+                <Button buttonStyle="primary" el="link" margin={false} to={newPostHref()}>
+                  New post
+                </Button>
               </>
             )}
           </section>

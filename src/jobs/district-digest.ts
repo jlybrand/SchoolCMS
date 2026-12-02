@@ -43,7 +43,7 @@ const waitingPages = async (req: PayloadRequest): Promise<WaitingPage[]> => {
         overrideAccess: true,
         req,
       })
-    ).docs.map((d) => ({ ...d, kind: collection === 'posts' ? 'announcement' : 'page' }) as const)
+    ).docs.map((d) => ({ ...d, kind: collection === 'posts' ? 'post' : 'page' }) as const)
   const docs = [...(await waiting('pages')), ...(await waiting('posts'))].sort((a, b) =>
     String(a.submittedAt ?? '').localeCompare(String(b.submittedAt ?? '')),
   )
@@ -66,14 +66,14 @@ const waitingPages = async (req: PayloadRequest): Promise<WaitingPage[]> => {
   const names = new Map(tenants.map((t) => [String(t.id), t.name]))
   const comments = await sentComments(
     req,
-    docs.map((d) => ({ collection: d.kind === 'announcement' ? 'posts' : 'pages', id: d.id })),
+    docs.map((d) => ({ collection: d.kind === 'post' ? 'posts' : 'pages', id: d.id })),
   )
   return docs.map((d) => ({
     title: typeof d.title === 'string' ? d.title : '',
     school: names.get(relationshipIdOf(d.tenant as never) ?? '') ?? 'Unknown school',
     sentAt: d.submittedAt,
     kind: d.kind,
-    comment: comments.get(`${d.kind === 'announcement' ? 'posts' : 'pages'}/${String(d.id)}`) ?? '',
+    comment: comments.get(`${d.kind === 'post' ? 'posts' : 'pages'}/${String(d.id)}`) ?? '',
   }))
 }
 

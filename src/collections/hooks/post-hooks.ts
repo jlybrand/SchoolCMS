@@ -1,10 +1,13 @@
 import {
+  APIError,
   ValidationError,
   type CollectionBeforeChangeHook,
+  type CollectionBeforeDeleteHook,
   type CollectionBeforeValidateHook,
 } from 'payload'
 
-import { relationshipIdOf } from '@/access/predicates'
+import { isDistrictAdmin, relationshipIdOf } from '@/access/predicates'
+import type { AuthUser } from '@/access/types'
 import { NEEDS_WORDS } from '@/admin/SendForApproval/review-status'
 import { toRichText } from '@/content/rich-text'
 import { nextFreeSlug } from '@/lib/slug'
@@ -182,4 +185,61 @@ export const boardTitle = (folder: unknown, board: unknown): string => {
 export const boardLabel = (site: unknown, title: string): string => {
   const s = typeof site === 'string' ? site.trim() : ''
   return s === '' ? title : `${s} · ${title}`
+}
+
+/**
+ * Why a school manager may not delete this post, or null (Jason, 2026-12-02). Only a post that
+ * has never been live goes: one that was on the website — even if taken down since — or that the
+ * district approved for later is a publishing matter, and stays the district's (rule 3).
+ */
+export const schoolDeleteRefusal = ({
+  everPublished,
+  reviewState,
+}: {
+  everPublished: boolean
+  reviewState: unknown
+}): string | null => {
+  if (everPublished) {
+    return 'This post has been on the website, so only the district web team can delete it. Ask them to take it down.'
+  }
+  if (reviewState === 'scheduled') {
+    return 'The district approved this post to go live later, so only the district web team can delete it now.'
+  }
+  return null
+}
+
+/**
+ * The second gate on a school manager's delete (`postsDeleteAccess` is the first). The access
+ * rule reads the post's main row; an approval for later, and a publish since covered by a newer
+ * draft, live in its versions — read here. The district, and Payload's own calls with no user,
+ * pass straight through.
+ */
+export const schoolDeletesOnlyNeverLive: CollectionBeforeDeleteHook = async ({ req, id }) => {
+  const user = req.user as AuthUser | null
+  if (!user || isDistrictAdmin(user)) return
+
+  const [latest, published] = await Promise.all([
+    req.payload.findByID({
+      collection: 'posts',
+      id,
+      draft: true,
+      depth: 0,
+      overrideAccess: true,
+      req,
+      select: { reviewState: true },
+    }),
+    req.payload.findVersions({
+      collection: 'posts',
+      where: { and: [{ parent: { equals: id } }, { 'version._status': { equals: 'published' } }] },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    }),
+  ])
+  const refusal = schoolDeleteRefusal({
+    everPublished: published.totalDocs > 0,
+    reviewState: (latest as { reviewState?: unknown }).reviewState,
+  })
+  if (refusal) throw new APIError(refusal, 403, null, true)
 }

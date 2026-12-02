@@ -20,7 +20,7 @@ export type SchoolTask = { label: string; description: string; href: string }
  */
 export const SCHOOL_TASKS: readonly SchoolTask[] = [
   {
-    label: 'Post an announcement',
+    label: 'Add a post',
     description: 'Share news with families on your school’s website.',
     href: '/admin/new-post',
   },
@@ -164,8 +164,7 @@ export type NewPostCheck =
   | { ok: true; title: string; board: number | string; school: SchoolId }
   | { ok: false; errors: Partial<Record<'title' | 'board', string>> }
 
-const NO_BOARD =
-  'Your school has no boards for announcements yet. Ask the district web team to set one up.'
+const NO_BOARD = 'Your school has no boards for posts yet. Ask the district web team to set one up.'
 
 /**
  * What a new announcement needs before it is created: a headline, and the board it goes on
@@ -176,7 +175,7 @@ const NO_BOARD =
  */
 export const checkNewPost = (input: NewPostInput): NewPostCheck => {
   const errors: Partial<Record<'title' | 'board', string>> = {}
-  const title = checkTitle(input.title, 'Give the announcement a headline.')
+  const title = checkTitle(input.title, 'Give the post a headline.')
   if (title.error) errors.title = title.error
 
   let board: BoardChoice | undefined
@@ -223,8 +222,8 @@ export const explainCreateError = (body: unknown): string => {
 }
 
 const POST_NOT_ALLOWED =
-  'Your account cannot post announcements for this school. Ask the district web team for help.'
-const POST_GENERIC = 'The announcement could not be created. Please try again in a moment.'
+  'Your account cannot add posts for this school. Ask the district web team for help.'
+const POST_GENERIC = 'The post could not be created. Please try again in a moment.'
 
 /**
  * A refused announcement create, explained. Unlike a page, a repeated headline is never the

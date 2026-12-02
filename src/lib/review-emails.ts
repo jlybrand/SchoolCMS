@@ -71,7 +71,7 @@ export const oneLine = (value: string): string => value.replace(/[\r\n]+/g, ' ')
 export type OutcomeEmailInput = {
   outcome: ReviewOutcome
   /** What the school sent. Pages by default. */
-  noun?: 'page' | 'announcement'
+  noun?: 'page' | 'post'
   title: string
   school: string
   /**
@@ -132,8 +132,8 @@ export const outcomeEmail = (input: OutcomeEmailInput): Email => {
    * below, follows when it goes live.
    */
   if (input.outcome === 'scheduled') {
-    const page = input.noun !== 'announcement'
-    const heading = page ? 'Your changes are approved' : 'Your announcement is approved'
+    const page = input.noun !== 'post'
+    const heading = page ? 'Your changes are approved' : 'Your post is approved'
     const at = input.goesLive
       ? `on ${new Intl.DateTimeFormat('en-US', {
           timeZone: DISTRICT_TIME_ZONE,
@@ -143,7 +143,7 @@ export const outcomeEmail = (input: OutcomeEmailInput): Email => {
       : 'at the time the district set'
     const sentence = page
       ? `The district approved your changes to “${title}” on ${school}’s website. They go live ${at}.`
-      : `The district approved your announcement “${title}” for ${school}’s website. It goes live ${at}.`
+      : `The district approved your post “${title}” for ${school}’s website. It goes live ${at}.`
     return {
       subject: `${heading}: ${title}`,
       text: [sentence, '', ...comment.text, SIGN_OFF].join('\n'),
@@ -151,9 +151,9 @@ export const outcomeEmail = (input: OutcomeEmailInput): Email => {
     }
   }
 
-  if (input.outcome === 'approved' && input.noun === 'announcement') {
-    const heading = 'Your announcement is approved'
-    const sentence = `The district approved your announcement “${title}” for ${school}’s website.`
+  if (input.outcome === 'approved' && input.noun === 'post') {
+    const heading = 'Your post is approved'
+    const sentence = `The district approved your post “${title}” for ${school}’s website.`
     const url = input.pageUrl
     return {
       subject: `${heading}: ${title}`,
@@ -166,7 +166,7 @@ export const outcomeEmail = (input: OutcomeEmailInput): Email => {
       ].join('\n'),
       html: emailDocument(
         heading,
-        `<p>The district approved your announcement “${escapeHtml(title)}” for ${escapeHtml(school)}’s website.${url ? ' It is live now.' : ''}</p>` +
+        `<p>The district approved your post “${escapeHtml(title)}” for ${escapeHtml(school)}’s website.${url ? ' It is live now.' : ''}</p>` +
           (url
             ? `<p><a href="${escapeHtml(url)}">See “${escapeHtml(title)}” on the website</a></p>`
             : '') +
@@ -200,7 +200,7 @@ export const outcomeEmail = (input: OutcomeEmailInput): Email => {
   const note = (input.note ?? '').trim()
   const heading = 'Changes needed'
   const what = (t: string) =>
-    input.noun === 'announcement' ? `your announcement “${t}”` : `your changes to “${t}”`
+    input.noun === 'post' ? `your post “${t}”` : `your changes to “${t}”`
   return {
     subject: `${heading}: ${title}`,
     text: [

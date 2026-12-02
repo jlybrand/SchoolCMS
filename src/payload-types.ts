@@ -480,15 +480,15 @@ export interface ChildPageNavBlock {
  */
 export interface FeedBlockRow {
   /**
-   * Optional. A title above the announcements, like "District news" — it also names this part of the page for screen readers.
+   * Optional. A title above the posts, like "District news" — it also names this part of the page for screen readers.
    */
   heading?: string | null;
   /**
-   * Which boards to show announcements from. Another site’s board shows only the announcements shared with this site.
+   * Which boards to show posts from. Another site’s board shows only the posts shared with this site.
    */
   boards: (number | PostBoard)[];
   /**
-   * Optional. Show only announcements with any of these tags.
+   * Optional. Show only posts with any of these tags.
    */
   tags?: (number | PostTag)[] | null;
   /**
@@ -881,11 +881,11 @@ export interface Post {
   tenant?: (number | null) | Tenant;
   changeComment?: string | null;
   /**
-   * The headline. Shown above the announcement and in news lists.
+   * The headline. Shown above the post and in news lists.
    */
   title: string;
   /**
-   * The announcement's address, filled in from the headline. Changing it breaks existing links.
+   * The post's address, filled in from the headline. Changing it breaks existing links.
    */
   slug: string;
   /**
@@ -901,11 +901,11 @@ export interface Post {
    */
   excerpt?: string | null;
   /**
-   * Shown at the top of the announcement and beside it in news lists. Upload it to this site’s library first.
+   * Shown at the top of the post and beside it in news lists. Upload it to this site’s library first.
    */
   heroImage?: (number | null) | Resource;
   /**
-   * The announcement itself.
+   * The post itself.
    */
   body?: {
     root: {
@@ -923,11 +923,11 @@ export interface Post {
     [k: string]: unknown;
   } | null;
   /**
-   * Staff-only announcements never appear on the public site or in the public API (`03` §6.4).
+   * Staff-only posts never appear on the public site or in the public API (`03` §6.4).
    */
   visibility: 'public' | 'staff';
   /**
-   * Filled in when the announcement is first published.
+   * Filled in when the post is first published.
    */
   publishedDate?: string | null;
   /**
@@ -945,7 +945,7 @@ export interface Post {
   syndication?: {
     scope?: ('this-tenant' | 'district-wide' | 'selected') | null;
     /**
-     * The other sites that show this announcement.
+     * The other sites that show this post.
      */
     syndicatedTo?: (number | Tenant)[] | null;
   };
@@ -954,7 +954,7 @@ export interface Post {
   submittedAt?: string | null;
   submittedBy?: (number | null) | User;
   /**
-   * Hold translations of this announcement until a person has checked them.
+   * Hold translations of this post until a person has checked them.
    */
   requiresTranslationReview?: boolean | null;
   updatedAt: string;

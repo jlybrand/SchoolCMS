@@ -110,7 +110,7 @@ adminTest.describe('the district dashboard', () => {
         await page.goto('/admin')
         const pagesCard = page.locator('#approval-card-pages')
         await expect(pagesCard).toContainText(/\d+ pages? waiting/, { timeout: 20_000 })
-        await expect(page.locator('#approval-card-posts')).toContainText(/announcements? waiting/)
+        await expect(page.locator('#approval-card-posts')).toContainText(/posts? waiting/)
         expect(await blockingViolations(page)).toEqual([])
 
         const open = pagesCard.getByRole('link', { name: /^Open the \d+ pages? waiting/ })

@@ -66,7 +66,7 @@ const isLive = async (
 }
 
 const makeDatesHook =
-  (fields: readonly PostDateField[], noun: 'announcement' | 'page'): CollectionBeforeChangeHook =>
+  (fields: readonly PostDateField[], noun: 'post' | 'page'): CollectionBeforeChangeHook =>
   async ({ data, originalDoc, req }) => {
     if (!data || scheduledRunOf(req)) return data
 
@@ -126,10 +126,7 @@ const makeDatesHook =
   }
 
 /** Posts: Start, Expires, Featured until. */
-export const postDatesHook = makeDatesHook(
-  ['publishAt', 'expiresAt', 'featuredUntil'],
-  'announcement',
-)
+export const postDatesHook = makeDatesHook(['publishAt', 'expiresAt', 'featuredUntil'], 'post')
 
 /** Pages: a Start only — chosen when publishing (`src/admin/PagePublish/`). */
 export const pageDatesHook = makeDatesHook(['publishAt'], 'page')

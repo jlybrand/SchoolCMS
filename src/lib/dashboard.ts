@@ -284,7 +284,7 @@ const isContentAction = (action: unknown): action is ContentAction =>
 
 const NOUNS: Readonly<Record<string, string>> = {
   pages: 'page',
-  posts: 'announcement',
+  posts: 'post',
   events: 'event',
   alerts: 'alert',
   resources: 'file',

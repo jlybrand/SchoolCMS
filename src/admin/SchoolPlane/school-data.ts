@@ -38,7 +38,7 @@ const toRow = (
     typeof doc.title === 'string' && doc.title !== ''
       ? doc.title
       : collection === 'posts'
-        ? 'Untitled announcement'
+        ? 'Untitled post'
         : collection === 'events'
           ? 'Untitled event'
           : 'Untitled page',

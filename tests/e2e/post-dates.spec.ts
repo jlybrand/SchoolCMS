@@ -100,7 +100,7 @@ adminTest.describe('dates in the approval queue', () => {
           'aria-invalid',
           'true',
         )
-        await expect(item).toContainText('Choose an expiration after the announcement goes live.')
+        await expect(item).toContainText('Choose an expiration after the post goes live.')
         await expectNoBlockingViolations(page, `[id="${await item.getAttribute('id')}"]`)
 
         const stored = await post.admin.get(`/api/posts/${post.id}?draft=true&depth=0`)

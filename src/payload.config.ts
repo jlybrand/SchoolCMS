@@ -84,6 +84,11 @@ export default buildConfig({
           Component: '/admin/SchoolPlane/NewPostView#NewPostView',
           path: '/new-post',
         },
+        /** New board, district only (Jason, 2026-12-02). */
+        newBoard: {
+          Component: '/admin/Boards/NewBoardView#NewBoardView',
+          path: '/new-board',
+        },
         /** "Add an event" (Jason, 2026-11-11). */
         newEvent: {
           Component: '/admin/SchoolPlane/NewEventView#NewEventView',
