@@ -11,9 +11,9 @@
 
 .frame {
   /*
-   * 16:9 — YouTube's own ratio, and the wrapper rather than the frame owns it so the height is
-   * known before the third-party player loads. A vertical video is letterboxed inside it, which
-   * is what the player does anyway.
+   * The wrapper rather than the frame owns the shape, so the height is known before the
+   * third-party page loads. 16:9 by default — YouTube's ratio and Slides' — and a vertical video
+   * is letterboxed inside it, which is what the player does anyway.
    */
   aspect-ratio: 16 / 9;
   background-color: var(--color-surface-raised);
@@ -21,6 +21,21 @@
   inline-size: 100%;
   /* Keeps the player's own corners inside the radius. */
   overflow: hidden;
+}
+
+/* A map: 4:3, closer to how a place reads than a cinema frame. */
+.frame[data-shape='map'] {
+  aspect-ratio: 4 / 3;
+}
+
+/*
+ * A form, a document or the county's lookup app is a page that scrolls. No ratio fits one on both
+ * a phone and a desktop, so it gets a fixed tall frame that scrolls inside — never taller than the
+ * screen, so the page around it can still be scrolled past it.
+ */
+.frame[data-shape='tall'] {
+  aspect-ratio: auto;
+  block-size: min(44rem, 85vh);
 }
 
 .player {

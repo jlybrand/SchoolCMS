@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { EMBED_HOST, toEmbedTarget } from '@/lib/embed-url'
+import { EMBED_HOST, embedProblem, toEmbedTarget } from '@/lib/embed-url'
 
 /**
  * The embed URL normalizer (`02` §7, `07` §6, `03` §3.1).
@@ -28,7 +28,11 @@ const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`
 
 describe('toEmbedTarget — the shapes an editor actually pastes', () => {
   it('accepts a standard watch URL', () => {
-    expect(toEmbedTarget(watch(ID))).toEqual({ src: embed(ID), href: watch(ID) })
+    expect(toEmbedTarget(watch(ID))).toEqual({
+      provider: 'youtube',
+      src: embed(ID),
+      href: watch(ID),
+    })
   })
 
   it('accepts a youtu.be short link', () => {
@@ -97,10 +101,10 @@ describe('toEmbedTarget — the start time', () => {
 })
 
 describe('toEmbedTarget — what it refuses', () => {
-  it('refuses a host that is not YouTube', () => {
+  it('refuses a host that is not on the list', () => {
     for (const url of [
       'https://vimeo.com/123456789',
-      'https://forms.office.com/r/abc',
+      'https://www.dailymotion.com/video/x8abcd',
       'https://example.test/embed/dQw4w9WgXcQ',
     ]) {
       expect(toEmbedTarget(url), url).toBeNull()
@@ -176,5 +180,270 @@ describe('toEmbedTarget — the two URLs it returns', () => {
    */
   it('points the fallback link at the watch page', () => {
     expect(toEmbedTarget(`https://youtu.be/${ID}?t=90`)?.href).toBe(watch(ID))
+  })
+})
+
+/**
+ * ============================================================================
+ * THE PROVIDERS BEYOND YOUTUBE (Jason, 2026-12-02).
+ * ============================================================================
+ *
+ * Microsoft Forms, Google Forms, Docs, Slides and Maps, and the county's GIS school lookup.
+ * Every one follows YouTube's rule: the id is EXTRACTED and the frame URL REBUILT from
+ * constants, so nothing an editor typed reaches `src` except an id that matched a fixed
+ * alphabet. The shapes below are the ones each vendor's Share / Embed dialog hands out.
+ */
+
+const MS_SHORT = 'A1b2C3d4E5'
+const MS_LONG = 'DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAAa__abcdUNEhUMlhaNTdDN1ZRWTRBRTlKMU5HRUdQUi4u'
+
+describe('toEmbedTarget — Microsoft Forms', () => {
+  it('accepts the short link from "Collect responses"', () => {
+    expect(toEmbedTarget(`https://forms.office.com/r/${MS_SHORT}`)).toEqual({
+      provider: 'microsoftForms',
+      src: `https://forms.office.com/r/${MS_SHORT}?embed=true`,
+      href: `https://forms.office.com/r/${MS_SHORT}`,
+    })
+  })
+
+  it('accepts the long response-page link', () => {
+    expect(
+      toEmbedTarget(
+        `https://forms.office.com/Pages/ResponsePage.aspx?id=${MS_LONG}&origin=lprLink`,
+      ),
+    ).toEqual({
+      provider: 'microsoftForms',
+      src: `https://forms.office.com/Pages/ResponsePage.aspx?id=${MS_LONG}&embed=true`,
+      href: `https://forms.office.com/Pages/ResponsePage.aspx?id=${MS_LONG}`,
+    })
+  })
+
+  /** The embed code Forms hands out, including the `&amp;` some copies of it carry. */
+  it('accepts the embed code', () => {
+    const markup = `<iframe width="640px" height="480px" src="https://forms.office.com/Pages/ResponsePage.aspx?id=${MS_LONG}&amp;embed=true" frameborder="0" marginwidth="0" marginheight="0" style="border: none; max-width:100%; max-height:100vh" allowfullscreen webkitallowfullscreen mozallowfullscreen msallowfullscreen> </iframe>`
+    expect(toEmbedTarget(markup)?.src).toBe(
+      `https://forms.office.com/Pages/ResponsePage.aspx?id=${MS_LONG}&embed=true`,
+    )
+  })
+
+  /** Microsoft serves Forms from three hosts; the frame stays on the one the editor used. */
+  it('keeps the Microsoft host it was given', () => {
+    expect(toEmbedTarget(`https://forms.microsoft.com/r/${MS_SHORT}`)?.src).toBe(
+      `https://forms.microsoft.com/r/${MS_SHORT}?embed=true`,
+    )
+    expect(toEmbedTarget(`https://forms.cloud.microsoft/r/${MS_SHORT}`)?.src).toBe(
+      `https://forms.cloud.microsoft/r/${MS_SHORT}?embed=true`,
+    )
+  })
+
+  it('refuses a form id with characters an id never has, and an editing link', () => {
+    for (const url of [
+      'https://forms.office.com/r/abc<script>',
+      'https://forms.office.com/r/',
+      'https://forms.office.com/Pages/ResponsePage.aspx?id=',
+      `https://forms.office.com/Pages/ResponsePage.aspx?id=${MS_LONG}%22onload%3D`,
+      `https://forms.office.com/Pages/DesignPageV2.aspx?subpage=design&id=${MS_LONG}`,
+      `https://office.com.evil.test/r/${MS_SHORT}`,
+      `https://evil.forms.office.com/r/${MS_SHORT}`,
+    ]) {
+      expect(toEmbedTarget(url), url).toBeNull()
+    }
+  })
+})
+
+const GFORM = '1FAIpQLSfD3x_abcdefghijklmnopqrstuvwxyz0123456789-ABCDEFG'
+const GDOC = '1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789_-abcd'
+const GPUB =
+  '2PACX-1vT_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-abcdefghijklmn'
+
+describe('toEmbedTarget — Google Forms', () => {
+  it('accepts the "Send" link', () => {
+    expect(
+      toEmbedTarget(`https://docs.google.com/forms/d/e/${GFORM}/viewform?usp=sf_link`),
+    ).toEqual({
+      provider: 'googleForms',
+      src: `https://docs.google.com/forms/d/e/${GFORM}/viewform?embedded=true`,
+      href: `https://docs.google.com/forms/d/e/${GFORM}/viewform`,
+    })
+  })
+
+  it('accepts the embed code', () => {
+    const markup = `<iframe src="https://docs.google.com/forms/d/e/${GFORM}/viewform?embedded=true" width="640" height="1200" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>`
+    expect(toEmbedTarget(markup)?.provider).toBe('googleForms')
+  })
+
+  /** A signed-in editor's link carries the account slot: `/forms/u/1/d/...`. */
+  it('ignores the account slot in the path', () => {
+    expect(toEmbedTarget(`https://docs.google.com/forms/u/1/d/e/${GFORM}/viewform`)?.src).toBe(
+      `https://docs.google.com/forms/d/e/${GFORM}/viewform?embedded=true`,
+    )
+  })
+
+  /** The address bar while editing. Google sends a visitor to the response form from it. */
+  it('accepts the editing link and renders the response form', () => {
+    expect(toEmbedTarget(`https://docs.google.com/forms/d/${GDOC}/edit`)).toEqual({
+      provider: 'googleForms',
+      src: `https://docs.google.com/forms/d/${GDOC}/viewform?embedded=true`,
+      href: `https://docs.google.com/forms/d/${GDOC}/viewform`,
+    })
+  })
+})
+
+describe('toEmbedTarget — Google Docs', () => {
+  it('accepts a sharing link and renders the preview', () => {
+    expect(toEmbedTarget(`https://docs.google.com/document/d/${GDOC}/edit?usp=sharing`)).toEqual({
+      provider: 'googleDocs',
+      src: `https://docs.google.com/document/d/${GDOC}/preview`,
+      href: `https://docs.google.com/document/d/${GDOC}/edit`,
+    })
+  })
+
+  it('accepts a "Publish to the web" link', () => {
+    expect(toEmbedTarget(`https://docs.google.com/document/d/e/${GPUB}/pub`)).toEqual({
+      provider: 'googleDocs',
+      src: `https://docs.google.com/document/d/e/${GPUB}/pub?embedded=true`,
+      href: `https://docs.google.com/document/d/e/${GPUB}/pub`,
+    })
+  })
+})
+
+describe('toEmbedTarget — Google Slides', () => {
+  it('accepts a sharing link and renders the preview', () => {
+    expect(toEmbedTarget(`https://docs.google.com/presentation/d/${GDOC}/edit#slide=id.p`)).toEqual(
+      {
+        provider: 'googleSlides',
+        src: `https://docs.google.com/presentation/d/${GDOC}/preview`,
+        href: `https://docs.google.com/presentation/d/${GDOC}/edit`,
+      },
+    )
+  })
+
+  it('accepts the published embed code, dropping its timing options', () => {
+    const markup = `<iframe src="https://docs.google.com/presentation/d/e/${GPUB}/embed?start=true&loop=true&delayms=3000" frameborder="0" width="960" height="569" allowfullscreen="true"></iframe>`
+    expect(toEmbedTarget(markup)).toEqual({
+      provider: 'googleSlides',
+      src: `https://docs.google.com/presentation/d/e/${GPUB}/embed`,
+      href: `https://docs.google.com/presentation/d/e/${GPUB}/pub`,
+    })
+  })
+})
+
+describe('toEmbedTarget — what Google links it refuses', () => {
+  it('refuses Google file types nobody asked for, and malformed ids', () => {
+    for (const url of [
+      `https://docs.google.com/spreadsheets/d/${GDOC}/edit`,
+      `https://docs.google.com/document/d/short/edit`,
+      `https://docs.google.com/document/d/${GDOC}%2F..%2F/edit`,
+      `https://docs.google.com/document/`,
+      `https://drive.google.com/file/d/${GDOC}/view`,
+      `https://docs.google.com.evil.test/document/d/${GDOC}/edit`,
+    ]) {
+      expect(toEmbedTarget(url), url).toBeNull()
+    }
+  })
+})
+
+const PB =
+  '!1m18!1m12!1m3!1d3341.2!2d-80.2!3d33.0!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x88fe8f%3A0x1234!2sSummerville%20High%20School!5e0!3m2!1sen!2sus!4v1700000000000!5m2!1sen!2sus'
+const MAP = `https://www.google.com/maps/embed?pb=${PB}`
+
+describe('toEmbedTarget — Google Maps', () => {
+  /**
+   * Google Maps embeds only through "Share → Embed a map", whose URL carries the whole map in an
+   * opaque `pb` value. It cannot be parsed into parts, so it is carried as ONE query value on a
+   * constant host and path — re-encoded, so it cannot end the parameter or the attribute.
+   */
+  it('accepts the "Embed a map" code', () => {
+    const markup = `<iframe src="${MAP}" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`
+    expect(toEmbedTarget(markup)).toEqual({ provider: 'googleMaps', src: MAP, href: MAP })
+  })
+
+  it('cannot be made to carry a second parameter or leave the attribute', () => {
+    const target = toEmbedTarget(`https://www.google.com/maps/embed?pb=!1m2%26q%3Devil%22x`)
+    expect(target?.src).toBe('https://www.google.com/maps/embed?pb=!1m2%26q%3Devil%22x')
+    expect(new URL(target?.src ?? '').searchParams.get('q')).toBeNull()
+  })
+
+  it('refuses a map link that is not the embed, and an empty map', () => {
+    for (const url of [
+      'https://www.google.com/maps/place/Summerville+High+School/@33.0,-80.2,17z',
+      'https://maps.app.goo.gl/AbCdEf123',
+      'https://www.google.com/maps/embed',
+      'https://www.google.com/maps/embed?pb=',
+      `https://www.google.com.evil.test/maps/embed?pb=${PB}`,
+      `https://www.google.com/maps/embed/v1/place?key=x&q=y`,
+    ]) {
+      expect(toEmbedTarget(url), url).toBeNull()
+    }
+  })
+})
+
+const APP = '0123456789abcdef0123456789abcdef'
+const LOOKUP = 'https://maps.dorchestercounty.net/portal/apps/instant/lookup/index.html'
+
+describe('toEmbedTarget — the county school lookup', () => {
+  /** Built and run by Dorchester County on its own ArcGIS portal (Jason, 2026-12-02). */
+  it('accepts the county lookup app', () => {
+    expect(toEmbedTarget(`${LOOKUP}?appid=${APP}`)).toEqual({
+      provider: 'countyMap',
+      src: `${LOOKUP}?appid=${APP}`,
+      href: `${LOOKUP}?appid=${APP}`,
+    })
+  })
+
+  it('drops every other parameter', () => {
+    expect(toEmbedTarget(`${LOOKUP}?appid=${APP}&locale=es&find=x`)?.src).toBe(
+      `${LOOKUP}?appid=${APP}`,
+    )
+  })
+
+  it('refuses any other app, path or host on the county portal', () => {
+    for (const url of [
+      `${LOOKUP}?appid=nothex`,
+      `${LOOKUP}`,
+      `https://maps.dorchestercounty.net/portal/apps/instant/sidebar/index.html?appid=${APP}`,
+      `https://maps.dorchestercounty.net/portal/home/item.html?id=${APP}`,
+      `https://evil.maps.dorchestercounty.net/portal/apps/instant/lookup/index.html?appid=${APP}`,
+      `https://dorchestercounty.net/portal/apps/instant/lookup/index.html?appid=${APP}`,
+    ]) {
+      expect(toEmbedTarget(url), url).toBeNull()
+    }
+  })
+})
+
+/**
+ * What the editor is told. A refusal that only says "not allowed" reads as broken software
+ * (`04` §2.1); where the editor is one step away, the message names the step.
+ */
+describe('embedProblem', () => {
+  it('says nothing about a link it accepts', () => {
+    expect(embedProblem(watch(ID))).toBeNull()
+    expect(embedProblem(`https://forms.office.com/r/${MS_SHORT}`)).toBeNull()
+  })
+
+  it('asks for something when the field is empty', () => {
+    expect(embedProblem('   ')).toMatch(/paste/i)
+  })
+
+  it('sends a Google short link back to the full address', () => {
+    expect(embedProblem('https://forms.gle/AbCdEf123')).toMatch(/full/i)
+  })
+
+  it('sends a Google Maps link to "Embed a map"', () => {
+    expect(embedProblem('https://maps.app.goo.gl/AbCdEf123')).toMatch(/Embed a map/)
+    expect(embedProblem('https://www.google.com/maps/place/Somewhere')).toMatch(/Embed a map/)
+  })
+
+  it('sends a Microsoft Forms editing link to "Collect responses"', () => {
+    expect(
+      embedProblem(`https://forms.office.com/Pages/DesignPageV2.aspx?subpage=design&id=${MS_LONG}`),
+    ).toMatch(/Collect responses/)
+  })
+
+  it('names what can be added for anything else', () => {
+    const message = embedProblem('https://vimeo.com/123456789') ?? ''
+    for (const name of ['YouTube', 'Microsoft Forms', 'Google', 'county']) {
+      expect(message).toContain(name)
+    }
   })
 })

@@ -4,7 +4,7 @@ import { schoolPalette } from '@/access/school-layout'
 import type { AuthUser } from '@/access/types'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
-import { toEmbedTarget } from '@/lib/embed-url'
+import { embedProblem } from '@/lib/embed-url'
 import { linkFields } from '@/collections/fields/link'
 import { libraryImageField } from '@/collections/fields/library-image'
 
@@ -208,7 +208,7 @@ export const childPageNavBlock: Block = {
 }
 
 /**
- * A third-party video (`07` §6).
+ * A third-party embed — a video, form, document, deck or map (`07` §6).
  *
  * THE ALLOWLIST IS ENFORCED TWICE, and the two layers answer different questions:
  *
@@ -218,45 +218,38 @@ export const childPageNavBlock: Block = {
  *     rows written by a migration or a direct database write, which never reach this validator.
  *
  * Both call the same normalizer, so there is one definition of what is allowed
- * (`src/lib/embed-url.ts`). YouTube only, decided 2026-08-28: `07` §6 requires a current
- * VPAT/ACR from any embedded vendor before allowlisting, which makes adding a host a
- * procurement step rather than a code change (`03` §3.3).
+ * (`src/lib/embed-url.ts`). YouTube from 2026-08-28; Microsoft Forms, Google Forms, Docs,
+ * Slides and Maps and the county's school lookup from 2026-12-02 (Jason) — never "any iframe".
+ * District-only: not on the schools' palette (`src/access/school-layout.ts`).
  */
 export const embedBlock: Block = {
   slug: 'embed',
   interfaceName: 'EmbedBlock',
-  labels: { singular: 'Video', plural: 'Videos' },
+  labels: { singular: 'Embed', plural: 'Embeds' },
   fields: [
     {
       name: 'url',
       type: 'text',
       required: true,
-      label: 'YouTube link',
+      label: 'Link or embed code',
       admin: {
         description:
-          'Paste the link from YouTube — the address bar, the Share button, or the embed code all work.',
+          'A YouTube video, a Microsoft or Google form, a Google Doc or Slides, a Google map, or the county’s school lookup map. Paste its link or its embed code. A Google Doc or Slides must be shared with anyone who has the link, or published to the web.',
       },
-      validate: (value: unknown) => {
-        if (typeof value !== 'string' || value.trim() === '') {
-          return 'Paste a YouTube link.'
-        }
-        return toEmbedTarget(value) === null
-          ? 'That is not a YouTube link the district has approved. Only YouTube videos can be added at the moment.'
-          : true
-      },
+      validate: (value: unknown) => embedProblem(typeof value === 'string' ? value : null) ?? true,
     },
     {
       name: 'title',
       type: 'text',
       required: true,
-      label: 'What the video is',
+      label: 'What it is',
       admin: {
         /**
          * Required, and said out loud: this is the frame's accessible name (WCAG 4.1.2), not a
          * caption. `07` §6 requires one on every embed.
          */
         description:
-          'Describe the video in a few words, like "Board meeting, 12 August". People using a screen reader hear this instead of seeing the video, and it is shown as the link below it.',
+          'Describe it in a few words, like "Board meeting, 12 August" or "Volunteer sign-up form". People using a screen reader hear this instead of seeing it, and it is shown as the link below it.',
       },
     },
   ],

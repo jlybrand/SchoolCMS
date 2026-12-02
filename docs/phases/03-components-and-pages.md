@@ -870,6 +870,11 @@ likely to fit them instead, decided in Phase 5.
 The seventh and last Batch 1 block. It stores a pasted link and a required title; what it
 renders is built from constants.
 
+> **Widened 2026-12-02** — see "More providers" at the end of this section. The block is now
+> labelled **Embed** in the admin, and takes Microsoft Forms, Google Forms, Docs, Slides and
+> Maps, and the county's school lookup alongside YouTube. Everything below about YouTube still
+> holds.
+
 ### Added
 
 | File                           | Holds                                                   |
@@ -977,6 +982,40 @@ claim only. That belongs to Phase 8 hardening; it is recorded here so it is not 
 done.
 
 ---
+
+### More providers (2026-12-02)
+
+Each provider is one rule in `src/lib/embed-url.ts`; `toEmbedTarget` tries them in turn and
+returns `{ provider, src, href }`. `embedProblem` gives the field validator its words.
+
+| Provider         | Accepted                                                                                                                      | Frame (`src`)                                    | Fallback (`href`)    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------- |
+| `microsoftForms` | `forms.office.com`, `forms.microsoft.com`, `forms.cloud.microsoft`: `/r/<id>`, `/Pages/ResponsePage.aspx?id=<id>`, embed code | same host and path, `embed=true`                 | without `embed=true` |
+| `googleForms`    | `docs.google.com/forms/[u/<n>/]d/[e/]<id>/…`, embed code                                                                      | `…/viewform?embedded=true`                       | `…/viewform`         |
+| `googleDocs`     | `docs.google.com/document/d/<id>/…` (shared) or `/d/e/<id>/pub` (published)                                                   | `/preview`, or `pub?embedded=true`               | `/edit`, or `/pub`   |
+| `googleSlides`   | `docs.google.com/presentation/d/<id>/…` or `/d/e/<id>/…`                                                                      | `/preview`, or `/embed` (timing options dropped) | `/edit`, or `/pub`   |
+| `googleMaps`     | `www.google.com/maps/embed?pb=…` ("Share → Embed a map") only                                                                 | `pb` re-encoded as the one parameter             | the same URL         |
+| `countyMap`      | `maps.dorchestercounty.net/portal/apps/instant/lookup/index.html?appid=<32 hex>`                                              | the same, every other parameter dropped          | the same URL         |
+
+Hosts other than YouTube's match **exactly**, with no subdomains. Google ids are
+`[A-Za-z0-9_-]{25,200}`. Microsoft short ids are `[A-Za-z0-9]{6,20}` and long ids are
+`[A-Za-z0-9_.-]{20,400}`. Embed code is read with `&amp;` turned back into `&`.
+
+`embedProblem` names the next step for links that are one step away: a Google short link
+(`forms.gle`, `goo.gl`) asks for the full address, and a Google Maps place or share link points
+to "Embed a map". A Microsoft Forms editing link (`DesignPage…`) points to "Collect responses".
+
+`Embed.tsx` decides presentation from `provider`. The wrapper's `data-shape` is `wide` (16:9:
+YouTube, Slides), `map` (4:3: Google Maps) or `tall` (`min(44rem, 85vh)`, scrolls inside:
+forms, Docs, the county app). The fallback link reads "Watch … on YouTube" or "Open … in
+<vendor>". Only YouTube gets an `allow` list.
+
+The paste cleanup (`src/lib/html-source.ts`) tells a writer to ask the district for an Embed
+section. The approval diff names the section "Embed". The block stays district-only.
+
+Tests: `tests/unit/embed-url.test.ts` (45), `tests/unit/blocks.test.ts` (the mapper),
+`tests/unit/components/blocks.test.tsx` (wording and shape per provider). Stories:
+`MicrosoftForm`, `GoogleMap`, `CountySchoolLookup`.
 
 ## 21. Navigation — the per-tenant menus, and the header and footer
 

@@ -813,11 +813,11 @@ export interface HeroBlockRow {
  */
 export interface EmbedBlock {
   /**
-   * Paste the link from YouTube — the address bar, the Share button, or the embed code all work.
+   * A YouTube video, a Microsoft or Google form, a Google Doc or Slides, a Google map, or the county’s school lookup map. Paste its link or its embed code. A Google Doc or Slides must be shared with anyone who has the link, or published to the web.
    */
   url: string;
   /**
-   * Describe the video in a few words, like "Board meeting, 12 August". People using a screen reader hear this instead of seeing the video, and it is shown as the link below it.
+   * Describe it in a few words, like "Board meeting, 12 August" or "Volunteer sign-up form". People using a screen reader hear this instead of seeing it, and it is shown as the link below it.
    */
   title: string;
   id?: string | null;
