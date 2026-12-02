@@ -92,8 +92,8 @@ describe('notifyReviewOutcome', () => {
   })
 })
 
-describe('an announcement', () => {
-  it('links the email to the announcement’s own form, and to no website address', async () => {
+describe('a post', () => {
+  it('links the email to the post’s own form, and to no website address', async () => {
     const { send, run } = setup('posts')
     await run(
       { ...waiting, reviewState: 'submitted' },
@@ -105,19 +105,19 @@ describe('an announcement', () => {
     )
     const [message] = send.mock.calls[0]!
     expect(message.text).toContain('http://localhost:3000/admin/collections/posts/12')
-    expect(message.text).toContain('your announcement')
+    expect(message.text).toContain('your post')
   })
 
   it('an approval says so without a link', async () => {
     const { send, run } = setup('posts')
     await run(waiting, { ...waiting, reviewState: null, _status: 'published', submittedBy: null })
     const [message] = send.mock.calls[0]!
-    expect(message.subject).toBe('Your announcement is approved: Bus routes')
+    expect(message.subject).toBe('Your post is approved: Bus routes')
     expect(message.text).not.toMatch(/https?:/)
   })
 })
 
-describe('an auto-approved announcement', () => {
+describe('an auto-approved post', () => {
   it('emails nobody — the sender published it; nobody approved anything to tell them about', async () => {
     const { send } = setup('posts')
     const hook = makeNotifyReviewOutcome({

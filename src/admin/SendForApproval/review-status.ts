@@ -117,7 +117,7 @@ export const describeReview = (input: ReviewStatusInput, timeZone: string): Revi
 
 /** The one sentence for an announcement sent with no words — the button's and the server's. */
 export const NEEDS_WORDS =
-  'Write the announcement before sending it. The words go in the box under the headline.'
+  'Write the post before sending it. The words go in the box under the headline.'
 
 /**
  * What stops "Send for approval" before anything is sent, or null.

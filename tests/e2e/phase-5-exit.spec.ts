@@ -60,7 +60,7 @@ adminTest.describe('Phase 5 exit', () => {
   )
 
   adminTest(
-    'a school’s announcement is approved from the queue and is on its site in seconds',
+    'a school’s post is approved from the queue and is on its site in seconds',
     async ({ page, baseURL }, testInfo) => {
       const title = uniqueTitle('Book fair')
       const post = await makePost(baseURL, { title })

@@ -26,7 +26,7 @@ export type WaitingPage = {
   title: string
   school: string
   sentAt: unknown
-  kind?: 'page' | 'announcement'
+  kind?: 'page' | 'post'
   /** The school's optional comment as they sent it (Jason, 2026-11-12). */
   comment?: string | null
 }
@@ -75,9 +75,9 @@ type Line = { text: string; html: string }
 
 const line = (p: WaitingPage, now: Date, timeZone: string, markOverdue: boolean): Line => {
   const wait = describeWait(p.sentAt, now, timeZone)
-  const untitled = p.kind === 'announcement' ? 'Untitled announcement' : 'Untitled page'
+  const untitled = p.kind === 'post' ? 'Untitled post' : 'Untitled page'
   const named = oneLine(p.title) || untitled
-  const title = p.kind === 'announcement' ? `${named} (announcement)` : named
+  const title = p.kind === 'post' ? `${named} (post)` : named
   const school = oneLine(p.school)
   const marker = markOverdue && wait.overdue ? ' (overdue)' : ''
   // The school's comment, quoted, on the same line: what they said they changed.

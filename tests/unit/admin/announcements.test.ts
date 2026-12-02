@@ -4,8 +4,11 @@ import {
   announcementStatus,
   boardFromQuery,
   boardHref,
-  createPostHref,
+  canDeletePost,
+  checkNewBoard,
   findBoard,
+  newPostHref,
+  newPostStep,
   soleBoard,
   wantsNewPost,
 } from '@/admin/Announcements/announcements'
@@ -58,13 +61,19 @@ describe('boardFromQuery — the board named in the address', () => {
   })
 })
 
-describe('boardHref / createPostHref — where the screen links', () => {
+describe('boardHref / newPostHref — where the screens link', () => {
   it('opens a board on the announcements screen', () => {
     expect(boardHref('200')).toBe('/admin/collections/posts?board=200')
   })
 
-  it('creates a post on the same screen: the board, with the headline showing', () => {
-    expect(createPostHref('200')).toBe('/admin/collections/posts?board=200&new=1')
+  /**
+   * "New announcement" has its own screen (Jason, 2026-12-02): started on a board it shows only
+   * that board; started anywhere else it asks for the board first.
+   */
+  it('starts a new announcement on its own screen, with or without the board', () => {
+    expect(newPostHref('200')).toBe('/admin/new-post?board=200')
+    expect(newPostHref()).toBe('/admin/new-post')
+    expect(newPostHref(null)).toBe('/admin/new-post')
   })
 })
 
@@ -145,5 +154,126 @@ describe('announcementStatus — one word for where a post stands', () => {
     for (const doc of [{ _status: 'published' }, { _status: 'draft' }, {}]) {
       expect(announcementStatus(doc, 'school').toLowerCase()).not.toMatch(/draft|publish/)
     }
+  })
+})
+
+/**
+ * The New announcement screen (Jason, 2026-12-02): THE BOARD COMES FIRST. Nothing is created until
+ * a board is known, and the headline step shows only that board.
+ */
+describe('newPostStep — which step of New announcement to show', () => {
+  it('goes straight to the headline when the board is named and the viewer can see it', () => {
+    expect(newPostStep(tree, '201')).toEqual({
+      step: 'headline',
+      board: {
+        id: '201',
+        site: 'School A',
+        folder: 'Athletics',
+        board: 'Spring sports',
+        folderId: '20',
+      },
+    })
+  })
+
+  it('goes straight to the headline when there is only one board to choose', () => {
+    expect(newPostStep([tree[0]!], null)).toMatchObject({ step: 'headline', board: { id: '100' } })
+  })
+
+  it('asks for the board when there is more than one', () => {
+    expect(newPostStep(tree, null)).toMatchObject({ step: 'choose', refused: false })
+  })
+
+  /** A board the viewer cannot see — another school's, or removed — is asked again, and said. */
+  it('asks again, saying so, when the named board cannot be opened', () => {
+    expect(newPostStep(tree, '999')).toMatchObject({ step: 'choose', refused: true })
+  })
+
+  /** Empty folders are not choices: only sites and folders that hold a board are listed. */
+  it('lists only the folders that hold a board', () => {
+    const step = newPostStep(tree, null)
+    expect(step.step === 'choose' && step.tree[1]!.folders.map((f) => f.id)).toEqual(['20'])
+  })
+
+  it('says there is nothing to post on when the viewer has no boards', () => {
+    expect(newPostStep([], null)).toEqual({ step: 'none' })
+    expect(newPostStep([{ id: '3', name: 'School B', folders: [] }], '5')).toEqual({ step: 'none' })
+  })
+})
+
+/** New board (Jason, 2026-12-02): a site, a folder of that site or a new one, and a name. */
+describe('checkNewBoard — what a new board needs', () => {
+  it('accepts an existing folder of the chosen site', () => {
+    expect(
+      checkNewBoard({ site: '2', folder: '21', newFolder: '', name: '  Clubs  ' }, tree),
+    ).toEqual({ ok: true, site: '2', folder: { id: '21' }, name: 'Clubs' })
+  })
+
+  it('accepts a new folder, named', () => {
+    expect(
+      checkNewBoard({ site: '2', folder: 'new', newFolder: ' Arts ', name: 'Band' }, tree),
+    ).toEqual({ ok: true, site: '2', folder: { name: 'Arts' }, name: 'Band' })
+  })
+
+  it('asks for every missing thing at once', () => {
+    expect(checkNewBoard({ site: '2', folder: null, newFolder: '', name: ' ' }, tree)).toEqual({
+      ok: false,
+      errors: {
+        folder: 'Choose a folder, or make a new one.',
+        name: 'Give the board a name.',
+      },
+    })
+    expect(checkNewBoard({ site: '2', folder: 'new', newFolder: '', name: 'Band' }, tree)).toEqual({
+      ok: false,
+      errors: { newFolder: 'Name the new folder.' },
+    })
+  })
+
+  /** A folder id from another site — a stale form or a crafted one — is refused, not moved. */
+  it('refuses a folder that is not the chosen site’s, and a site that is not listed', () => {
+    expect(checkNewBoard({ site: '2', folder: '10', newFolder: '', name: 'X' }, tree)).toEqual({
+      ok: false,
+      errors: { folder: 'Choose a folder, or make a new one.' },
+    })
+    expect(checkNewBoard({ site: '9', folder: '10', newFolder: '', name: 'X' }, tree)).toEqual({
+      ok: false,
+      errors: { site: 'Choose a site.' },
+    })
+  })
+
+  it('refuses a board name already used in that folder, ignoring case', () => {
+    expect(
+      checkNewBoard({ site: '2', folder: '20', newFolder: '', name: 'fall SPORTS' }, tree),
+    ).toEqual({ ok: false, errors: { name: 'This folder already has a board called that.' } })
+  })
+})
+
+/**
+ * Whether to offer Delete on a post (Jason, 2026-12-02): the district, always; a school manager,
+ * only for a post never live. The server decides (`postsDeleteAccess` + its hook); this only keeps
+ * a button off the screen that would be refused.
+ */
+describe('canDeletePost', () => {
+  const never = { publishedDate: null, status: 'draft', reviewState: null }
+
+  it('offers the district every post', () => {
+    expect(
+      canDeletePost({
+        district: true,
+        publishedDate: '2026-11-01',
+        status: 'published',
+        reviewState: null,
+      }),
+    ).toBe(true)
+  })
+
+  it('offers a school a post that was never live, sent or not', () => {
+    expect(canDeletePost({ district: false, ...never })).toBe(true)
+    expect(canDeletePost({ district: false, ...never, reviewState: 'submitted' })).toBe(true)
+  })
+
+  it('not a post that is live, was live, or is approved for later', () => {
+    expect(canDeletePost({ district: false, ...never, status: 'published' })).toBe(false)
+    expect(canDeletePost({ district: false, ...never, publishedDate: '2026-11-01' })).toBe(false)
+    expect(canDeletePost({ district: false, ...never, reviewState: 'scheduled' })).toBe(false)
   })
 })

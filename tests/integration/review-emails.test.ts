@@ -193,7 +193,7 @@ describe('an announcement’s sender is emailed too', () => {
     expect(send).toHaveBeenCalledOnce()
     const message = send.mock.calls[0]![0] as { to: string; subject: string; text: string }
     expect(message.to).toBe(f.managerA.email)
-    expect(message.subject).toMatch(/^Your announcement is approved: Book fair \d+$/)
+    expect(message.subject).toMatch(/^Your post is approved: Book fair \d+$/)
     expect(message.text).toMatch(/a\.localhost[^\s]*\/news\/emails-post-/)
   })
 

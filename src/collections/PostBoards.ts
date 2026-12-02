@@ -52,7 +52,7 @@ const placeInFolder: CollectionBeforeChangeHook = async ({ data, originalDoc, re
 
 export const PostBoards: CollectionConfig = {
   slug: 'post-boards',
-  labels: { singular: 'Board', plural: 'Announcement boards' },
+  labels: { singular: 'Board', plural: 'Post boards' },
   graphQL: { singularName: 'PostBoard', pluralName: 'PostBoards' },
   admin: {
     /**

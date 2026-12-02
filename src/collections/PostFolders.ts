@@ -41,7 +41,7 @@ const retitleBoards: CollectionAfterChangeHook = async ({ doc, previousDoc, req 
 
 export const PostFolders: CollectionConfig = {
   slug: 'post-folders',
-  labels: { singular: 'Folder', plural: 'Announcement folders' },
+  labels: { singular: 'Folder', plural: 'Post folders' },
   graphQL: { singularName: 'PostFolder', pluralName: 'PostFolders' },
   admin: {
     useAsTitle: 'name',

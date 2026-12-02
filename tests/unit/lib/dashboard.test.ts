@@ -215,7 +215,7 @@ describe('activityRow — one line of the audit trail, content actions only', ()
   it('says what happened in words, and links to the item', () => {
     expect(activityRow({ ...base, action: 'submit' }, NOW, TZ)).toEqual({
       school: 'School A',
-      sentence: 'Jane Doe sent the announcement “Lunch menu” for approval',
+      sentence: 'Jane Doe sent the post “Lunch menu” for approval',
       tag: { label: 'Sent', style: 'warning' },
       href: '/admin/collections/posts/9',
       when: expect.any(String),
@@ -224,33 +224,31 @@ describe('activityRow — one line of the audit trail, content actions only', ()
       activityRow({ ...base, contentType: 'pages', action: 'approve' }, NOW, TZ)?.sentence,
     ).toBe('Jane Doe approved the page “Lunch menu”')
     expect(activityRow({ ...base, action: 'request-changes' }, NOW, TZ)?.sentence).toBe(
-      'Jane Doe sent the announcement “Lunch menu” back for changes',
+      'Jane Doe sent the post “Lunch menu” back for changes',
     )
     expect(activityRow({ ...base, action: 'publish' }, NOW, TZ)?.sentence).toBe(
-      'Jane Doe published the announcement “Lunch menu”',
+      'Jane Doe published the post “Lunch menu”',
     )
     expect(activityRow({ ...base, action: 'auto-approve' }, NOW, TZ)?.sentence).toBe(
-      'The announcement “Lunch menu” by Jane Doe was published by auto-approval',
+      'The post “Lunch menu” by Jane Doe was published by auto-approval',
     )
     expect(activityRow({ ...base, action: 'restore' }, NOW, TZ)?.sentence).toBe(
-      'Jane Doe restored an earlier version of the announcement “Lunch menu”',
+      'Jane Doe restored an earlier version of the post “Lunch menu”',
     )
   })
 
   it('says when a post was scheduled, and when one expired (Jason, 2026-11-04)', () => {
     expect(activityRow({ ...base, action: 'schedule' }, NOW, TZ)?.sentence).toBe(
-      'Jane Doe scheduled the announcement “Lunch menu” to go live later',
+      'Jane Doe scheduled the post “Lunch menu” to go live later',
     )
     const expired = activityRow({ ...base, actorLabel: 'System', action: 'expire' }, NOW, TZ)
-    expect(expired?.sentence).toBe(
-      'The announcement “Lunch menu” expired and was taken off the website',
-    )
+    expect(expired?.sentence).toBe('The post “Lunch menu” expired and was taken off the website')
     expect(expired?.href).toBe('/admin/collections/posts/9')
   })
 
   it('does not link to something deleted', () => {
     const row = activityRow({ ...base, action: 'delete' }, NOW, TZ)
-    expect(row?.sentence).toBe('Jane Doe deleted the announcement “Lunch menu”')
+    expect(row?.sentence).toBe('Jane Doe deleted the post “Lunch menu”')
     expect(row?.href).toBeNull()
   })
 
@@ -354,7 +352,7 @@ describe('needsAttention — the banners over the panels (Jason, 2026-11-12)', (
 })
 
 describe('approvalCards — one card per kind, each opening the queue at that kind (2026-11-12)', () => {
-  it('counts pages and announcements, each linking to its part of the queue', () => {
+  it('counts pages and posts, each linking to its part of the queue', () => {
     expect(
       approvalCards([{ collection: 'pages' }, { collection: 'posts' }, { collection: 'pages' }]),
     ).toEqual([
@@ -366,9 +364,9 @@ describe('approvalCards — one card per kind, each opening the queue at that ki
       },
       {
         id: 'approval-card-posts',
-        title: '1 announcement waiting',
+        title: '1 post waiting',
         href: '/admin/approvals?kind=posts',
-        label: 'Open the 1 announcement waiting for approval',
+        label: 'Open the 1 post waiting for approval',
       },
     ])
   })
@@ -376,7 +374,7 @@ describe('approvalCards — one card per kind, each opening the queue at that ki
   it('shows both kinds even when nothing waits, so the cards do not jump about', () => {
     expect(approvalCards([]).map((c) => [c.title, c.label])).toEqual([
       ['No pages waiting', 'Open the pages part of the approval queue'],
-      ['No announcements waiting', 'Open the announcements part of the approval queue'],
+      ['No posts waiting', 'Open the posts part of the approval queue'],
     ])
   })
 })

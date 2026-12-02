@@ -264,7 +264,9 @@
 }
 
 .flyoutBack {
-  display: inline-block;
+  /* Its own line: beside an action it read as one link (Jason, 2026-12-02). */
+  display: block;
+  inline-size: fit-content;
   margin-block-end: 8px;
   padding-block: 4px;
   padding-inline: 0;
@@ -285,11 +287,17 @@
 }
 
 .flyoutAction {
-  display: inline-block;
+  display: block;
+  inline-size: fit-content;
   margin-block-end: 12px;
   font-size: 15px;
   font-weight: 600;
   color: var(--theme-text);
+}
+
+/* New announcement and New board, one under the other. */
+.flyoutActions {
+  margin-block-end: 4px;
 }
 
 .flyoutBack:focus-visible,

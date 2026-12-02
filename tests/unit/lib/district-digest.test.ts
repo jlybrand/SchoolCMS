@@ -130,14 +130,14 @@ describe('digestEmail', () => {
     expect(email?.text).not.toMatch(/\nBcc:/)
   })
 
-  it('names an announcement as one, beside its title', () => {
+  it('names a post as one, beside its title', () => {
     const email = digestEmail({
-      pages: [{ ...page('Picture day', '2026-10-26T14:00:00Z'), kind: 'announcement' }],
+      pages: [{ ...page('Picture day', '2026-10-26T14:00:00Z'), kind: 'post' }],
       now,
       timeZone: TZ,
       queueUrl: QUEUE,
     })
-    expect(email?.text).toContain('Picture day (announcement) — Adams Elementary — Sent yesterday')
+    expect(email?.text).toContain('Picture day (post) — Adams Elementary — Sent yesterday')
   })
 
   it('says "submission", never "draft", "collection" or "tenant"', () => {

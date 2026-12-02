@@ -128,7 +128,7 @@ schoolTest.describe('school plane — whole screens', () => {
     await page.goto('/admin/new-page')
     await auditScreen(page, '#new-page')
   })
-  schoolTest(`@a11y post an announcement`, async ({ page }) => {
+  schoolTest(`@a11y post a post`, async ({ page }) => {
     await page.goto('/admin/new-post')
     await auditScreen(page, '#new-post')
   })
@@ -136,7 +136,7 @@ schoolTest.describe('school plane — whole screens', () => {
     await page.goto('/admin/collections/pages')
     await auditScreen(page, '#list-task', ...LIST_REPAIRED)
   })
-  schoolTest(`@a11y news and announcements list`, async ({ page }) => {
+  schoolTest(`@a11y news and posts list`, async ({ page }) => {
     await page.goto('/admin/collections/posts')
     await auditScreen(page, '#announcements #create-post')
   })
@@ -384,6 +384,14 @@ adminTest.describe('district plane — whole screens', () => {
     await auditScreen(page, '#field-actorLabel')
   })
 
+  adminTest(`@a11y new post — which board`, async ({ page }) => {
+    await page.goto('/admin/new-post')
+    await auditScreen(page, '#new-post fieldset')
+  })
+  adminTest(`@a11y new board — which site`, async ({ page }) => {
+    await page.goto('/admin/new-board')
+    await auditScreen(page, '#new-board fieldset')
+  })
   adminTest(`@a11y approval queue`, async ({ page }) => {
     await page.goto('/admin/approvals')
     await auditScreen(page, 'h1')
@@ -487,7 +495,7 @@ adminTest.describe('district plane — whole screens', () => {
       '.collapsible__drag[aria-label="Reorder"]',
     )
   })
-  adminTest(`@a11y announcement boards, folders open`, async ({ page }) => {
+  adminTest(`@a11y post boards, folders open`, async ({ page }) => {
     await page.goto('/admin/collections/post-boards')
     await expect(page.locator('#boards details').first()).toBeAttached({ timeout: 20_000 })
     // Every folder open, so every board link is audited.
@@ -508,11 +516,11 @@ adminTest.describe('district plane — whole screens', () => {
       '#field-folder .clear-indicator[aria-hidden="true"][tabindex="-1"]',
     )
   })
-  adminTest(`@a11y post an announcement on a board`, async ({ page }) => {
+  adminTest(`@a11y post a post on a board`, async ({ page }) => {
     const boards = await page.request.get('/api/post-boards?limit=1&depth=0')
     const [board] = (await boards.json()).docs as { id: number }[]
     await page.goto(`/admin/new-post?board=${board!.id}`)
-    await auditScreen(page, '#board-heading', '#new-post form')
+    await auditScreen(page, '#new-post-board', '#new-post form')
   })
   adminTest(`@a11y calendars list`, async ({ page }) => {
     await page.goto('/admin/collections/calendars')
@@ -606,15 +614,15 @@ adminTest.describe('district plane — whole screens', () => {
       '#field-start .date-time-picker__clear-button[aria-label="Clear Starts"]',
     )
   })
-  adminTest(`@a11y announcement folders list`, async ({ page }) => {
+  adminTest(`@a11y post folders list`, async ({ page }) => {
     await page.goto('/admin/collections/post-folders')
     await auditScreen(page, ...LIST_REPAIRED)
   })
-  adminTest(`@a11y announcement tags list`, async ({ page }) => {
+  adminTest(`@a11y post tags list`, async ({ page }) => {
     await page.goto('/admin/collections/post-tags')
     await auditScreen(page, ...LIST_REPAIRED)
   })
-  adminTest(`@a11y news and announcements, a board open`, async ({ page }) => {
+  adminTest(`@a11y news and posts, a board open`, async ({ page }) => {
     const stored = await page.request.get(`/api/posts/${post.id}?draft=true&depth=0`)
     const { board } = (await stored.json()) as { board: number }
     await page.goto(`/admin/collections/posts?board=${board}`)
@@ -624,7 +632,7 @@ adminTest.describe('district plane — whole screens', () => {
       '#announcements tbody tr',
     )
   })
-  adminTest(`@a11y news and announcements, no board chosen`, async ({ page }) => {
+  adminTest(`@a11y news and posts, no board chosen`, async ({ page }) => {
     await page.goto('/admin/collections/posts')
     await auditScreen(page, '#announcements #board-heading')
   })

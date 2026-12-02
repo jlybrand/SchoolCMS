@@ -30,6 +30,7 @@ import { deriveSlugFromTitle } from '@/collections/hooks/page-slug'
 import {
   boardIsThisSchools,
   postNeedsWordsHook,
+  schoolDeletesOnlyNeverLive,
   stampPublishedDateHook,
   uniquePostSlug,
 } from '@/collections/hooks/post-hooks'
@@ -92,7 +93,7 @@ const dateField = (
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
-  labels: { singular: 'Announcement', plural: 'News and announcements' },
+  labels: { singular: 'Post', plural: 'Posts' },
   /** Named for the slug, not the labels — GraphQL would otherwise derive `NewsAndAnnouncements`. */
   graphQL: { singularName: 'Post', pluralName: 'Posts' },
   admin: {
@@ -144,6 +145,8 @@ export const Posts: CollectionConfig = {
 
   hooks: {
     beforeOperation: [restoreIsDistrictOnly],
+    /** A school manager deletes only a post that was never live (Jason, 2026-12-02). */
+    beforeDelete: [schoolDeletesOnlyNeverLive],
     /** Derive the slug from the title, then make it this school's own. */
     beforeValidate: [
       deriveSlugFromTitle,
@@ -213,7 +216,7 @@ export const Posts: CollectionConfig = {
       name: 'title',
       type: 'text',
       required: true,
-      admin: { description: 'The headline. Shown above the announcement and in news lists.' },
+      admin: { description: 'The headline. Shown above the post and in news lists.' },
     },
     {
       name: 'slug',
@@ -222,12 +225,12 @@ export const Posts: CollectionConfig = {
       index: true,
       admin: {
         description:
-          "The announcement's address, filled in from the headline. Changing it breaks existing links.",
+          "The post's address, filled in from the headline. Changing it breaks existing links.",
         position: 'sidebar',
       },
       validate: (value: unknown) => {
         if (typeof value !== 'string' || value.trim() === '') {
-          return 'Give this announcement a headline so it can have an address.'
+          return 'Give this post a headline so it can have an address.'
         }
         if (slugify(value) !== value) {
           return `The address can only use lowercase letters, numbers and hyphens. Try "${slugify(value)}".`
@@ -285,7 +288,7 @@ export const Posts: CollectionConfig = {
         name: 'heroImage',
         required: false,
         description:
-          'Shown at the top of the announcement and beside it in news lists. Upload it to this site’s library first.',
+          'Shown at the top of the post and beside it in news lists. Upload it to this site’s library first.',
       }),
     },
     {
@@ -296,7 +299,7 @@ export const Posts: CollectionConfig = {
        */
       name: 'body',
       type: 'richText',
-      admin: { description: 'The announcement itself.' },
+      admin: { description: 'The post itself.' },
     },
     {
       name: 'visibility',
@@ -311,7 +314,7 @@ export const Posts: CollectionConfig = {
       ],
       admin: {
         description:
-          'Staff-only announcements never appear on the public site or in the public API (`03` §6.4).',
+          'Staff-only posts never appear on the public site or in the public API (`03` §6.4).',
       },
     },
     {
@@ -325,7 +328,7 @@ export const Posts: CollectionConfig = {
       index: true,
       access: { create: districtOnlyField, update: districtOnlyField },
       admin: {
-        description: 'Filled in when the announcement is first published.',
+        description: 'Filled in when the post is first published.',
         position: 'sidebar',
         // Hidden from the school, who cannot set it: a read-only date talking about publishing
         // is exactly the draft-versus-published concept `04` §2.1 keeps off their screen.
@@ -390,7 +393,7 @@ export const Posts: CollectionConfig = {
             isSortable: false,
             condition: (_data, sibling: { scope?: unknown } | undefined) =>
               sibling?.scope === 'selected',
-            description: 'The other sites that show this announcement.',
+            description: 'The other sites that show this post.',
           },
         },
       ],
@@ -430,9 +433,18 @@ export const Posts: CollectionConfig = {
       defaultValue: false,
       access: { create: districtOnlyField, update: districtOnlyField },
       admin: {
-        description: 'Hold translations of this announcement until a person has checked them.',
+        description: 'Hold translations of this post until a person has checked them.',
         position: 'sidebar',
       },
+    },
+    {
+      /**
+       * "Delete this post" at the foot of the form, both planes (Jason, 2026-12-02) — offered only
+       * when the viewer may delete it. See `src/admin/Announcements/DeletePost.tsx`.
+       */
+      name: 'postDelete',
+      type: 'ui',
+      admin: { components: { Field: '/admin/Announcements/DeletePost#PostDeleteField' } },
     },
   ],
 }

@@ -12,7 +12,7 @@ const KINDS: readonly QueueKind[] = ['pages', 'posts']
 
 const PLURAL: Record<QueueKind, [string, string]> = {
   pages: ['page', 'pages'],
-  posts: ['announcement', 'announcements'],
+  posts: ['post', 'posts'],
 }
 
 /** The kind asked for in the address, or null for the whole queue. */

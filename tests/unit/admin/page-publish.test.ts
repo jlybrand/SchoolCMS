@@ -172,10 +172,10 @@ describe('toLocalInputValue', () => {
 
 describe('announcements get the same dialog, in their own words (Jason, 2026-11-12)', () => {
   it('names an announcement where a page is named', () => {
-    expect(dialogHeading(NEW, 'announcement')).toBe('Publish this announcement')
-    expect(dialogHeading(SCHEDULED, 'announcement')).toBe('Change when this announcement goes live')
-    expect(laterHint(LIVE, 'announcement')).toBe(
-      'The announcement on the site stays as it is until then. Your changes go live on their own at that time.',
+    expect(dialogHeading(NEW, 'post')).toBe('Publish this post')
+    expect(dialogHeading(SCHEDULED, 'post')).toBe('Change when this post goes live')
+    expect(laterHint(LIVE, 'post')).toBe(
+      'The post on the site stays as it is until then. Your changes go live on their own at that time.',
     )
   })
 

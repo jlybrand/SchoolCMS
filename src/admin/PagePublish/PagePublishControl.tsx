@@ -114,7 +114,7 @@ export const PagePublishControl = () => {
   )
 
   // Pages and announcements share the dialog (Jason, 2026-11-12); it names which.
-  const noun: PublishNoun = collectionSlug === 'posts' ? 'announcement' : 'page'
+  const noun: PublishNoun = collectionSlug === 'posts' ? 'post' : 'page'
 
   const openDialog = () => {
     setComment('')

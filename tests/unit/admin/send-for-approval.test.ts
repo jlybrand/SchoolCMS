@@ -163,13 +163,13 @@ describe('sendRefusal', () => {
     },
   }
 
-  it('stops an announcement with no words, in words', () => {
+  it('stops a post with no words, in words', () => {
     expect(sendRefusal('posts', undefined)).toBe(NEEDS_WORDS)
     expect(sendRefusal('posts', { root: { type: 'root', children: [] } })).toBe(NEEDS_WORDS)
-    expect(NEEDS_WORDS).toMatch(/write the announcement/i)
+    expect(NEEDS_WORDS).toMatch(/write the post/i)
   })
 
-  it('lets an announcement with words through', () => {
+  it('lets a post with words through', () => {
     expect(sendRefusal('posts', words)).toBeNull()
   })
 

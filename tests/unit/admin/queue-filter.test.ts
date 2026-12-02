@@ -10,7 +10,7 @@ import { filterQueue, queueKindFrom, queueSummary } from '@/admin/Approvals/queu
 const item = (collection: 'pages' | 'posts', id: number) => ({ collection, id })
 
 describe('queueKindFrom', () => {
-  it('reads pages or announcements from the address', () => {
+  it('reads pages or posts from the address', () => {
     expect(queueKindFrom({ kind: 'pages' })).toBe('pages')
     expect(queueKindFrom({ kind: 'posts' })).toBe('posts')
   })
@@ -48,6 +48,6 @@ describe('queueSummary', () => {
   it('one kind, in its own words', () => {
     expect(queueSummary(0, 'pages')).toBe('No pages are waiting.')
     expect(queueSummary(1, 'pages')).toBe('1 page is waiting, oldest first.')
-    expect(queueSummary(2, 'posts')).toBe('2 announcements are waiting, oldest first.')
+    expect(queueSummary(2, 'posts')).toBe('2 posts are waiting, oldest first.')
   })
 })

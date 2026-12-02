@@ -15,7 +15,7 @@ import type { AuthUser } from '@/access/types'
  */
 export const PostTags: CollectionConfig = {
   slug: 'post-tags',
-  labels: { singular: 'Tag', plural: 'Announcement tags' },
+  labels: { singular: 'Tag', plural: 'Post tags' },
   graphQL: { singularName: 'PostTag', pluralName: 'PostTags' },
   admin: {
     useAsTitle: 'name',

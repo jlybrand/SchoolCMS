@@ -26,7 +26,7 @@ import {
 describe('SCHOOL_TASKS — verbs, not collections (`04` §2.2)', () => {
   it('offers only tasks that work today, in the spec wording', () => {
     expect(SCHOOL_TASKS.map((t) => t.label)).toEqual([
-      'Post an announcement',
+      'Add a post',
       'Add an event',
       'Update a page',
       'Add a page',
@@ -66,7 +66,7 @@ describe('listTaskFor — the create button a school manager gets on a list (Jas
     expect(listTaskFor('events')).toEqual({ label: 'Add an event', href: '/admin/new-event' })
   })
 
-  it('offers nothing on News and announcements, whose own screen has Create post', () => {
+  it('offers nothing on Posts, whose own screen has Create post', () => {
     expect(listTaskFor('posts')).toBeNull()
   })
 
@@ -221,12 +221,12 @@ describe('submissionStatus — the plain status in "Your recent submissions"', (
     expect(submissionStatus(state)).toBe(expected)
   })
 
-  it('says an announcement approved for later is approved, not yet live (Jason, 2026-11-04)', () => {
+  it('says a post approved for later is approved, not yet live (Jason, 2026-11-04)', () => {
     expect(submissionStatus('scheduled')).toBe('Approved, goes live later')
   })
 })
 
-describe('checkNewPost — what a new announcement needs before it is created', () => {
+describe('checkNewPost — what a new post needs before it is created', () => {
   /** The boards the user may post to: their schools' — the school follows from the board. */
   const one = [{ id: 7, tenant: 3 }]
   const two = [
@@ -245,7 +245,7 @@ describe('checkNewPost — what a new announcement needs before it is created', 
 
   it('refuses an empty or over-long headline, in its own words', () => {
     const empty = checkNewPost({ title: '  ', boards: one })
-    expect(empty).toEqual({ ok: false, errors: { title: 'Give the announcement a headline.' } })
+    expect(empty).toEqual({ ok: false, errors: { title: 'Give the post a headline.' } })
     const long = checkNewPost({ title: 'x'.repeat(121), boards: one })
     expect(long.ok ? null : long.errors.title).toMatch(/shorter/)
   })
@@ -273,16 +273,16 @@ describe('explainPostCreateError', () => {
       explainPostCreateError({
         errors: [{ message: 'You are not allowed to perform this action.' }],
       }),
-    ).toMatch(/cannot post announcements/)
+    ).toMatch(/cannot add posts/)
   })
 
-  it('anything else gets a generic sentence about announcements', () => {
-    expect(explainPostCreateError(null)).toMatch(/announcement could not be created/)
+  it('anything else gets a generic sentence about posts', () => {
+    expect(explainPostCreateError(null)).toMatch(/post could not be created/)
   })
 })
 
 describe('schoolEditPath — where a submission opens', () => {
-  it('opens a page or an announcement in its own form', () => {
+  it('opens a page or a post in its own form', () => {
     expect(schoolEditPath('pages', 4)).toBe('/admin/collections/pages/4')
     expect(schoolEditPath('posts', 9)).toBe('/admin/collections/posts/9')
     expect(schoolEditPath('events', 5)).toBe('/admin/collections/events/5')

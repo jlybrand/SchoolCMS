@@ -1730,17 +1730,96 @@ describe('posts', () => {
       ).toBe(true)
     })
 
-    it('a school manager cannot delete a post — not even their own school’s', async () => {
-      expect(
-        await isDenied(() =>
-          payload.delete({
+    /**
+     * Delete (Jason, 2026-12-02): a school manager deletes their own school's posts that have
+     * never been live; a live one, one that was live, one approved for later, and every other
+     * school's stay the district's.
+     */
+    describe('deleting a post', () => {
+      const draftFor = async (tenant: number | string, board: number | string, extra = {}) =>
+        (
+          await payload.create({
             collection: 'posts',
-            id: p.draftPostA,
-            user: f.managerA,
-            overrideAccess: false,
-          }),
-        ),
-      ).toBe(true)
+            data: {
+              tenant: tenant as never,
+              board: board as never,
+              title: `Delete probe ${Date.now()}`,
+              visibility: 'public',
+              body: emptyBody(),
+              _status: 'draft',
+              ...extra,
+            },
+            draft: true,
+            overrideAccess: true,
+          })
+        ).id
+      const asManagerA = (id: number | string) => () =>
+        payload.delete({ collection: 'posts', id, user: f.managerA, overrideAccess: false })
+
+      it('a school manager deletes their own school’s post that was never live', async () => {
+        const id = await draftFor(f.tenantA, f.boardA)
+        await asManagerA(id)()
+        const gone = await payload.find({
+          collection: 'posts',
+          where: { id: { equals: id } },
+          draft: true,
+          overrideAccess: true,
+        })
+        expect(gone.docs).toHaveLength(0)
+      })
+
+      it('but not their own school’s live post', async () => {
+        expect(await isDenied(asManagerA(p.publishedPostA))).toBe(true)
+      })
+
+      it('nor one that was live and was taken down', async () => {
+        const id = await draftFor(f.tenantA, f.boardA)
+        const live = {
+          collection: 'posts',
+          id,
+          user: f.districtAdmin,
+          overrideAccess: true,
+        } as const
+        await payload.update({ ...live, data: { _status: 'published' } as never })
+        await payload.update({ ...live, data: { _status: 'draft' } as never })
+        try {
+          expect(await isDenied(asManagerA(id))).toBe(true)
+        } finally {
+          await payload.delete({ collection: 'posts', id, overrideAccess: true })
+        }
+      })
+
+      /** As the district's "approve for later" saves it: a draft version marked scheduled. */
+      it('nor one the district approved to go live later', async () => {
+        const id = await draftFor(f.tenantA, f.boardA)
+        await payload.update({
+          collection: 'posts',
+          id,
+          data: {
+            _status: 'draft',
+            publishAt: new Date(Date.now() + 3_600_000).toISOString(),
+            reviewState: 'scheduled',
+          } as never,
+          draft: true,
+          user: f.districtAdmin,
+          overrideAccess: true,
+        })
+        try {
+          expect(await isDenied(asManagerA(id))).toBe(true)
+        } finally {
+          await payload.delete({ collection: 'posts', id, overrideAccess: true })
+        }
+      })
+
+      it('nor another school’s post, live or not', async () => {
+        const id = await draftFor(f.tenantB, f.boardB)
+        try {
+          expect(await isDenied(asManagerA(id))).toBe(true)
+          expect(await isDenied(asManagerA(p.publishedPostB))).toBe(true)
+        } finally {
+          await payload.delete({ collection: 'posts', id, overrideAccess: true })
+        }
+      })
     })
   })
 

@@ -20,7 +20,7 @@ describe('DISTRICT_MENU', () => {
     expect(DISTRICT_MENU.map((i) => i.label)).toEqual([
       'Approvals',
       'Pages',
-      'Announcements',
+      'Posts',
       'Events',
       'Alerts',
       'Users',
@@ -28,10 +28,10 @@ describe('DISTRICT_MENU', () => {
     ])
   })
 
-  it('Pages, Announcements, Events and Files open the panel beside the menu', () => {
+  it('Pages, Posts, Events and Files open the panel beside the menu', () => {
     expect(DISTRICT_MENU.filter((i) => i.panel).map((i) => [i.label, i.panel])).toEqual([
       ['Pages', 'pages'],
-      ['Announcements', 'boards'],
+      ['Posts', 'boards'],
       ['Events', 'calendars'],
       ['Files', 'files'],
     ])
@@ -45,11 +45,11 @@ describe('DISTRICT_MENU', () => {
 
 describe('SCHOOL_MENU — the same, less what is the district’s', () => {
   it('lists a school manager’s actions, in order', () => {
-    expect(SCHOOL_MENU.map((i) => i.label)).toEqual(['Pages', 'Announcements', 'Events', 'Files'])
+    expect(SCHOOL_MENU.map((i) => i.label)).toEqual(['Pages', 'Posts', 'Events', 'Files'])
   })
 
   it('the same panels, and the same ids as the district’s', () => {
-    for (const label of ['Pages', 'Announcements', 'Events', 'Files']) {
+    for (const label of ['Pages', 'Posts', 'Events', 'Files']) {
       expect(item(SCHOOL_MENU, label).id).toBe(item(DISTRICT_MENU, label).id)
       expect(item(SCHOOL_MENU, label).panel).toBe(item(DISTRICT_MENU, label).panel)
     }
@@ -58,7 +58,7 @@ describe('SCHOOL_MENU — the same, less what is the district’s', () => {
   it('their task screens count as the item they belong to', () => {
     expect(isCurrent(item(SCHOOL_MENU, 'Pages'), '/admin/update-page')).toBe(true)
     expect(isCurrent(item(SCHOOL_MENU, 'Pages'), '/admin/new-page')).toBe(true)
-    expect(isCurrent(item(SCHOOL_MENU, 'Announcements'), '/admin/new-post')).toBe(true)
+    expect(isCurrent(item(SCHOOL_MENU, 'Posts'), '/admin/new-post')).toBe(true)
     expect(isCurrent(item(SCHOOL_MENU, 'Events'), '/admin/new-event')).toBe(true)
     expect(isCurrent(item(SCHOOL_MENU, 'Files'), '/admin/upload-file')).toBe(true)
     expect(isCurrent(item(SCHOOL_MENU, 'Files'), '/admin/replace-file')).toBe(true)
@@ -79,8 +79,8 @@ describe('isCurrent', () => {
     expect(isCurrent(item(DISTRICT_MENU, 'Pages'), '/admin/site-pages')).toBe(true)
   })
 
-  it('a post’s form counts as Announcements', () => {
-    expect(isCurrent(item(DISTRICT_MENU, 'Announcements'), '/admin/collections/posts/3')).toBe(true)
+  it('a post’s form counts as Posts', () => {
+    expect(isCurrent(item(DISTRICT_MENU, 'Posts'), '/admin/collections/posts/3')).toBe(true)
   })
 
   it('not a longer slug that merely starts the same', () => {

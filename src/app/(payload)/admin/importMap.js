@@ -39,6 +39,7 @@ import { SendForApprovalButton as SendForApprovalButton_04ce333b331daae73b75fc62
 import { SchoolSaveDraftButton as SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1 } from '../../../admin/SendForApproval/SchoolSaveDraftButton'
 import { HistoryView as HistoryView_ce0eee06b302982e31ccb86b2ede9295 } from '../../../admin/History/HistoryView'
 import { NoPill as NoPill_56c46c87b506e0bb7f4bac3c5dc041d3 } from '../../../admin/History/NoPill'
+import { PostDeleteField as PostDeleteField_4a6f7cda0d09e15dc2305f68b0db0746 } from '../../../admin/Announcements/DeletePost'
 import { AnnouncementsView as AnnouncementsView_424d1d2ce7b62f2a20ccd2961f5c622f } from '../../../admin/Announcements/AnnouncementsView'
 import { BoardsListView as BoardsListView_a022c7e66bfcc000431bd70c768a08d6 } from '../../../admin/Boards/BoardsListView'
 import { EventsListHeading as EventsListHeading_0be958da59294990c1097559b7c98b6f } from '../../../admin/SiteName/EventsListHeading'
@@ -69,6 +70,7 @@ import { SchoolHome as SchoolHome_3f48be60e82e2641c0b863afd982fe58 } from '../..
 import { UpdatePageView as UpdatePageView_0f1d98940f2489de43ebc550e3e4a561 } from '../../../admin/SchoolPlane/UpdatePageView'
 import { NewPageView as NewPageView_75d5b0676850069cc52fd8659e0483db } from '../../../admin/SchoolPlane/NewPageView'
 import { NewPostView as NewPostView_77e93fa34962fc9debb861b64f9a1c69 } from '../../../admin/SchoolPlane/NewPostView'
+import { NewBoardView as NewBoardView_912aa99bd87f2716e582ededf462bb2c } from '../../../admin/Boards/NewBoardView'
 import { NewEventView as NewEventView_2bf2c031e47ebf55ba21b803e08fdd96 } from '../../../admin/SchoolPlane/NewEventView'
 import { UploadFileView as UploadFileView_b874b44d70a837a4c4c39977426847f4 } from '../../../admin/SchoolPlane/UploadFileView'
 import { ReplaceFileView as ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2 } from '../../../admin/SchoolPlane/ReplaceFileView'
@@ -120,6 +122,7 @@ export const importMap = {
   "/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton": SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1,
   "/admin/History/HistoryView#HistoryView": HistoryView_ce0eee06b302982e31ccb86b2ede9295,
   "/admin/History/NoPill#NoPill": NoPill_56c46c87b506e0bb7f4bac3c5dc041d3,
+  "/admin/Announcements/DeletePost#PostDeleteField": PostDeleteField_4a6f7cda0d09e15dc2305f68b0db0746,
   "/admin/Announcements/AnnouncementsView#AnnouncementsView": AnnouncementsView_424d1d2ce7b62f2a20ccd2961f5c622f,
   "/admin/Boards/BoardsListView#BoardsListView": BoardsListView_a022c7e66bfcc000431bd70c768a08d6,
   "/admin/SiteName/EventsListHeading#EventsListHeading": EventsListHeading_0be958da59294990c1097559b7c98b6f,
@@ -150,6 +153,7 @@ export const importMap = {
   "/admin/SchoolPlane/UpdatePageView#UpdatePageView": UpdatePageView_0f1d98940f2489de43ebc550e3e4a561,
   "/admin/SchoolPlane/NewPageView#NewPageView": NewPageView_75d5b0676850069cc52fd8659e0483db,
   "/admin/SchoolPlane/NewPostView#NewPostView": NewPostView_77e93fa34962fc9debb861b64f9a1c69,
+  "/admin/Boards/NewBoardView#NewBoardView": NewBoardView_912aa99bd87f2716e582ededf462bb2c,
   "/admin/SchoolPlane/NewEventView#NewEventView": NewEventView_2bf2c031e47ebf55ba21b803e08fdd96,
   "/admin/SchoolPlane/UploadFileView#UploadFileView": UploadFileView_b874b44d70a837a4c4c39977426847f4,
   "/admin/SchoolPlane/ReplaceFileView#ReplaceFileView": ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2,

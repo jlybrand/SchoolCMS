@@ -313,7 +313,7 @@ export const Pages: CollectionConfig = {
         if (topLevel && isReservedTopLevelSlug(value)) {
           return value === PERMALINK_SEGMENT
             ? `"${value}" is reserved for permanent page links. Please choose a different address, or place this page under another one.`
-            : `"${value}" is where this site's announcements are listed. Please choose a different address, or place this page under another one.`
+            : `"${value}" is where this site's posts are listed. Please choose a different address, or place this page under another one.`
         }
         return true
       },

@@ -158,15 +158,31 @@ describe('postsUpdateAccess', () => {
   })
 })
 
+/**
+ * Delete (Jason, 2026-12-02): the district deletes any post; a school manager deletes their own
+ * school's posts that have NEVER been live — never published (no `publishedDate`, which is
+ * stamped on first publish and kept through an unpublish), not live now, and not approved to go
+ * live later. Taking a live post off the website stays the district's (rule 3).
+ */
 describe('postsDeleteAccess', () => {
-  it('is reserved to district-admin', () => {
+  it('lets district-admin delete any post', () => {
     expect(postsDeleteAccess(args(districtAdmin))).toBe(true)
   })
 
+  it('gives a school manager a constraint: own school, never published, not live', () => {
+    expect(postsDeleteAccess(args(managerA))).toEqual({
+      and: [
+        { tenant: { in: ['A'] } },
+        { publishedDate: { exists: false } },
+        { _status: { not_equals: 'published' } },
+      ],
+    })
+  })
+
   it.each([
-    ['school-manager', managerA],
     ['system-sync', systemSync],
     ['anonymous', null],
+    ['a school manager with no school', managerNoTenant],
   ])('denies %s', (_label, user) => {
     expect(postsDeleteAccess(args(user))).toBe(false)
   })

@@ -93,8 +93,36 @@ export const postsUpdateAccess: Access = ({ req, data }) => {
   return { tenant: { in: tenantIds } }
 }
 
-/** Taking a post down is a publishing decision, as for pages. */
-export const postsDeleteAccess: Access = ({ req }) => isDistrictAdmin(userOf(req))
+/**
+ * Delete (Jason, 2026-12-02). The district deletes any post. A school manager deletes their own
+ * school's posts that have NEVER been live — a constraint, never a boolean:
+ *
+ *   - no `publishedDate`: it is stamped on first publish and kept through an unpublish, so a
+ *     post that was live once and was taken down still has one;
+ *   - not published now.
+ *
+ * This reads the post's MAIN row. An approval for later, and a publish since overwritten by a
+ * newer draft, live only in its VERSIONS — `schoolDeletesOnlyNeverLive` (a beforeDelete hook)
+ * reads those and is the second gate. Taking a live post off the website is a publishing
+ * decision, and stays the district's (CLAUDE.md rule 3).
+ */
+export const postsDeleteAccess: Access = ({ req }) => {
+  const user = userOf(req)
+  if (!user) return false
+  if (isDistrictAdmin(user)) return true
+  if (isSystemSync(user)) return false
+
+  const tenantIds = tenantIdsFor(user)
+  if (tenantIds.length === 0) return false
+
+  return {
+    and: [
+      { tenant: { in: tenantIds } },
+      { publishedDate: { exists: false } },
+      { _status: { not_equals: 'published' } },
+    ],
+  }
+}
 
 /** The version history is the district's, as for pages (Jason, 2026-10-27). */
 export const postsReadVersionsAccess: Access = ({ req }) => isDistrictAdmin(userOf(req))

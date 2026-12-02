@@ -6,6 +6,7 @@ import {
   boardLabel,
   boardTitle,
   postNeedsWords,
+  schoolDeleteRefusal,
   stampPublishedDate,
   uniquePostSlug,
 } from '@/collections/hooks/post-hooks'
@@ -143,11 +144,11 @@ describe('postNeedsWords', () => {
     ).not.toThrow()
   })
 
-  it('lets an empty announcement be saved — a headline with no words yet is work in progress', () => {
+  it('lets an empty post be saved — a headline with no words yet is work in progress', () => {
     expect(() => postNeedsWords({ data: { title: 'Picture day', body: empty } })).not.toThrow()
   })
 
-  it('lets a save on an announcement already waiting through — it was checked when sent', () => {
+  it('lets a save on a post already waiting through — it was checked when sent', () => {
     expect(() =>
       postNeedsWords({
         data: { reviewState: 'submitted', body: empty },
@@ -166,7 +167,7 @@ describe('postNeedsWords', () => {
     expect(caught).toBeInstanceOf(ValidationError)
     const [first] = (caught as ValidationError).data.errors
     expect(first).toMatchObject({ path: 'body' })
-    expect(first!.message).toMatch(/write the announcement/i)
+    expect(first!.message).toMatch(/write the post/i)
   })
 })
 
@@ -229,5 +230,31 @@ describe('boardLabel', () => {
 
   it('is the title alone when the site has no name', () => {
     expect(boardLabel(null, 'News')).toBe('News')
+  })
+})
+
+/**
+ * Delete (Jason, 2026-12-02): a school manager deletes only a post that has never been live. The
+ * second gate, over the post's versions — the access rule reads only its main row.
+ */
+describe('schoolDeleteRefusal', () => {
+  it('lets a post that was never published and is not approved for later go', () => {
+    expect(schoolDeleteRefusal({ everPublished: false, reviewState: null })).toBeNull()
+    expect(schoolDeleteRefusal({ everPublished: false, reviewState: 'submitted' })).toBeNull()
+    expect(
+      schoolDeleteRefusal({ everPublished: false, reviewState: 'changes-requested' }),
+    ).toBeNull()
+  })
+
+  it('keeps a post that was ever live, and says who can take it down', () => {
+    expect(schoolDeleteRefusal({ everPublished: true, reviewState: null })).toBe(
+      'This post has been on the website, so only the district web team can delete it. Ask them to take it down.',
+    )
+  })
+
+  it('keeps a post the district approved to go live later', () => {
+    expect(schoolDeleteRefusal({ everPublished: false, reviewState: 'scheduled' })).toBe(
+      'The district approved this post to go live later, so only the district web team can delete it now.',
+    )
   })
 })

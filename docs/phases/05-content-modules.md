@@ -848,6 +848,10 @@ as they are; the list leads to the task screen instead.
 
 ## 17. The announcements screen (Jason, 2026-11-04)
 
+> **Reworked 2026-12-02** — renamed **Posts**; "Create post" opens its own New post screen; New
+> board; Delete. See `docs/phases/06-media-documents-search.md` §19. The rules below still hold
+> except where that section says otherwise.
+
 Finalsite's Posts module, at "News and announcements" (`/admin/collections/posts`), for both
 planes: each site's folders, a folder's boards, a board's posts newest first, and "Create post" at
 the top right. Payload's flat posts list is replaced (`views.list.Component`).

@@ -177,14 +177,14 @@ describe('document lists — a whole folder', () => {
   })
 })
 
-describe('announcements', () => {
+describe('posts', () => {
   it('its own site only', () => {
     const uses = findFileUses(
       input({
         posts: [{ id: 9, title: 'Fair news', tenant: SCHOOL_A, syndication: { scope: 'own' } }],
       }),
     )
-    expect(uses.announcements).toEqual([{ id: 9, title: 'Fair news', alsoOn: [] }])
+    expect(uses.posts).toEqual([{ id: 9, title: 'Fair news', alsoOn: [] }])
   })
 
   it('shared with chosen schools: those sites, by name', () => {
@@ -200,7 +200,7 @@ describe('announcements', () => {
         ],
       }),
     )
-    expect(uses.announcements[0]?.alsoOn).toEqual(['School B', 'School C'])
+    expect(uses.posts[0]?.alsoOn).toEqual(['School B', 'School C'])
   })
 
   it('shared district-wide: every other site', () => {
@@ -211,7 +211,7 @@ describe('announcements', () => {
         ],
       }),
     )
-    expect(uses.announcements[0]?.alsoOn).toEqual(['District', 'School B', 'School C'])
+    expect(uses.posts[0]?.alsoOn).toEqual(['District', 'School B', 'School C'])
   })
 })
 
@@ -235,12 +235,12 @@ describe('linked pages — a district page’s content shown on another site', (
 
 describe('nothing', () => {
   it('an unused file has no uses', () => {
-    expect(findFileUses(input({}))).toEqual({ pages: [], announcements: [], linked: [] })
+    expect(findFileUses(input({}))).toEqual({ pages: [], posts: [], linked: [] })
   })
 })
 
 describe('usesSummary — one line, for the replace form', () => {
-  const uses = (pages: number, announcements: number, linked = 0) => ({
+  const uses = (pages: number, posts: number, linked = 0) => ({
     pages: Array.from({ length: pages }, (_, i) => ({
       id: i,
       title: 'P',
@@ -248,7 +248,7 @@ describe('usesSummary — one line, for the replace form', () => {
       via: ['image' as const],
       staffOnly: false,
     })),
-    announcements: Array.from({ length: announcements }, (_, i) => ({
+    posts: Array.from({ length: posts }, (_, i) => ({
       id: i,
       title: 'A',
       alsoOn: [],
@@ -257,13 +257,13 @@ describe('usesSummary — one line, for the replace form', () => {
   })
 
   it.each([
-    [0, 0, 0, 'Not used on any published page or announcement.'],
+    [0, 0, 0, 'Not used on any published page or post.'],
     [1, 0, 0, 'Used on 1 page.'],
     [3, 0, 0, 'Used on 3 pages.'],
-    [0, 1, 0, 'Used on 1 announcement.'],
-    [3, 2, 0, 'Used on 3 pages and 2 announcements.'],
+    [0, 1, 0, 'Used on 1 post.'],
+    [3, 2, 0, 'Used on 3 pages and 2 posts.'],
     [1, 0, 2, 'Used on 3 pages.'],
-  ])('%i pages, %i announcements, %i linked → %s', (p, a, l, text) => {
+  ])('%i pages, %i posts, %i linked → %s', (p, a, l, text) => {
     expect(usesSummary(uses(p, a, l))).toBe(text)
   })
 })

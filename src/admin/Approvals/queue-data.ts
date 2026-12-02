@@ -29,7 +29,7 @@ export type QueueItem = {
   id: number | string
   collection: ReviewedCollection
   /** What the school sent, in words: "page" or "announcement". Events skip approval. */
-  noun: 'page' | 'announcement'
+  noun: 'page' | 'post'
   title: string
   school: string
   submitter: string
@@ -44,7 +44,7 @@ type Doc = Record<string, unknown>
 
 const NOUN: Record<ReviewedCollection, QueueItem['noun']> = {
   pages: 'page',
-  posts: 'announcement',
+  posts: 'post',
 }
 
 const titleOf = (doc: Doc, noun: QueueItem['noun'] = 'page'): string =>

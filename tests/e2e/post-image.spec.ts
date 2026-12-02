@@ -105,7 +105,7 @@ const tearDown = async ({ admin, post, file }: Fixture) => {
   await admin.dispose()
 }
 
-test.describe('an announcement’s image', () => {
+test.describe('a post’s image', () => {
   test.skip(credentials === null, SKIP)
 
   test(`@a11y under the headline on its page; a thumbnail in the news list`, async ({

@@ -38,7 +38,7 @@ help that lives in a manual, and any screen where the primary action is ambiguou
 On login a school manager sees a short list of **tasks**, not a data model:
 
 - **Add a meeting date** — built as **"Add an event"** (2026-11-11); events skip approval (§4.3)
-- **Post an announcement**
+- **Post an announcement** — built as **"Add a post"** (2026-12-02: the admin calls announcements **posts**, both planes; the public site keeps its own words). The board is asked first when there is more than one.
 - **Update a page**
 - **Upload a document**
 - **Add a photo**
@@ -162,8 +162,12 @@ down in place:
 - **Pages** asks the district for the site, then lists its pages (each opening its form, plus the
   site's page tree, where a page is added or moved in place under another). A school manager has
   one school, so their list opens straight on its pages, with "Add a page".
-- **Announcements** lists every board, by site and folder; a board lists its announcements in
-  their place (each opening its form, with "Create post" above them).
+- **Posts** (named Announcements until 2026-12-02) lists every board, by site and folder, under
+  "New post" and — for the district — "New board"; a board lists its posts in their place (each
+  opening its form, with "New post" above them). New post asks which board first, then the
+  headline. A post can be deleted from its form or its board's list, after confirming: by the
+  district, any post; by a school manager, only one never live (taking a live post down stays the
+  district's).
 - **Events** lists every calendar, by site; a calendar opens its events. Choosing an imported
   calendar (iCal or Google) opens a message instead — "This calendar is a feed from …" — with its
   events a link away; it is never offered to add an event to, since its events come from its

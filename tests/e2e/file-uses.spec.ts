@@ -167,10 +167,9 @@ schoolTest.describe('a school sees where its file is used', () => {
     const fixture = await setUp(baseURL)
     try {
       await page.goto(`/admin/replace-file?file=${fixture.image}`)
-      await expect(page.locator('#replace-used-on')).toHaveText(
-        'Used on 1 page and 1 announcement.',
-        { timeout: 20_000 },
-      )
+      await expect(page.locator('#replace-used-on')).toHaveText('Used on 1 page and 1 post.', {
+        timeout: 20_000,
+      })
     } finally {
       await tearDown(fixture)
     }

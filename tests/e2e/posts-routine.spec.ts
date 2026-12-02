@@ -55,7 +55,7 @@ const ensureHolder = async (admin: APIRequestContext): Promise<number> => {
   return existing ? existing.id : ((await res.json()).doc as { id: number }).id
 }
 
-adminTest.describe('posts.routine — an announcement live without waiting', () => {
+adminTest.describe('posts.routine — a post live without waiting', () => {
   adminTest.skip(credentials === null, SKIP)
 
   adminTest(
@@ -79,7 +79,7 @@ adminTest.describe('posts.routine — an announcement live without waiting', () 
         const headline = view.getByLabel('What is the headline?')
         await expect(headline).toBeEditable({ timeout: 20_000 })
         await headline.fill(title)
-        await view.getByRole('button', { name: 'Write the announcement' }).click()
+        await view.getByRole('button', { name: 'Write the post' }).click()
         await schoolPage.waitForURL(/\/admin\/collections\/posts\/\d+/, { timeout: 20_000 })
         postId = /\/collections\/posts\/(\d+)/.exec(schoolPage.url())?.[1] ?? null
 

@@ -81,24 +81,21 @@ adminTest.describe('a page’s History', () => {
     }
   })
 
-  adminTest(
-    'an announcement’s tab is History, and lists its publishes',
-    async ({ page, baseURL }) => {
-      const post = await makePost(baseURL, { title: uniqueTitle('History announcement') })
-      try {
-        const res = await post.admin.patch(`/api/posts/${post.id}?depth=0`, {
-          data: { _status: 'published', changeComment: 'For the newsletter.' },
-        })
-        expect(res.ok(), await res.text()).toBe(true)
-        await page.goto(`/admin/collections/posts/${post.id}`)
-        await page.getByRole('link', { name: 'History', exact: true }).click({ timeout: 20_000 })
-        const history = page.locator('#publish-history')
-        await expect(history).toContainText('For the newsletter.', { timeout: 20_000 })
-      } finally {
-        await dropPost(post)
-      }
-    },
-  )
+  adminTest('a post’s tab is History, and lists its publishes', async ({ page, baseURL }) => {
+    const post = await makePost(baseURL, { title: uniqueTitle('History announcement') })
+    try {
+      const res = await post.admin.patch(`/api/posts/${post.id}?depth=0`, {
+        data: { _status: 'published', changeComment: 'For the newsletter.' },
+      })
+      expect(res.ok(), await res.text()).toBe(true)
+      await page.goto(`/admin/collections/posts/${post.id}`)
+      await page.getByRole('link', { name: 'History', exact: true }).click({ timeout: 20_000 })
+      const history = page.locator('#publish-history')
+      await expect(history).toContainText('For the newsletter.', { timeout: 20_000 })
+    } finally {
+      await dropPost(post)
+    }
+  })
 })
 
 schoolTest.describe('a school manager', () => {
