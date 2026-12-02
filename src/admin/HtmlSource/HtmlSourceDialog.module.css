@@ -1,6 +1,6 @@
 /**
  * DD2 tokens, as `PastePrompt` uses — the component axe gate measures what the admin paints.
- * Text in px, never under 15 (Payload's admin root is 13px, so rem would shrink it). Logical
+ * Text in px, never under 16 (px holds whatever the admin root). Logical
  * properties only.
  */
 
@@ -12,7 +12,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-family-locale);
-  font-size: 15px;
+  font-size: 16px;
   line-height: var(--line-height-base);
 }
 
@@ -32,13 +32,13 @@
 
 .label {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .hint {
   margin-block: var(--space-xs) var(--space-sm);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .code {
@@ -51,7 +51,7 @@
   color: var(--color-text);
   /* Code reads in a fixed-width face; an author lining up tags needs the columns to hold. */
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 15px;
+  font-size: 16px;
   resize: block;
 }
 
@@ -95,7 +95,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   cursor: pointer;
 }
 

@@ -116,29 +116,38 @@ schoolTest.describe('the school’s note', () => {
   schoolTest.skip(credentials === null, SKIP)
 
   schoolTest(
-    `@a11y a note beside Send for approval goes with the send`,
+    `@a11y Send for approval asks for a comment, and it goes with the send`,
     async ({ page, baseURL }) => {
       const fixture = await makePage(baseURL, { title: uniqueTitle('School note') })
       try {
         await page.goto(`/admin/collections/pages/${fixture.id}`)
-        const box = page.getByLabel('Note for the district')
-        await expect(box).toBeVisible({ timeout: 20_000 })
-        await box.fill('New lunch menu.')
+        const send = page.locator('#action-send-for-approval')
+        await expect(send).toBeVisible({ timeout: 20_000 })
         // Audit only once A11yPatch has named the editor and its toolbar (it runs after Payload
         // renders) — auditing before it raced under load.
         await expect(page.locator('.ContentEditable__root[aria-label]').first()).toBeAttached()
         await expect(
           page.locator('button.toolbar-popup__button-bold[aria-label="Bold"]').first(),
         ).toBeAttached()
+
+        // The dialog (Jason, 2026-12-02: as Publish asks): a comment for the district, then Send.
+        await send.click()
+        const dialog = page.getByRole('dialog', { name: 'Send for approval' })
+        await expect(dialog).toBeVisible({ timeout: 10_000 })
+        const box = dialog.getByLabel('Comment for the district')
+        await expect(box).toBeFocused()
         expect(await blockingViolations(page)).toEqual([])
-        await page.locator('#action-send-for-approval').click()
+        await box.fill('New lunch menu.')
+        await dialog.locator('#send-for-approval-confirm').click()
         await expect
           .poll(() => loggedComment(fixture.admin, 'pages', fixture.id, 'submit'), {
             timeout: 20_000,
           })
           .toBe('New lunch menu.')
-        // Sent: the box is cleared, ready for the next time.
-        await expect(box).toHaveValue('')
+        // Sent: the dialog closes, and the comment is cleared for the next time.
+        await expect(dialog).toBeHidden()
+        await send.click()
+        await expect(dialog.getByLabel('Comment for the district')).toHaveValue('')
       } finally {
         await dropPage(fixture)
       }

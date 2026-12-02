@@ -116,7 +116,7 @@ body:has(.collection-edit--resources:not(.collection-edit--is-editing)) .step-na
 
 body:has(.collection-edit--resources:not(.collection-edit--is-editing)) .step-nav__last::after {
   content: 'Upload a file';
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .upload-file-action {

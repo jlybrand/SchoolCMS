@@ -1,6 +1,6 @@
 /**
  * Sized and colored like Payload's own text inputs beside it in the link dialog, from DD2 tokens
- * (loaded in the admin). 15px text, px not rem — the admin's root is 13px (min-text-15px).
+ * (loaded in the admin). 16px text, px not rem — the admin's root is 13px (all text ≥16px — `admin-text-size.css`).
  * Logical properties only.
  */
 
@@ -19,7 +19,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .select:focus-visible {
@@ -30,5 +30,5 @@
 .error {
   margin-block: var(--space-xs) 0;
   color: var(--color-emergency);
-  font-size: 15px;
+  font-size: 16px;
 }

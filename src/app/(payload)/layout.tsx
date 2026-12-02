@@ -30,6 +30,10 @@ import './admin-brand.css'
 import './admin-link-dialog.css'
 // The post's body opens tall (Jason, 2026-12-02).
 import './admin-post-form.css'
+// The post and page toolbars, fixed along the bottom (Jason, 2026-12-02).
+import './admin-toolbars.css'
+// All text at least 16px (Jason, 2026-12-02) — last, so it lifts everything above.
+import './admin-text-size.css'
 
 const serverFunction: ServerFunctionClient = async function (args) {
   'use server'

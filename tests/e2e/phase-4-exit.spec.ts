@@ -86,9 +86,14 @@ test.describe('Phase 4 exit — keyboard only, both planes', () => {
       pageId = /\/collections\/pages\/(\d+)/.exec(page.url())![1]
       await expect(page.locator('#field-title')).toHaveValue(title, { timeout: 20_000 })
 
-      const send = page.locator('.doc-controls').getByRole('button', { name: 'Send for approval' })
+      const send = page.locator('#save-controls').getByRole('button', { name: 'Send for approval' })
       await expect(send).toBeEnabled({ timeout: 20_000 })
       await tabTo(page, send)
+      await page.keyboard.press('Enter')
+      // The dialog asks for an optional comment (2026-12-02); its Send, by keyboard too.
+      const confirm = page.locator('#send-for-approval-confirm')
+      await expect(confirm).toBeVisible({ timeout: 10_000 })
+      await confirm.focus()
       await page.keyboard.press('Enter')
       await expect(
         page.getByRole('status').filter({ hasText: /^Sent for approval on / }),

@@ -14,7 +14,7 @@ import { DD2_CODE_THEME, loadMonaco } from './monaco'
  *     (WCAG 2.1.2). Indenting is not needed: the HTML is read back the same either way.
  *   - `ariaLabel` — Monaco's input is a hidden textarea a `<label for>` cannot reach, so the
  *     dialog's visible label is given to it here.
- *   - 15px text (min-text-15px).
+ *   - 16px text (all text ≥16px — `admin-text-size.css`).
  */
 
 const MIN_HEIGHT = 440

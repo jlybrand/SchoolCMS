@@ -1,6 +1,6 @@
 /*
  * A calendar block's calendars as checkboxes (`CalendarsField`). Payload's theme variables, as the
- * rest of its form. Nothing under 15px (min-text-15px): px, since the admin root is 13px.
+ * rest of its form. Nothing under 15px (all text ≥16px — `admin-text-size.css`): px, since the admin root is 13px.
  * Logical properties only (CLAUDE.md rule 5).
  */
 
@@ -10,7 +10,7 @@
   padding: 0;
   border: 0;
   color: var(--theme-text);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .legend {

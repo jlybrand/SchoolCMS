@@ -49,7 +49,7 @@ adminTest.describe('the district sees which site a document is on', () => {
       const sizes = await site
         .locator('span, strong')
         .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)))
-      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(15)
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16)
     } finally {
       await dropPage(fixture)
     }

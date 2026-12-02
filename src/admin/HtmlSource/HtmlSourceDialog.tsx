@@ -21,7 +21,7 @@ import styles from './HtmlSourceDialog.module.css'
  * Unchanged code just closes. Cancel and Escape leave the text as it was. Each opening is a
  * fresh mount (the plugin keys it), so it always starts from the text as it is now.
  *
- * A native `<dialog>`, as `PastePrompt` is. Text in px, never under 15 (min-text-15px).
+ * A native `<dialog>`, as `PastePrompt` is. Text in px, never under 16 (all text ≥16px — `admin-text-size.css`).
  */
 
 /** What a code box is given. `label` is its accessible name — the visible label's words. */

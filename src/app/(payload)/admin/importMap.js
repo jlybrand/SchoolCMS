@@ -33,19 +33,20 @@ import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1e
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CalendarsField as CalendarsField_e818b223385b6cdfad2b18a740bad2c8 } from '../../../admin/CalendarPicker/CalendarsField'
 import { PageToolbar as PageToolbar_f3bd17167892b923c2a1c372b53f0d6e } from '../../../admin/PageToolbar/PageToolbar'
+import { SaveBar as SaveBar_2d133cdc9830db668ed721305b57d883 } from '../../../admin/SaveBar/SaveControls'
 import { ListTaskButton as ListTaskButton_914e5ea18819f469db2e9cd0431636b1 } from '../../../admin/SchoolPlane/ListTaskButton'
 import { AssignTenantFieldTrigger as AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
-import { SendForApprovalButton as SendForApprovalButton_04ce333b331daae73b75fc6274c29e3a } from '../../../admin/SendForApproval/SendForApprovalButton'
-import { SchoolSaveDraftButton as SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1 } from '../../../admin/SendForApproval/SchoolSaveDraftButton'
+import { Empty as Empty_9bb5bc73d4f9d781bb0a7609cbd19125 } from '../../../admin/SaveBar/Empty'
 import { HistoryView as HistoryView_ce0eee06b302982e31ccb86b2ede9295 } from '../../../admin/History/HistoryView'
 import { NoPill as NoPill_56c46c87b506e0bb7f4bac3c5dc041d3 } from '../../../admin/History/NoPill'
 import { FieldLabelWithTip as FieldLabelWithTip_119f69908054c2ccb9e31783bc9be9e4 } from '../../../admin/HelpTip/LabelsWithTip'
 import { GroupLabelWithTip as GroupLabelWithTip_119f69908054c2ccb9e31783bc9be9e4 } from '../../../admin/HelpTip/LabelsWithTip'
-import { PostDeleteField as PostDeleteField_4a6f7cda0d09e15dc2305f68b0db0746 } from '../../../admin/Announcements/DeletePost'
+import { PostToolbar as PostToolbar_085d1624c20884ed1840b7107f798014 } from '../../../admin/Announcements/PostToolbar'
 import { AnnouncementsView as AnnouncementsView_424d1d2ce7b62f2a20ccd2961f5c622f } from '../../../admin/Announcements/AnnouncementsView'
 import { BoardsListView as BoardsListView_a022c7e66bfcc000431bd70c768a08d6 } from '../../../admin/Boards/BoardsListView'
 import { EventsListHeading as EventsListHeading_0be958da59294990c1097559b7c98b6f } from '../../../admin/SiteName/EventsListHeading'
 import { EventSaveButton as EventSaveButton_9d8ff44ca1c1d15e1c244354a4498e4a } from '../../../admin/Events/EventSaveButton'
+import { SchoolSaveDraftButton as SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1 } from '../../../admin/SendForApproval/SchoolSaveDraftButton'
 import { BrandContrastNote as BrandContrastNote_ec2c057553788d3993e9f2cddec59957 } from '../../../admin/Theme/BrandContrastNote'
 import { MembersField as MembersField_203cc5edbcb2db7244697b1fe62551b0 } from '../../../admin/StaffGroups/MembersField'
 import { UsedOnField as UsedOnField_6000b15ca292bc118d74cb5be111b0fd } from '../../../admin/Resources/UsedOnField'
@@ -118,19 +119,20 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/admin/CalendarPicker/CalendarsField#CalendarsField": CalendarsField_e818b223385b6cdfad2b18a740bad2c8,
   "/admin/PageToolbar/PageToolbar#PageToolbar": PageToolbar_f3bd17167892b923c2a1c372b53f0d6e,
+  "/admin/SaveBar/SaveControls#SaveBar": SaveBar_2d133cdc9830db668ed721305b57d883,
   "/admin/SchoolPlane/ListTaskButton#ListTaskButton": ListTaskButton_914e5ea18819f469db2e9cd0431636b1,
   "@payloadcms/plugin-multi-tenant/client#AssignTenantFieldTrigger": AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a,
-  "/admin/SendForApproval/SendForApprovalButton#SendForApprovalButton": SendForApprovalButton_04ce333b331daae73b75fc6274c29e3a,
-  "/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton": SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1,
+  "/admin/SaveBar/Empty#Empty": Empty_9bb5bc73d4f9d781bb0a7609cbd19125,
   "/admin/History/HistoryView#HistoryView": HistoryView_ce0eee06b302982e31ccb86b2ede9295,
   "/admin/History/NoPill#NoPill": NoPill_56c46c87b506e0bb7f4bac3c5dc041d3,
   "/admin/HelpTip/LabelsWithTip#FieldLabelWithTip": FieldLabelWithTip_119f69908054c2ccb9e31783bc9be9e4,
   "/admin/HelpTip/LabelsWithTip#GroupLabelWithTip": GroupLabelWithTip_119f69908054c2ccb9e31783bc9be9e4,
-  "/admin/Announcements/DeletePost#PostDeleteField": PostDeleteField_4a6f7cda0d09e15dc2305f68b0db0746,
+  "/admin/Announcements/PostToolbar#PostToolbar": PostToolbar_085d1624c20884ed1840b7107f798014,
   "/admin/Announcements/AnnouncementsView#AnnouncementsView": AnnouncementsView_424d1d2ce7b62f2a20ccd2961f5c622f,
   "/admin/Boards/BoardsListView#BoardsListView": BoardsListView_a022c7e66bfcc000431bd70c768a08d6,
   "/admin/SiteName/EventsListHeading#EventsListHeading": EventsListHeading_0be958da59294990c1097559b7c98b6f,
   "/admin/Events/EventSaveButton#EventSaveButton": EventSaveButton_9d8ff44ca1c1d15e1c244354a4498e4a,
+  "/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton": SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1,
   "/admin/Theme/BrandContrastNote#BrandContrastNote": BrandContrastNote_ec2c057553788d3993e9f2cddec59957,
   "/admin/StaffGroups/MembersField#MembersField": MembersField_203cc5edbcb2db7244697b1fe62551b0,
   "/admin/Resources/UsedOnField#UsedOnField": UsedOnField_6000b15ca292bc118d74cb5be111b0fd,

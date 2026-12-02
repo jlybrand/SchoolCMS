@@ -156,7 +156,7 @@ test.describe('school plane — add a page', () => {
       await expect(page.locator('#field-title')).toHaveValue(pageTitle, { timeout: 20_000 })
       await expect(page.locator('#review-status')).toContainText('Your changes save automatically')
       await expect(
-        page.locator('.doc-controls').getByRole('button', { name: 'Send for approval' }),
+        page.locator('#save-controls').getByRole('button', { name: 'Send for approval' }),
       ).toBeVisible()
     } finally {
       await deleteCreated(baseURL, page.url())

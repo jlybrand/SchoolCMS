@@ -125,7 +125,7 @@ adminTest.describe('the district’s side navigation', () => {
       try {
         await page.goto('/admin')
         await showNav(page)
-        expect(await smallestText(page, '#action-menu')).toBeGreaterThanOrEqual(15)
+        expect(await smallestText(page, '#action-menu')).toBeGreaterThanOrEqual(16)
 
         // Pages slides out "Choose a site" beside the menu (Jason, 2026-11-18).
         const pagesButton = page.locator('#nav-menu-pages')
@@ -139,7 +139,7 @@ adminTest.describe('the district’s side navigation', () => {
         // The district first, then the schools.
         await expect(panel.locator('li').first()).toHaveText('DD2 District')
         expect(await blockingViolations(page)).toEqual([])
-        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(15)
+        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
         // Escape shuts it and gives focus back; it opens again for the choice.
         await page.keyboard.press('Escape')
         await expect(panel).toBeHidden()
@@ -155,7 +155,7 @@ adminTest.describe('the district’s side navigation', () => {
         const inPanel = panel.getByRole('link', { name: new RegExp(`^${parent.title}`) })
         await expect(inPanel).toContainText('Not live yet', { timeout: 20_000 })
         expect(await blockingViolations(page)).toEqual([])
-        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(15)
+        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
         // Back a level, and in again.
         await panel.getByRole('button', { name: 'All sites' }).click()
         await expect(panel.getByRole('heading', { name: 'Choose a site' })).toBeFocused()
@@ -185,7 +185,7 @@ adminTest.describe('the district’s side navigation', () => {
         })
         await expect(row.first()).toContainText('Not live yet')
         expect(await blockingViolations(page)).toEqual([])
-        expect(await smallestText(page, '#site-pages')).toBeGreaterThanOrEqual(15)
+        expect(await smallestText(page, '#site-pages')).toBeGreaterThanOrEqual(16)
 
         // Add a page under the fixture, in place.
         await page
@@ -245,7 +245,7 @@ adminTest.describe('the district’s side navigation', () => {
           .getByRole('button', { name, exact: true }),
       ).toBeVisible({ timeout: 20_000 })
       expect(await blockingViolations(page)).toEqual([])
-      expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(15)
+      expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
       await page.keyboard.press('Escape')
       await expect(files).toBeFocused()
     } finally {
@@ -277,7 +277,7 @@ adminTest.describe('the district’s side navigation', () => {
               .getByRole('button', { name: 'News', exact: true }),
           ).toBeVisible()
         expect(await blockingViolations(page)).toEqual([])
-        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(15)
+        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
 
         // A board: its posts REPLACE the boards (Jason, 2026-11-18), the newest first.
         const news = panel
@@ -297,7 +297,7 @@ adminTest.describe('the district’s side navigation', () => {
         const [backBox, createBox] = [await back.boundingBox(), await create.boundingBox()]
         expect(backBox!.y + backBox!.height).toBeLessThanOrEqual(createBox!.y)
         expect(await blockingViolations(page)).toEqual([])
-        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(15)
+        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
         // Back a level, and in again. The board list starts with the two ways to begin.
         await back.click()
         await expect(panel.getByRole('heading', { level: 2, name: 'Posts' })).toBeFocused()
@@ -344,7 +344,7 @@ adminTest.describe('the district’s side navigation', () => {
       .getByRole('link', { name: /^School B Main calendar$/ })
     await expect(main).toBeVisible()
     expect(await blockingViolations(page)).toEqual([])
-    expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(15)
+    expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
     await main.click()
     await expect(page).toHaveURL(
       /\/admin\/collections\/events\?where%5Bcalendar%5D%5Bequals%5D=\d+/,
@@ -392,7 +392,7 @@ schoolTest.describe('a school manager’s side navigation — the same workflow'
     // Files reaches.
     await expect(page.locator('#nav-everything-else')).toHaveCount(0)
     await expect(page.locator('#nav-pages')).toHaveCount(0)
-    expect(await smallestText(page, '#action-menu')).toBeGreaterThanOrEqual(15)
+    expect(await smallestText(page, '#action-menu')).toBeGreaterThanOrEqual(16)
   })
 
   schoolTest(
@@ -413,7 +413,7 @@ schoolTest.describe('a school manager’s side navigation — the same workflow'
         '/admin/new-page',
       )
       expect(await blockingViolations(page)).toEqual([])
-      expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(15)
+      expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
       await page.keyboard.press('Escape')
 
       // Their boards, and only theirs.

@@ -1,0 +1,49 @@
+/**
+ * THE TOOLBARS, FIXED ALONG THE BOTTOM (Jason, 2026-12-02: "the tool bar for Post and Page screens
+ * should both be the entire width of the screen sans the left column, and should never move when
+ * the page is scrolled").
+ *
+ * The post toolbar (`#post-toolbar`), the district's page toolbar (`#page-toolbar`) and a school
+ * manager's save bar (`#save-bar`) are pinned to the bottom of the window, from the edge of the
+ * side menu — Payload's `--nav-width`, when the menu is open beside the page — to the right edge.
+ * The form gets room underneath so its last field is never hidden behind the bar.
+ *
+ * Global, keyed to the bars' ids and Payload's own layout classes; outside Payload's
+ * `payload-default` layer, so these win. Logical properties only (rule 5).
+ */
+#post-toolbar,
+#page-toolbar,
+#save-bar {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: 30;
+  margin: 0;
+  padding-block: 0.75rem;
+  padding-inline: var(--gutter-h, 60px);
+  border-block-start: 1px solid var(--theme-elevation-150);
+  background: var(--theme-elevation-0);
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 6%);
+}
+
+/* The side menu beside the page (not over it, as on a narrow screen): start at its edge. */
+@media (min-width: 1025px) {
+  .template-default--nav-open #post-toolbar,
+  .template-default--nav-open #page-toolbar,
+  .template-default--nav-open #save-bar {
+    inset-inline-start: var(--nav-width, 275px);
+  }
+}
+
+/* Room for the bar under the form's last field, in both columns. */
+body:has(#post-toolbar, #page-toolbar, #save-bar) .document-fields__main,
+body:has(#post-toolbar, #page-toolbar, #save-bar) .document-fields__sidebar {
+  padding-block-end: 112px;
+}
+
+/* Payload's buttons carry a block margin made for its header; in the bars it only adds height. */
+#post-toolbar .btn,
+#page-toolbar .btn,
+#save-bar .btn {
+  margin-block: 0;
+}

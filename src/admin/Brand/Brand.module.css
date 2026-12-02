@@ -6,7 +6,7 @@
  * rule and stripe take the school's two colors instead (`--band-rule`, `--band-stripe`, set on
  * the band by `BrandBand`; Jason, 2026-11-19). Decorative: no text is read against either.
  *
- * Nothing under 15px (min-text-15px): px, since the admin root is 13px. Logical properties only.
+ * Nothing under 15px (all text ≥16px — `admin-text-size.css`): px, since the admin root is 13px. Logical properties only.
  */
 .band {
   display: flex;

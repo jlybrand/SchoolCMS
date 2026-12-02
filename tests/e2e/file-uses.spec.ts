@@ -143,11 +143,11 @@ const checkPanel = async (page: Page, fixture: Fixture) => {
     `/admin/collections/posts/${fixture.post}`,
   )
   await expect(panel).toContainText(`Also on ${fixture.otherSite}`)
-  // Nothing under 15px (Jason, 2026-11-17) — Payload's own body text is 13px.
+  // Nothing under 16px (Jason, 2026-12-02; 15px from 2026-11-17) — `admin-text-size.css` lifts Payload's own 13px.
   const sizes = await panel
     .locator('h2, h3, p, a, span, li')
     .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)))
-  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(15)
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16)
 }
 
 schoolTest.describe('a school sees where its file is used', () => {

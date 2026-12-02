@@ -162,7 +162,7 @@ test.describe('approval queue — district admin', () => {
     const sent = await publishedThenSent(baseURL)
     try {
       await page.goto(`/admin/collections/pages/${sent.id}`)
-      const controls = page.locator('.doc-controls')
+      const controls = page.locator('#save-controls')
       const toQueue = controls.getByRole('link', { name: 'Review in the approval queue' })
       await expect(toQueue).toBeVisible({ timeout: 20_000 })
       // Neither Publish nor "Revert to published": both would replace the school's submission.
@@ -187,7 +187,7 @@ test.describe('approval queue — district admin', () => {
     const fixture = await makePage(baseURL, { title: uniqueTitle('Not waiting') })
     try {
       await page.goto(`/admin/collections/pages/${fixture.id}`)
-      const controls = page.locator('.doc-controls')
+      const controls = page.locator('#save-controls')
       await expect(controls.getByRole('button', { name: /publish/i }).first()).toBeVisible({
         timeout: 20_000,
       })

@@ -1,7 +1,7 @@
 /*
  * "Site: School A" atop a document's form (Jason, 2026-11-18). Payload's theme variables; the
- * district's brand accent marks it (`admin-brand.css`). Nothing under 15px (min-text-15px): px,
- * as the admin root is 13px. Logical properties only.
+ * district's brand accent marks it (`admin-brand.css`). Nothing under 15px (all text ≥16px — `admin-text-size.css`): px,
+ * so it holds whatever the admin root. Logical properties only.
  */
 .site {
   display: inline-flex;
@@ -18,7 +18,7 @@
 }
 
 .label {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-elevation-800);
 }
 

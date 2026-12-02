@@ -25,7 +25,23 @@ export const writeNewPost = async (
     await expect(editor).toContainText(words, { timeout: 1_000 })
   }).toPass({ timeout: 15_000 })
 
-  await page.locator('.doc-controls').getByRole('button', { name: save }).first().click()
+  if (save === 'Send for approval' || (save instanceof RegExp && save.test('Send for approval'))) {
+    await sendForApproval(page)
+  } else {
+    await page.locator('#save-controls').getByRole('button', { name: save }).first().click()
+  }
   await page.waitForURL(/\/admin\/collections\/posts\/\d+/, { timeout: 20_000 })
   return /\/collections\/posts\/(\d+)/.exec(page.url())![1]!
+}
+
+/**
+ * Press Send for approval, then confirm in its dialog (Jason, 2026-12-02: the dialog asks for an
+ * optional comment for the district, as Publish does). `comment` is typed into it when given.
+ */
+export const sendForApproval = async (page: Page, comment?: string): Promise<void> => {
+  await page.locator('#action-send-for-approval').click()
+  const dialog = page.getByRole('dialog', { name: 'Send for approval' })
+  await expect(dialog).toBeVisible({ timeout: 10_000 })
+  if (comment) await dialog.getByLabel('Comment for the district').fill(comment)
+  await dialog.locator('#send-for-approval-confirm').click()
 }

@@ -3,6 +3,7 @@ import { expect, request as playwrightRequest, type APIRequestContext } from '@p
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { deletePage, expectNoBlockingViolations, uniqueTitle } from './support/fixture-pages'
 import { SCHOOL_HOSTNAME, schoolTest, tenantIdFor } from './support/school-session'
+import { sendForApproval } from './support/write-post'
 
 /**
  * Schools compose (Jason, 2026-11-04, "level B"): on a page the district laid out, a school adds
@@ -98,10 +99,10 @@ schoolTest.describe('a school composes its page', () => {
         await page.keyboard.type('Story time is on Fridays.')
 
         const send = page
-          .locator('.doc-controls')
+          .locator('#save-controls')
           .getByRole('button', { name: 'Send for approval' })
         await expect(send).toBeEnabled({ timeout: 20_000 })
-        await send.click()
+        await sendForApproval(page)
         await expect(
           page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
         ).toBeVisible({ timeout: 20_000 })

@@ -43,21 +43,21 @@
 }
 
 /*
- * The district's menu (Jason, 2026-11-18): Payload's `nav__link` look, held at 15px — Payload's
- * root is 13px here, so px, not rem (min-text-15px). "Pages" and "Files" are buttons styled as
+ * The district's menu (Jason, 2026-11-18): Payload's `nav__link` look, held at 16px — Payload's
+ * root is 13px here, so px, not rem (all text ≥16px — `admin-text-size.css`). "Pages" and "Files" are buttons styled as
  * their siblings.
  */
 .menu {
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .menuItem {
   display: block;
   padding-block: 4px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-text);
 }
 
@@ -66,7 +66,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   text-align: start;
   cursor: pointer;
 }
@@ -101,7 +101,7 @@
   border-inline-end: 1px solid var(--theme-elevation-150);
   background: var(--theme-bg);
   box-shadow: 0 0 24px rgb(0 0 0 / 20%);
-  font-size: 15px;
+  font-size: 16px;
   animation: slide-out 160ms ease-out;
 }
 
@@ -166,7 +166,7 @@
 
 .flyoutFor {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-elevation-800);
 }
 
@@ -177,7 +177,7 @@
   border: 1px solid var(--theme-elevation-400);
   border-radius: 4px;
   background: none;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-text);
   cursor: pointer;
 }
@@ -197,7 +197,7 @@
   display: block;
   padding-block: 8px;
   border-block-end: 1px solid var(--theme-elevation-100);
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-text);
 }
 
@@ -221,7 +221,7 @@
 
 .foldSummary {
   padding-block: 6px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--theme-text);
   cursor: pointer;
@@ -243,7 +243,7 @@
   border-block-end: 1px solid var(--theme-elevation-100);
   background: none;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   text-align: start;
   cursor: pointer;
 }
@@ -253,7 +253,7 @@
 }
 
 .siteNote {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-elevation-800);
 }
 
@@ -272,7 +272,7 @@
   padding-inline: 0;
   border: 0;
   background: none;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-text);
   text-decoration: underline;
   cursor: pointer;
@@ -290,7 +290,7 @@
   display: block;
   inline-size: fit-content;
   margin-block-end: 12px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--theme-text);
 }
@@ -321,7 +321,7 @@
 /* A board folder's name in the Announcements panel, its boards indented under it. */
 .groupFolder {
   margin-block: 8px 2px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--theme-elevation-800);
 }
@@ -352,7 +352,7 @@
 
 .dialogText {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
 }
 
@@ -369,7 +369,7 @@
 .flyoutMore {
   display: inline-block;
   margin-block-start: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-text);
 }
 
