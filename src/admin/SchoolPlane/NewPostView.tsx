@@ -5,21 +5,24 @@ import type { AdminViewServerProps } from 'payload'
 
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import { boardFromQuery, boardHref, newPostStep } from '@/admin/Announcements/announcements'
+import {
+  boardFromQuery,
+  createPostFormHref,
+  newPostStep,
+} from '@/admin/Announcements/announcements'
 import { viewerBoardTree } from '@/admin/Announcements/announcements-data'
 import { newBoardHref } from '@/admin/Boards/new-board'
 
-import { NewPostForm } from './NewPostForm'
-import { boardById } from './school-data'
+import { OpenPostForm } from './OpenPostForm'
 import styles from './SchoolPlane.module.css'
 
 /**
  * New announcement (`/admin/new-post`) — THE BOARD COMES FIRST (Jason, 2026-12-02).
  *
- * Started on a board ("New announcement" in the side menu or on the announcements screen), it
- * shows only that board — site, folder and board named at the top — and asks for the headline.
- * Started anywhere else ("Post an announcement", the action menu), it asks "Which board is it
- * for?" first; one board skips the question. Nothing exists until the headline is entered.
+ * Started on a board ("New post" in the side menu or on the posts screen), it opens the post's
+ * own form on that board — the headline and the words together, the post created on its first
+ * save (Jason, 2026-12-02). Started anywhere else ("Add a post", the action menu), it asks "Which
+ * board is it for?" first; one board skips the question.
  *
  * The board question is a plain GET form: a radio per board, grouped by site and folder, and
  * "Next" — it works with no script and lands on the address the board's own link would.
@@ -35,19 +38,16 @@ export const NewPostView = async ({ initPageResult, searchParams }: AdminViewSer
   const tree = await viewerBoardTree(req.payload, user)
   const step = newPostStep(tree, asked)
 
-  if (step.step === 'headline') {
-    const board = await boardById(req.payload, user, step.board.id)
+  // The board is known: the post's own form, headline and words together (Jason, 2026-12-02),
+  // once the tenant box holds the board's site (`OpenPostForm` says why).
+  if (step.step === 'write') {
+    const { id } = step.board
+    const site = tree.find((s) => s.folders.some((f) => f.boards.some((b) => b.id === id)))
     return (
       <Gutter>
         <div className={styles.view} id="new-post">
-          <p className={styles.back}>
-            <Link href={boardHref(step.board.id)}>Back to {step.board.board}</Link>
-          </p>
           <h1 className={styles.title}>New post</h1>
-          <p className={styles.boardPath} id="new-post-board">
-            {step.board.site} · {step.board.folder} → {step.board.board}
-          </p>
-          {board ? <NewPostForm boards={[board]} focusOnOpen /> : null}
+          <OpenPostForm href={createPostFormHref(id)} site={site?.id ?? ''} />
         </div>
       </Gutter>
     )

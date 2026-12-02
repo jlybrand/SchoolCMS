@@ -129,8 +129,9 @@ schoolTest.describe('school plane — whole screens', () => {
     await auditScreen(page, '#new-page')
   })
   schoolTest(`@a11y post a post`, async ({ page }) => {
+    // Their one board: the post's own form, headline and words together (Jason, 2026-12-02).
     await page.goto('/admin/new-post')
-    await auditScreen(page, '#new-post')
+    await auditScreen(page, '#field-title', '#review-status')
   })
   schoolTest(`@a11y pages list, with its task button`, async ({ page }) => {
     await page.goto('/admin/collections/pages')
@@ -410,11 +411,15 @@ adminTest.describe('district plane — whole screens', () => {
   })
   adminTest(`@a11y a site's pages`, async ({ page }) => {
     await page.goto('/admin/site-pages')
-    await page.locator('#site-pages-change').click()
-    await page
+    // Retried: a click before the page has hydrated opens nothing (e2e-flake pattern).
+    const schoolA = page
       .locator('#site-flyout')
       .getByRole('button', { name: 'School A', exact: true })
-      .click()
+    await expect(async () => {
+      if (!(await schoolA.isVisible())) await page.locator('#site-pages-change').click()
+      await expect(schoolA).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 20_000 })
+    await schoolA.click()
     await page.locator('#site-flyout').getByRole('link', { name: 'Add or move pages' }).click()
     await expect(page).toHaveURL(/\/admin\/site-pages\?site=\d+$/)
     await auditScreen(page, '#site-pages li', '#action-menu')
@@ -519,8 +524,9 @@ adminTest.describe('district plane — whole screens', () => {
   adminTest(`@a11y post a post on a board`, async ({ page }) => {
     const boards = await page.request.get('/api/post-boards?limit=1&depth=0')
     const [board] = (await boards.json()).docs as { id: number }[]
+    // The post's own form, opened to create on the board (Jason, 2026-12-02).
     await page.goto(`/admin/new-post?board=${board!.id}`)
-    await auditScreen(page, '#new-post-board', '#new-post form')
+    await auditScreen(page, '#field-title', '#field-board')
   })
   adminTest(`@a11y calendars list`, async ({ page }) => {
     await page.goto('/admin/collections/calendars')
@@ -641,6 +647,13 @@ adminTest.describe('district plane — whole screens', () => {
     // Payload renders a field only once it scrolls into view, and the dates (Jason,
     // 2026-11-04) put the sharing settings below the fold at this window size.
     await page.locator('#field-syndication').scrollIntoViewIfNeeded({ timeout: 20_000 })
+    // Tags and Thumbnail are folded (Jason, 2026-12-02): open them, so they are audited too.
+    for (const section of ['Tags', 'Thumbnail']) {
+      const fold = page.locator('.collapsible').filter({ hasText: section }).first()
+      const toggle = fold.locator('.collapsible__toggle').first()
+      await expect(toggle).toBeVisible({ timeout: 20_000 })
+      if (await toggle.evaluate((el) => el.className.includes('--collapsed'))) await toggle.click()
+    }
     await auditScreen(
       page,
       ...POST_FORM_REPAIRED,

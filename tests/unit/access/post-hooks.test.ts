@@ -6,7 +6,13 @@ import {
   boardLabel,
   boardTitle,
   postNeedsWords,
+  boardFromCreateQuery,
+  checkPostSlug,
+  nextFreeAddress,
+  postAddressFor,
+  slugifyPostAddress,
   schoolDeleteRefusal,
+  siteForNewPost,
   stampPublishedDate,
   uniquePostSlug,
 } from '@/collections/hooks/post-hooks'
@@ -256,5 +262,137 @@ describe('schoolDeleteRefusal', () => {
     expect(schoolDeleteRefusal({ everPublished: false, reviewState: 'scheduled' })).toBe(
       'The district approved this post to go live later, so only the district web team can delete it now.',
     )
+  })
+})
+
+/**
+ * Headline and body on one screen, created on the first save (Jason, 2026-12-02) — Payload's
+ * own post form, opened to create.
+ */
+describe('checkPostSlug — the address, blank until the headline fills it', () => {
+  it('lets a new post with a headline go without one — it is made from the headline', () => {
+    expect(checkPostSlug('', { title: 'Picture day', creating: true })).toBe(true)
+    expect(checkPostSlug(undefined, { title: 'Picture day', creating: true })).toBe(true)
+  })
+
+  it('asks for a headline when there is neither', () => {
+    expect(checkPostSlug('', { title: '  ', creating: true })).toBe(
+      'Give this post a headline so it can have an address.',
+    )
+  })
+
+  /** On a saved post nothing fills it in again: blank stays refused. */
+  it('refuses a blank address on a saved post, headline or not', () => {
+    expect(checkPostSlug('', { title: 'Picture day', creating: false })).toBe(
+      'Give this post a headline so it can have an address.',
+    )
+  })
+
+  it('still refuses an address with characters an address cannot have', () => {
+    expect(checkPostSlug('Picture Day', { title: 'x', creating: true })).toBe(
+      'The address can only use lowercase letters, numbers and hyphens, in up to three parts split by "/". Try "picture-day".',
+    )
+    expect(checkPostSlug('picture-day', { title: 'x', creating: false })).toBe(true)
+  })
+})
+
+describe('boardFromCreateQuery — the board named in the create form’s address', () => {
+  it('reads one numeric board', () => {
+    expect(boardFromCreateQuery({ board: '12' })).toBe(12)
+  })
+
+  it('is nothing for anything else', () => {
+    for (const query of [undefined, null, {}, { board: '' }, { board: 'x' }, { board: ['1'] }]) {
+      expect(boardFromCreateQuery(query), JSON.stringify(query)).toBeUndefined()
+    }
+  })
+})
+
+/**
+ * Payload's tenant box sets a new post's site to whichever site was opened last, so the district
+ * starting a post on another site's board would be refused. For the DISTRICT, on CREATE, the
+ * site follows the board. A school manager has one school: nothing changes, and a board of
+ * another school is refused by `boardIsThisSchools` as ever.
+ */
+describe('siteForNewPost', () => {
+  it('the district’s new post takes its board’s site', () => {
+    expect(siteForNewPost({ district: true, creating: true, site: 1, boardSite: 2 })).toBe(2)
+  })
+
+  it('is unchanged for a school manager', () => {
+    expect(siteForNewPost({ district: false, creating: true, site: 1, boardSite: 2 })).toBe(1)
+  })
+
+  it('is unchanged on a saved post, or with no board to follow', () => {
+    expect(siteForNewPost({ district: true, creating: false, site: 1, boardSite: 2 })).toBe(1)
+    expect(siteForNewPost({ district: true, creating: true, site: 1, boardSite: null })).toBe(1)
+  })
+})
+
+/**
+ * A post's address (Jason, 2026-12-02): /news/<folder>/<board>/<headline>, made ONCE when the post
+ * is created and then left alone; existing one-part addresses keep working. Stored in `slug`,
+ * slashes and all.
+ */
+describe('postAddressFor — folder, board, headline', () => {
+  it('joins the three, each made address-safe', () => {
+    expect(postAddressFor({ folder: 'District', board: 'News', title: 'Picture day!' })).toBe(
+      'district/news/picture-day',
+    )
+  })
+
+  it('leaves out a part that has no letters or numbers', () => {
+    expect(postAddressFor({ folder: '***', board: 'News', title: 'Picture day' })).toBe(
+      'news/picture-day',
+    )
+  })
+
+  it('is empty without a headline', () => {
+    expect(postAddressFor({ folder: 'District', board: 'News', title: '  ' })).toBe('')
+  })
+})
+
+describe('slugifyPostAddress', () => {
+  it('makes each part address-safe and drops empty ones', () => {
+    expect(slugifyPostAddress(' District / News //Picture Day ')).toBe('district/news/picture-day')
+    expect(slugifyPostAddress('picture-day')).toBe('picture-day')
+  })
+})
+
+describe('checkPostSlug — the folder/board/headline address', () => {
+  it('accepts one to three address-safe parts', () => {
+    for (const slug of ['picture-day', 'news/picture-day', 'district/news/picture-day']) {
+      expect(checkPostSlug(slug, { title: 'x', creating: false }), slug).toBe(true)
+    }
+  })
+
+  it('refuses an empty part, more than three, or parts that are not address-safe', () => {
+    expect(checkPostSlug('district//picture-day', { title: 'x', creating: false })).toBe(
+      'The address can only use lowercase letters, numbers and hyphens, in up to three parts split by "/". Try "district/picture-day".',
+    )
+    expect(checkPostSlug('a/b/c/d', { title: 'x', creating: false })).toMatch(/up to three parts/)
+    expect(checkPostSlug('District/News', { title: 'x', creating: false })).toMatch(
+      /Try "district\/news"/,
+    )
+  })
+})
+
+describe('nextFreeAddress — a taken address gets a number on its last part', () => {
+  it('numbers the headline part only', () => {
+    expect(nextFreeAddress('district/news/picture-day', ['district/news/picture-day'])).toBe(
+      'district/news/picture-day-2',
+    )
+    expect(
+      nextFreeAddress('district/news/picture-day', [
+        'district/news/picture-day',
+        'district/news/picture-day-2',
+        'district/staff/picture-day-3',
+      ]),
+    ).toBe('district/news/picture-day-3')
+  })
+
+  it('leaves a free one, and a one-part one, as before', () => {
+    expect(nextFreeAddress('district/news/picture-day', [])).toBe('district/news/picture-day')
+    expect(nextFreeAddress('picture-day', ['picture-day'])).toBe('picture-day-2')
   })
 })

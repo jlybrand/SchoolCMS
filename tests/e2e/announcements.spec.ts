@@ -3,6 +3,7 @@ import { expect, request as playwrightRequest, type APIRequestContext } from '@p
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { expectNoBlockingViolations, schoolRequest, uniqueTitle } from './support/fixture-pages'
 import { followLink } from './support/follow-link'
+import { writeNewPost } from './support/write-post'
 import { dropPost, makePost } from './support/fixture-posts'
 import { SCHOOL_HOSTNAME, schoolTest, tenantIdFor } from './support/school-session'
 
@@ -47,79 +48,58 @@ schoolTest.describe('post a post — school manager', () => {
     async ({ page, baseURL }) => {
       await page.goto('/admin')
       await page.getByRole('link', { name: /Add a post/ }).click()
-      // Their one board: no board question, straight to the headline (Jason, 2026-12-02).
-      await expect(page).toHaveURL(/\/admin\/new-post$/, { timeout: 20_000 })
-      await expect(page.locator('#new-post-board')).toHaveText('School A · School A → News', {
+      // Their one board: no board question — the post's own form on it, headline and words on one
+      // screen, nothing saved until it is sent (Jason, 2026-12-02).
+      await expect(page).toHaveURL(/\/admin\/collections\/posts\/create\?board=\d+$/, {
         timeout: 20_000,
       })
-      const view = page.locator('#new-post')
-      await expect(view.getByRole('heading', { name: 'New post' })).toBeVisible({
+      await expect(page.locator('#review-status')).toContainText('Not saved yet', {
         timeout: 20_000,
       })
-
-      // Nothing typed: told in words, focus on the field.
-      const start = view.getByRole('button', { name: 'Write the post' })
-      await expect(async () => {
-        await start.click()
-        await expect(view.getByText('Give the post a headline.')).toBeVisible({
-          timeout: 1_000,
-        })
-      }).toPass({ timeout: 15_000 })
-      const headline = view.getByLabel('What is the headline?')
-      await expect(headline).toBeFocused()
+      await expect(page.locator('#field-board')).toContainText('School A · School A → News')
+      const controls = page.locator('.doc-controls')
+      await expect(controls.getByRole('button', SEND)).toBeVisible()
+      await expect(controls.getByRole('button', { name: /publish/i })).toHaveCount(0)
+      // Where it is shared and its date are the district's; the school never sees them.
+      await expect(page.locator('#field-syndication__scope')).toHaveCount(0)
+      await expect(page.locator('#field-publishedDate')).toHaveCount(0)
 
       const title = uniqueTitle('Picture day')
-      await headline.fill(title)
-      await start.click()
+      await page.locator('#field-title').fill(title)
+      // Sending it with no words is stopped in words, and nothing is created.
+      let created = false
+      page.on('request', (req) => {
+        if (req.method() === 'POST' && /\/api\/posts(\?|$)/.test(req.url())) created = true
+      })
+      await controls.getByRole('button', SEND).click()
+      await expect(page.getByText('Write the post before sending it.')).toBeVisible()
+      expect(created, 'nothing is created before it is sent with words').toBe(false)
+
+      // The body's editor, once it accepts input (as `paste-normalizer.spec.ts` finds it).
+      const editor = page.locator('[contenteditable="true"]')
+      await expect(editor).toHaveCount(1, { timeout: 20_000 })
+      await expect(async () => {
+        await editor.click()
+        await editor.pressSequentially('Thursday, in the gym.')
+        await expect(editor).toContainText('Thursday, in the gym.', { timeout: 1_000 })
+      }).toPass({ timeout: 15_000 })
+
+      // The first save creates it, sent: the address becomes the post's own.
+      await controls.getByRole('button', SEND).click()
       await page.waitForURL(/\/admin\/collections\/posts\/\d+/, { timeout: 20_000 })
       const id = postIdFrom(page.url())
       const district = await asDistrict(baseURL)
 
       try {
         await expect(page.locator('#field-title')).toHaveValue(title, { timeout: 20_000 })
-        const controls = page.locator('.doc-controls')
-        await expect(controls.getByRole('button', SEND)).toBeVisible()
-        await expect(controls.getByRole('button', { name: /publish/i })).toHaveCount(0)
-        // Where it is shared and its date are the district's; the school never sees them.
-        await expect(page.locator('#field-syndication__scope')).toHaveCount(0)
-        await expect(page.locator('#field-publishedDate')).toHaveCount(0)
-
-        // Sending it with no words — before the editor has even loaded — is stopped in words,
-        // and the editor still takes typing after it (a refused submit used to lock it).
-        await controls.getByRole('button', SEND).click()
-        await expect(page.getByText('Write the post before sending it.')).toBeVisible()
+        await expect(
+          page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
+        ).toBeVisible({ timeout: 20_000 })
         const stored = await district.get(`/api/posts/${id}?draft=true&depth=0`)
-        expect(((await stored.json()) as { reviewState: string | null }).reviewState).not.toBe(
-          'submitted',
-        )
-
-        // The body's editor, once it accepts input (as `paste-normalizer.spec.ts` finds it).
-        const editor = page.locator('[contenteditable="true"]')
-        await expect(editor).toHaveCount(1, { timeout: 20_000 })
-        await expect(async () => {
-          await editor.click()
-          await editor.pressSequentially('Thursday, in the gym.')
-          await expect(editor).toContainText('Thursday, in the gym.', { timeout: 1_000 })
-        }).toPass({ timeout: 15_000 })
-        /**
-         * The send itself, not the autosave the typing set off — both PATCH this post. And
-         * retried: under load the editor can hand its text to the form after the click, so the
-         * button refuses an "empty" announcement and sends nothing. A second click sends it.
-         */
-        const sentStatus = page.getByRole('status').filter({ hasText: /^Sent for approval on / })
-        await expect(async () => {
-          if (await sentStatus.isVisible()) return
-          const sent = page.waitForResponse(
-            (res) =>
-              res.url().includes(`/api/posts/${id}`) &&
-              !res.url().includes('autosave=true') &&
-              res.request().method() === 'PATCH',
-            { timeout: 5_000 },
-          )
-          await controls.getByRole('button', SEND).click()
-          expect((await sent).ok(), 'the send is accepted').toBe(true)
-        }).toPass({ intervals: [500, 1_000], timeout: 30_000 })
-        await expect(sentStatus).toBeVisible()
+        const doc = (await stored.json()) as { reviewState: string; slug: string }
+        expect(doc.reviewState).toBe('submitted')
+        // The address: its folder, board and headline (Jason, 2026-12-02).
+        expect(doc.slug).toMatch(/^school-a\/news\/picture-day/)
 
         await page.goto('/admin')
         const row = page.locator('#school-home li').filter({ hasText: title })
@@ -159,7 +139,7 @@ schoolTest.describe('post a post — school manager', () => {
         const view = page.locator('#new-post')
         const question = view.getByRole('group', { name: 'Which board is it for?' })
         await expect(question).toBeVisible({ timeout: 20_000 })
-        await expect(view.getByLabel('What is the headline?')).toHaveCount(0)
+        await expect(page.locator('#field-title')).toHaveCount(0)
         // Only their own boards, by folder; no other school.
         await expect(question.getByRole('radio')).toHaveCount(2)
         await expect(view).not.toContainText('School B')
@@ -171,13 +151,11 @@ schoolTest.describe('post a post — school manager', () => {
 
         await question.getByRole('radio', { name: /^Scores/ }).check()
         await view.getByRole('button', { name: 'Next' }).click()
-        await expect(page.locator('#new-post-board')).toHaveText('School A · Athletics → Scores', {
+        await expect(page).toHaveURL(new RegExp(`/posts/create\\?board=${board.id}$`), {
           timeout: 20_000,
         })
-        await view.getByLabel('What is the headline?').fill('Final score')
-        await view.getByRole('button', { name: 'Write the post' }).click()
-        await page.waitForURL(/\/admin\/collections\/posts\/\d+/, { timeout: 20_000 })
-        postId = postIdFrom(page.url())
+        await expect(page.locator('#field-board')).toContainText('School A · Athletics → Scores')
+        postId = await writeNewPost(page, { title: 'Final score', words: '3–1.', save: SEND.name })
         const stored = await district.get(`/api/posts/${postId}?draft=true&depth=0`)
         expect(((await stored.json()) as { board: number }).board).toBe(board.id)
       } finally {
@@ -189,16 +167,19 @@ schoolTest.describe('post a post — school manager', () => {
     },
   )
 
-  schoolTest(`@a11y the new-post screen, errors showing`, async ({ page }) => {
+  schoolTest(`@a11y a new post's form, nothing saved, an error showing`, async ({ page }) => {
     await page.goto('/admin/new-post')
-    const view = page.locator('#new-post')
+    await expect(page.locator('#review-status')).toContainText('Not saved yet', {
+      timeout: 20_000,
+    })
+    await page.locator('#field-title').fill('An empty post')
     await expect(async () => {
-      await view.getByRole('button', { name: 'Write the post' }).click()
-      await expect(view.getByText('Give the post a headline.')).toBeVisible({
+      await page.locator('.doc-controls').getByRole('button', SEND).click()
+      await expect(page.getByText('Write the post before sending it.')).toBeVisible({
         timeout: 1_000,
       })
     }).toPass({ timeout: 20_000 })
-    await expectNoBlockingViolations(page, '#new-post')
+    await expectNoBlockingViolations(page, '#review-status')
   })
 })
 
@@ -319,17 +300,18 @@ adminTest.describe('the posts screen — district admin', () => {
           `/admin/collections/posts/${post.id}`,
         )
 
-        // New announcement: its own screen, on this board only — no other site's folders beside
-        // it (Jason, 2026-12-02) — headline focused; Back returns to the board.
-        await followLink(page, page.locator('#create-post'), /^\/admin\/new-post$/)
-        const headline = page.locator('#new-post').getByLabel('What is the headline?')
-        await expect(headline).toBeFocused({ timeout: 20_000 })
-        await expect(page.locator('#new-post-board')).toHaveText('School A · School A → News')
-        await expect(page.locator('#new-post')).not.toContainText('School B')
-        await page.locator('#new-post').getByRole('link', { name: 'Back to News' }).click()
-        await expect(page.locator('#board-heading')).toHaveText('School A → News', {
+        // New post: the post's own form on this board — headline and words together, nothing
+        // saved yet (Jason, 2026-12-02).
+        await followLink(
+          page,
+          page.locator('#create-post'),
+          /^\/admin\/collections\/posts\/create$/,
+        )
+        await expect(page.locator('#field-board')).toContainText('School A · School A → News', {
           timeout: 20_000,
         })
+        await expect(page.locator('#field-title')).toBeEditable()
+        await expect(page.locator('[contenteditable="true"]')).toHaveCount(1, { timeout: 20_000 })
       } finally {
         await dropPost(post)
       }
@@ -421,7 +403,7 @@ schoolTest.describe('the posts screen — school manager', () => {
     await expect(page.locator('#new-post')).toContainText('That board can’t be opened', {
       timeout: 20_000,
     })
-    await expect(page.locator('#new-post').getByLabel('What is the headline?')).toHaveCount(0)
+    await expect(page.locator('#field-title')).toHaveCount(0)
 
     await page.goto(`/admin/collections/posts?board=${boardB!.id}`)
     await expect(page.locator('#board-heading')).toHaveText('That board can’t be opened', {

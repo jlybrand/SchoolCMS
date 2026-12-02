@@ -39,6 +39,8 @@ import { SendForApprovalButton as SendForApprovalButton_04ce333b331daae73b75fc62
 import { SchoolSaveDraftButton as SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1 } from '../../../admin/SendForApproval/SchoolSaveDraftButton'
 import { HistoryView as HistoryView_ce0eee06b302982e31ccb86b2ede9295 } from '../../../admin/History/HistoryView'
 import { NoPill as NoPill_56c46c87b506e0bb7f4bac3c5dc041d3 } from '../../../admin/History/NoPill'
+import { FieldLabelWithTip as FieldLabelWithTip_119f69908054c2ccb9e31783bc9be9e4 } from '../../../admin/HelpTip/LabelsWithTip'
+import { GroupLabelWithTip as GroupLabelWithTip_119f69908054c2ccb9e31783bc9be9e4 } from '../../../admin/HelpTip/LabelsWithTip'
 import { PostDeleteField as PostDeleteField_4a6f7cda0d09e15dc2305f68b0db0746 } from '../../../admin/Announcements/DeletePost'
 import { AnnouncementsView as AnnouncementsView_424d1d2ce7b62f2a20ccd2961f5c622f } from '../../../admin/Announcements/AnnouncementsView'
 import { BoardsListView as BoardsListView_a022c7e66bfcc000431bd70c768a08d6 } from '../../../admin/Boards/BoardsListView'
@@ -122,6 +124,8 @@ export const importMap = {
   "/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton": SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1,
   "/admin/History/HistoryView#HistoryView": HistoryView_ce0eee06b302982e31ccb86b2ede9295,
   "/admin/History/NoPill#NoPill": NoPill_56c46c87b506e0bb7f4bac3c5dc041d3,
+  "/admin/HelpTip/LabelsWithTip#FieldLabelWithTip": FieldLabelWithTip_119f69908054c2ccb9e31783bc9be9e4,
+  "/admin/HelpTip/LabelsWithTip#GroupLabelWithTip": GroupLabelWithTip_119f69908054c2ccb9e31783bc9be9e4,
   "/admin/Announcements/DeletePost#PostDeleteField": PostDeleteField_4a6f7cda0d09e15dc2305f68b0db0746,
   "/admin/Announcements/AnnouncementsView#AnnouncementsView": AnnouncementsView_424d1d2ce7b62f2a20ccd2961f5c622f,
   "/admin/Boards/BoardsListView#BoardsListView": BoardsListView_a022c7e66bfcc000431bd70c768a08d6,

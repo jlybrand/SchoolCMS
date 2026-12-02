@@ -80,8 +80,13 @@ describe('postsCreateAccess', () => {
     expect(postsCreateAccess(args(managerA, { data: { tenant: 'B' } }))).toBe(false)
   })
 
+  /**
+   * Never fails open. An EMPTY question is Payload's create form asking before it shows (below);
+   * a real create carries fields, and one that names no site is refused. That an empty create
+   * can never succeed either is proven over the real stack in tenant-isolation.test.ts.
+   */
   it('denies a create with no tenant — never fails open', () => {
-    expect(postsCreateAccess(args(managerA, { data: {} }))).toBe(false)
+    expect(postsCreateAccess(args(managerA, { data: { title: 'T', board: 2 } }))).toBe(false)
   })
 
   it.each([
@@ -108,6 +113,29 @@ describe('postsCreateAccess', () => {
     expect(
       postsCreateAccess(args(districtAdmin, { data: { tenant: 'A', _status: 'published' } })),
     ).toBe(true)
+  })
+})
+
+/**
+ * The post's own form opens to create a post (Jason, 2026-12-02: headline and body on one screen,
+ * created on the first save). Payload asks "may this person create a post?" with NO data first —
+ * a school manager with a school may; every real create still names its site and is checked.
+ */
+describe('postsCreateAccess — the create form’s first question', () => {
+  it('lets a school manager with a school open the create form', () => {
+    expect(postsCreateAccess(args(managerA, { data: {} }))).toBe(true)
+    expect(postsCreateAccess(args(managerA, { data: { _status: 'draft' } }))).toBe(true)
+    expect(postsCreateAccess(args(managerA))).toBe(true)
+  })
+
+  it('refuses a real create that names no site', () => {
+    expect(postsCreateAccess(args(managerA, { data: { title: 'T', board: 2 } }))).toBe(false)
+  })
+
+  it('still refuses a manager with no school, system-sync and anyone signed out', () => {
+    expect(postsCreateAccess(args(managerNoTenant, { data: {} }))).toBe(false)
+    expect(postsCreateAccess(args(systemSync, { data: {} }))).toBe(false)
+    expect(postsCreateAccess(args(null, { data: {} }))).toBe(false)
   })
 })
 

@@ -17,7 +17,9 @@ import { buildPageMetadata, indexingAllowed } from '@/lib/seo'
 import { resolveSite, SiteFrame, type SiteParams } from '../../site'
 
 /**
- * `/news/{slug}` — one announcement, on its HOME site only (Jason, 2026-10-28). A site it is
+ * `/news/{slug}` — one announcement, on its HOME site only (Jason, 2026-10-28). Since 2026-12-02 a
+ * new post's slug is its folder, board and headline, `/news/district/news/picture-day`, so this
+ * takes every part; an older one-part slug is one part. A site it is
  * shared with lists it and links here: one address, one cached page, one search result.
  *
  * A draft, a staff-only announcement, another site's and a missing one all 404 alike — a "not
@@ -25,12 +27,13 @@ import { resolveSite, SiteFrame, type SiteParams } from '../../site'
  */
 export const revalidate = 3600
 
-type Params = SiteParams & { slug: string }
+type Params = SiteParams & { slug: string[] }
 
 const resolve = async (params: Params) => {
   const site = await resolveSite(params)
   if (!site) return null
-  const post = await getPostBySlug(site.ctx, decodeURIComponent(params.slug))
+  const slug = params.slug.map((part) => decodeURIComponent(part)).join('/')
+  const post = await getPostBySlug(site.ctx, slug)
   return post ? { site, post } : null
 }
 

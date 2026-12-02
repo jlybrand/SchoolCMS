@@ -72,10 +72,19 @@ export const postsCreateAccess: Access = ({ req, data }) => {
   if (allowed.length === 0) return false
 
   const target = tenantIdOf(incoming?.tenant as never)
-  if (target === null) return false
+  /**
+   * Payload's create form asks "may this person create a post?" with NO data before it shows
+   * (Jason, 2026-12-02: headline and body on one screen). A school manager with a school may; a
+   * real create always carries fields, so one that names no site is still refused here.
+   */
+  if (target === null) return isPermissionProbe(incoming)
 
   return allowed.includes(target)
 }
+
+/** Payload's empty "may you create?" question: no data, or only the draft status. */
+const isPermissionProbe = (data: IncomingData): boolean =>
+  !data || Object.keys(data).every((key) => key === '_status')
 
 /** A constraint for scoped users — see `pagesUpdateAccess` for why a boolean would leak. */
 export const postsUpdateAccess: Access = ({ req, data }) => {

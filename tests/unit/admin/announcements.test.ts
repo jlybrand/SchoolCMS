@@ -6,6 +6,7 @@ import {
   boardHref,
   canDeletePost,
   checkNewBoard,
+  createPostFormHref,
   findBoard,
   newPostHref,
   newPostStep,
@@ -74,6 +75,11 @@ describe('boardHref / newPostHref — where the screens link', () => {
     expect(newPostHref('200')).toBe('/admin/new-post?board=200')
     expect(newPostHref()).toBe('/admin/new-post')
     expect(newPostHref(null)).toBe('/admin/new-post')
+  })
+
+  /** Once the board is known: the post's own form, headline and words together (2026-12-02). */
+  it('opens the post’s own form on the board to write it', () => {
+    expect(createPostFormHref('200')).toBe('/admin/collections/posts/create?board=200')
   })
 })
 
@@ -162,9 +168,9 @@ describe('announcementStatus — one word for where a post stands', () => {
  * a board is known, and the headline step shows only that board.
  */
 describe('newPostStep — which step of New announcement to show', () => {
-  it('goes straight to the headline when the board is named and the viewer can see it', () => {
+  it('goes straight to writing when the board is named and the viewer can see it', () => {
     expect(newPostStep(tree, '201')).toEqual({
-      step: 'headline',
+      step: 'write',
       board: {
         id: '201',
         site: 'School A',
@@ -175,8 +181,8 @@ describe('newPostStep — which step of New announcement to show', () => {
     })
   })
 
-  it('goes straight to the headline when there is only one board to choose', () => {
-    expect(newPostStep([tree[0]!], null)).toMatchObject({ step: 'headline', board: { id: '100' } })
+  it('goes straight to writing when there is only one board to choose', () => {
+    expect(newPostStep([tree[0]!], null)).toMatchObject({ step: 'write', board: { id: '100' } })
   })
 
   it('asks for the board when there is more than one', () => {

@@ -1,0 +1,35 @@
+/**
+ * THE POST'S BODY, TALL (Jason, 2026-12-02: "the post body should have more room for the user to
+ * layout the post"). Payload's editor starts one line high and grows as it fills; a post is
+ * written and laid out here, so it opens with room for a page of words. It still grows past this.
+ *
+ * Scoped to the body field's own class, `post-body` (`admin.className` in
+ * `src/collections/Posts.ts`); no other editor is touched. Wins by being outside Payload's
+ * `payload-default` layer. px, because the admin's 1rem is 13px. Logical properties only.
+ */
+.post-body .ContentEditable__root {
+  min-block-size: 480px;
+}
+
+/*
+ * Visibility and "Where this appears" under a line, apart from the post's words (Jason,
+ * 2026-12-02). The row's own class, `post-sharing`.
+ */
+.post-sharing {
+  margin-block-start: 8px;
+  padding-block-start: 24px;
+  border-block-start: 1px solid var(--theme-elevation-150);
+}
+
+/*
+ * Summary, Tags and Thumbnail, folded, stacked with no space between (Jason, 2026-12-02). Each
+ * fold's class is `post-fold`; Payload gives every field 40px above and below. The space before
+ * the first and after the last stays.
+ */
+.post-fold + .post-fold {
+  margin-block-start: 0;
+}
+
+.post-fold:has(+ .post-fold) {
+  margin-block-end: 0;
+}

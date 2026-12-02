@@ -26,9 +26,12 @@ import {
 import { revalidatePost } from '@/collections/hooks/revalidate-on-publish'
 import { postPath } from '@/lib/post-url'
 import { restoreIsDistrictOnly } from '@/collections/hooks/page-history'
-import { deriveSlugFromTitle } from '@/collections/hooks/page-slug'
 import {
+  boardFromCreateQuery,
   boardIsThisSchools,
+  checkPostSlug,
+  derivePostAddress,
+  districtPostSiteFollowsBoard,
   postNeedsWordsHook,
   schoolDeletesOnlyNeverLive,
   stampPublishedDateHook,
@@ -72,7 +75,8 @@ import { siteNameField } from '@/collections/fields/site-name'
 const dateField = (
   name: string,
   label: string,
-  description: string,
+  /** None on the form since 2026-12-02 (Jason): the labels say enough. */
+  description?: string,
   /** Chosen elsewhere, so not drawn in the form — but kept in its state for what reads it. */
   hidden = false,
 ): Field => ({
@@ -82,13 +86,27 @@ const dateField = (
   index: true,
   access: { read: districtOnlyField, create: districtOnlyField, update: districtOnlyField },
   admin: {
-    description,
+    ...(description ? { description } : {}),
     position: 'sidebar',
     hidden,
     // Five-minute steps, when the schedule runs (`src/lib/schedule-step.ts`).
     date: { pickerAppearance: 'dayAndTime', timeIntervals: SCHEDULE_STEP_MINUTES },
     condition: (_data, _siblingData, { user }) => !sendsForApproval(user as AuthUser | null),
   },
+})
+
+/**
+ * The post's image (Jason, 2026-11-13; Phase 6 B2): at the top of the post and as its thumbnail in
+ * news lists. From the post's own site's library, checked on save. Schools choose it too — it goes
+ * through approval with the rest of the post.
+ */
+const heroImage = libraryImageField({
+  name: 'heroImage',
+  // "Thumbnail" on the form (Jason, 2026-12-02); the field keeps its name.
+  label: 'Thumbnail',
+  required: false,
+  description:
+    'Shown at the top of the post and beside it in news lists. Upload it to this site’s library first.',
 })
 
 export const Posts: CollectionConfig = {
@@ -149,7 +167,10 @@ export const Posts: CollectionConfig = {
     beforeDelete: [schoolDeletesOnlyNeverLive],
     /** Derive the slug from the title, then make it this school's own. */
     beforeValidate: [
-      deriveSlugFromTitle,
+      /** Folder/board/headline, made once on create (Jason, 2026-12-02). */
+      derivePostAddress,
+      /** Before the slug and board checks, which read the site. */
+      districtPostSiteFollowsBoard,
       uniquePostSlug,
       boardIsThisSchools,
       textFilesAreThisSites,
@@ -219,24 +240,21 @@ export const Posts: CollectionConfig = {
       admin: { description: 'The headline. Shown above the post and in news lists.' },
     },
     {
+      /** Under the title (Jason, 2026-12-02). */
       name: 'slug',
       type: 'text',
       required: true,
       index: true,
       admin: {
         description:
-          "The post's address, filled in from the headline. Changing it breaks existing links.",
-        position: 'sidebar',
+          "The post's address after /news/ — its folder, board and headline, made when it is created. Changing it breaks existing links.",
       },
-      validate: (value: unknown) => {
-        if (typeof value !== 'string' || value.trim() === '') {
-          return 'Give this post a headline so it can have an address.'
-        }
-        if (slugify(value) !== value) {
-          return `The address can only use lowercase letters, numbers and hyphens. Try "${slugify(value)}".`
-        }
-        return true
-      },
+      /** Blank on a new post with a headline: it is made from the headline (`checkPostSlug`). */
+      validate: (value: unknown, options: { operation?: string; siblingData?: unknown }) =>
+        checkPostSlug(value, {
+          title: (options.siblingData as { title?: unknown } | undefined)?.title,
+          creating: options.operation === 'create',
+        }),
     },
     {
       /**
@@ -249,74 +267,19 @@ export const Posts: CollectionConfig = {
       relationTo: 'post-boards',
       required: true,
       label: 'Board',
+      /** New post's board, named in the create form's address (Jason, 2026-12-02). */
+      defaultValue: ({ req }) => boardFromCreateQuery(req?.query),
       filterOptions: ({ data }) => {
         const tenant = (data as { tenant?: unknown } | undefined)?.tenant
         return tenant === undefined || tenant === null ? true : { tenant: { equals: tenant } }
       },
       admin: { description: 'Which of the school’s boards this goes on.' },
     },
-    {
-      /** The district-wide list (`post-tags`). Not sortable: order means nothing, and a sortable
-       * chip nests buttons (axe, as `syndicatedTo`). */
-      name: 'tags',
-      type: 'relationship',
-      relationTo: 'post-tags',
-      hasMany: true,
-      label: 'Tags',
-      admin: {
-        isSortable: false,
-        description: 'Optional. Lets news lists that show only, say, "High" find this.',
-      },
-    },
-    {
-      name: 'excerpt',
-      type: 'textarea',
-      label: 'Summary',
-      maxLength: 300,
-      admin: {
-        description:
-          'Optional. One or two sentences shown in news lists. Leave it empty and the first paragraph is used.',
-      },
-    },
-    {
-      /**
-       * The announcement's image (Jason, 2026-11-13; Phase 6 B2): at the top of the announcement
-       * and as its thumbnail in news lists. From the post's own site's library, checked on save.
-       * Schools choose it too — it goes through approval with the rest of the post.
-       */
-      ...libraryImageField({
-        name: 'heroImage',
-        required: false,
-        description:
-          'Shown at the top of the post and beside it in news lists. Upload it to this site’s library first.',
-      }),
-    },
-    {
-      /**
-       * The global constrained editor (`07` §4.4), as on pages — no per-field override.
-       * Not `required`: words are required when the post is sent or published
-       * (`postNeedsWords`), so it can be created from its headline first.
-       */
-      name: 'body',
-      type: 'richText',
-      admin: { description: 'The post itself.' },
-    },
-    {
-      name: 'visibility',
-      // A radio, not a select: Payload's select input fails axe (`docs/phases/04` §17).
-      type: 'radio',
-      required: true,
-      defaultValue: 'public',
-      index: true,
-      options: [
-        { label: 'Anyone', value: 'public' },
-        { label: 'Staff only', value: 'staff' },
-      ],
-      admin: {
-        description:
-          'Staff-only posts never appear on the public site or in the public API (`03` §6.4).',
-      },
-    },
+    /**
+     * THE RIGHT COLUMN (Jason, 2026-12-02): the publish date and time at the top, the district's
+     * other dates under it, then tags, summary and image, then the address. Sidebar order is
+     * field order, so these sit together here.
+     */
     {
       /**
        * The date the post shows, filled in on first publish (`stampPublishedDate`). Display
@@ -325,11 +288,13 @@ export const Posts: CollectionConfig = {
        */
       name: 'publishedDate',
       type: 'date',
+      label: 'Publish date and time',
       index: true,
       access: { create: districtOnlyField, update: districtOnlyField },
       admin: {
-        description: 'Filled in when the post is first published.',
         position: 'sidebar',
+        // Day and time, five-minute steps, as the other dates (Jason, 2026-12-02).
+        date: { pickerAppearance: 'dayAndTime', timeIntervals: SCHEDULE_STEP_MINUTES },
         // Hidden from the school, who cannot set it: a read-only date talking about publishing
         // is exactly the draft-versus-published concept `04` §2.1 keeps off their screen.
         condition: (_data, _siblingData, { user }) => !sendsForApproval(user as AuthUser | null),
@@ -346,55 +311,171 @@ export const Posts: CollectionConfig = {
      * so hidden here; still in form state, which is where the dialog reads a scheduled time.
      */
     dateField('publishAt', 'Start', 'Optional. Goes live at this time instead of now.', true),
-    dateField(
-      'expiresAt',
-      'Expires',
-      'Optional. Taken off the website at this time — unpublished, not deleted.',
-    ),
-    dateField(
-      'featuredUntil',
-      'Featured until',
-      'Optional. Listed first in news lists and feeds until this time.',
-    ),
+    dateField('expiresAt', 'Expires'),
+    dateField('featuredUntil', 'Featured until'),
     {
-      /**
-       * COPE syndication (`02` §6) — which other sites show this post. District-only at FIELD
-       * level, for read too: `04` §2.7 lists syndication among what a school manager cannot do,
-       * and a control they cannot use is one more thing on their screen. A value they send is
-       * dropped, not refused, so a school editing a post the district shared does not fail.
-       *
-       * Unset reads as `this-tenant` (`src/content/syndication.ts`), so a post a school created
-       * — where this field was never written — reaches only that school.
-       */
-      name: 'syndication',
-      type: 'group',
-      label: 'Where this appears',
-      access: { read: districtOnlyField, create: districtOnlyField, update: districtOnlyField },
-      admin: { position: 'sidebar' },
+      /** Summary, then Tags, then Image, each folded (Jason, 2026-12-02). Layout only. */
+      type: 'collapsible',
+      label: 'Summary',
+      admin: { position: 'sidebar', initCollapsed: true, className: 'post-fold' },
       fields: [
         {
-          name: 'scope',
+          name: 'excerpt',
+          type: 'textarea',
+          label: 'Summary',
+          maxLength: 300,
+          admin: {
+            description:
+              'Optional. One or two sentences shown in news lists. Leave it empty and the first paragraph is used.',
+          },
+        },
+      ],
+    },
+    {
+      /** Folded; opens on a click. */
+      type: 'collapsible',
+      label: 'Tags',
+      admin: { position: 'sidebar', initCollapsed: true, className: 'post-fold' },
+      fields: [
+        {
+          /** The district-wide list (`post-tags`). Not sortable: order means nothing, and a sortable
+           * chip nests buttons (axe, as `syndicatedTo`). */
+          name: 'tags',
+          type: 'relationship',
+          relationTo: 'post-tags',
+          hasMany: true,
+          label: 'Tags',
+          admin: {
+            isSortable: false,
+          },
+        },
+      ],
+    },
+    {
+      /** Folded; opens on a click. */
+      type: 'collapsible',
+      label: 'Thumbnail',
+      admin: { position: 'sidebar', initCollapsed: true, className: 'post-fold' },
+      fields: [
+        {
+          /**
+           * The announcement's image (Jason, 2026-11-13; Phase 6 B2): at the top of the announcement
+           * and as its thumbnail in news lists. From the post's own site's library, checked on save.
+           * Schools choose it too — it goes through approval with the rest of the post.
+           */
+          ...heroImage,
+        },
+      ],
+    },
+    {
+      /**
+       * The global constrained editor (`07` §4.4), as on pages — no per-field override.
+       * Not `required`: words are required when the post is sent or published
+       * (`postNeedsWords`), so it can be created from its headline first.
+       */
+      name: 'body',
+      type: 'richText',
+      // `post-body`: opens tall, with room to lay the post out (`admin-post-form.css`). No
+      // description: it is plainly the post (Jason, 2026-12-02).
+      admin: { className: 'post-body' },
+    },
+    {
+      /**
+       * Who may see the post and where it is shared, side by side under the words (Jason,
+       * 2026-12-02). A row is layout only — the two fields' names and stored shape are unchanged.
+       * A school manager sees only Visibility: "Where this appears" is the district's.
+       */
+      type: 'row',
+      // A line above it, apart from the words (`admin-post-form.css`; Jason, 2026-12-02).
+      admin: { className: 'post-sharing' },
+      fields: [
+        {
+          name: 'visibility',
+          // A radio, not a select: Payload's select input fails axe (`docs/phases/04` §17).
           type: 'radio',
-          defaultValue: 'this-tenant',
-          options: SYNDICATION_SCOPES.map(({ value, label }) => ({ value, label })),
+          required: true,
+          defaultValue: 'public',
+          index: true,
+          options: [
+            { label: 'Anyone', value: 'public' },
+            { label: 'Staff only', value: 'staff' },
+          ],
+          admin: {
+            width: '50%',
+            /**
+             * What each choice does TODAY, in a "?" beside the label (Jason, 2026-12-02: a tooltip,
+             * not typed out). Staff only shows nowhere until staff sign in with the district login
+             * (`01` §4.3).
+             */
+            components: {
+              Label: {
+                path: '/admin/HelpTip/LabelsWithTip#FieldLabelWithTip',
+                clientProps: {
+                  tip: [
+                    'Anyone: on the website once it is live.',
+                    'Staff only: kept off the website, news lists, feeds and search. Staff will see it once they can sign in with their district account.',
+                  ],
+                },
+              },
+            },
+          },
         },
         {
-          name: 'syndicatedTo',
-          type: 'relationship',
-          relationTo: 'tenants',
-          hasMany: true,
-          label: 'Sites',
+          /**
+           * COPE syndication (`02` §6) — which other sites show this post. District-only at FIELD
+           * level, for read too: `04` §2.7 lists syndication among what a school manager cannot do,
+           * and a control they cannot use is one more thing on their screen. A value they send is
+           * dropped, not refused, so a school editing a post the district shared does not fail.
+           *
+           * Unset reads as `this-tenant` (`src/content/syndication.ts`), so a post a school created
+           * — where this field was never written — reaches only that school.
+           */
+          name: 'syndication',
+          type: 'group',
+          label: 'Where this appears',
+          access: { read: districtOnlyField, create: districtOnlyField, update: districtOnlyField },
           admin: {
-            /**
-             * Not sortable: the order of the sites means nothing, and a sortable chip is a
-             * `role="button"` wrapped round its own edit and remove buttons — nested
-             * interactive controls, a serious axe violation (`docs/phases/04` §17).
-             */
-            isSortable: false,
-            condition: (_data, sibling: { scope?: unknown } | undefined) =>
-              sibling?.scope === 'selected',
-            description: 'The other sites that show this post.',
+            width: '50%',
+            /** In a "?" beside the heading (Jason, 2026-12-02: a tooltip, not typed out). */
+            components: {
+              Label: {
+                path: '/admin/HelpTip/LabelsWithTip#GroupLabelWithTip',
+                clientProps: {
+                  tip: [
+                    'Which other sites may show this post in their news feeds. It always appears on its own site.',
+                    'A feed on another site shows it only if it is shared with that site. Choosing its board in the feed is not enough.',
+                    'With “The sites chosen below”, pick the sites. A link to the post always opens it on its own site.',
+                  ],
+                },
+              },
+            },
           },
+          fields: [
+            {
+              name: 'scope',
+              type: 'radio',
+              label: 'Shared with',
+              defaultValue: 'this-tenant',
+              options: SYNDICATION_SCOPES.map(({ value, label }) => ({ value, label })),
+            },
+            {
+              name: 'syndicatedTo',
+              type: 'relationship',
+              relationTo: 'tenants',
+              hasMany: true,
+              label: 'Sites',
+              admin: {
+                /**
+                 * Not sortable: the order of the sites means nothing, and a sortable chip is a
+                 * `role="button"` wrapped round its own edit and remove buttons — nested
+                 * interactive controls, a serious axe violation (`docs/phases/04` §17).
+                 */
+                isSortable: false,
+                condition: (_data, sibling: { scope?: unknown } | undefined) =>
+                  sibling?.scope === 'selected',
+              },
+            },
+          ],
         },
       ],
     },
@@ -433,7 +514,6 @@ export const Posts: CollectionConfig = {
       defaultValue: false,
       access: { create: districtOnlyField, update: districtOnlyField },
       admin: {
-        description: 'Hold translations of this post until a person has checked them.',
         position: 'sidebar',
       },
     },

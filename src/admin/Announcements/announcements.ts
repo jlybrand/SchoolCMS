@@ -30,6 +30,13 @@ export const boardHref = (board: string): string => `${POSTS}?board=${board}`
 export const newPostHref = (board?: string | null): string =>
   board ? `${NEW_POST}?board=${board}` : NEW_POST
 
+/**
+ * The post's own form, opened to create a post on a board (Jason, 2026-12-02): the headline and
+ * the words on one screen, and the post created on its first save. The board fills in from the
+ * address (`boardFromCreateQuery`).
+ */
+export const createPostFormHref = (board: string): string => `${POSTS}/create?board=${board}`
+
 /** An old "Create post" address (`?new=1`) — the screen sends it on to `newPostHref`. */
 export const wantsNewPost = (query: unknown): boolean =>
   typeof query === 'object' && query !== null && (query as { new?: unknown }).new === '1'
@@ -83,7 +90,7 @@ const withBoards = (tree: readonly SiteNode[]): SiteNode[] =>
   })
 
 export type NewPostStep =
-  | { step: 'headline'; board: FoundBoard & { id: string } }
+  | { step: 'write'; board: FoundBoard & { id: string } }
   | { step: 'choose'; tree: SiteNode[]; refused: boolean }
   | { step: 'none' }
 
@@ -98,7 +105,7 @@ export const newPostStep = (tree: readonly SiteNode[], asked: string | null): Ne
 
   const id = asked ?? soleBoard(choices)
   const found = findBoard(choices, id)
-  if (found && id !== null) return { step: 'headline', board: { id, ...found } }
+  if (found && id !== null) return { step: 'write', board: { id, ...found } }
 
   return { step: 'choose', tree: choices, refused: asked !== null }
 }

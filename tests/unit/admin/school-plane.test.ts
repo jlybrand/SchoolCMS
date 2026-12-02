@@ -3,10 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   checkNewEvent,
   checkNewPage,
-  checkNewPost,
   explainCreateError,
   explainEventCreateError,
-  explainPostCreateError,
   listTaskFor,
   schoolEditPath,
   schoolNamesLabel,
@@ -223,61 +221,6 @@ describe('submissionStatus — the plain status in "Your recent submissions"', (
 
   it('says a post approved for later is approved, not yet live (Jason, 2026-11-04)', () => {
     expect(submissionStatus('scheduled')).toBe('Approved, goes live later')
-  })
-})
-
-describe('checkNewPost — what a new post needs before it is created', () => {
-  /** The boards the user may post to: their schools' — the school follows from the board. */
-  const one = [{ id: 7, tenant: 3 }]
-  const two = [
-    { id: 7, tenant: 3 },
-    { id: 8, tenant: 4 },
-  ]
-
-  it('needs a headline and a board; with one board it is not asked, and the school follows', () => {
-    expect(checkNewPost({ title: ' Picture day ', boards: one })).toEqual({
-      ok: true,
-      title: 'Picture day',
-      board: 7,
-      school: 3,
-    })
-  })
-
-  it('refuses an empty or over-long headline, in its own words', () => {
-    const empty = checkNewPost({ title: '  ', boards: one })
-    expect(empty).toEqual({ ok: false, errors: { title: 'Give the post a headline.' } })
-    const long = checkNewPost({ title: 'x'.repeat(121), boards: one })
-    expect(long.ok ? null : long.errors.title).toMatch(/shorter/)
-  })
-
-  it('with several boards, asks which — and refuses one that is not theirs', () => {
-    expect(checkNewPost({ title: 'T', boards: two, board: '8' })).toMatchObject({
-      ok: true,
-      board: 8,
-      school: 4,
-    })
-    const unchosen = checkNewPost({ title: 'T', boards: two })
-    expect(unchosen.ok ? null : unchosen.errors.board).toBe('Choose which board this goes on.')
-    expect(checkNewPost({ title: 'T', boards: two, board: 99 }).ok).toBe(false)
-  })
-
-  it('with no boards at all, says who sets them up', () => {
-    const check = checkNewPost({ title: 'T', boards: [] })
-    expect(check.ok ? null : check.errors.board).toMatch(/district web team/)
-  })
-})
-
-describe('explainPostCreateError', () => {
-  it('a refusal by access says they cannot post here', () => {
-    expect(
-      explainPostCreateError({
-        errors: [{ message: 'You are not allowed to perform this action.' }],
-      }),
-    ).toMatch(/cannot add posts/)
-  })
-
-  it('anything else gets a generic sentence about posts', () => {
-    expect(explainPostCreateError(null)).toMatch(/post could not be created/)
   })
 })
 
