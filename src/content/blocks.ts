@@ -178,11 +178,11 @@ const toChildPageNav = (row: Row, index: number): ChildPageNavBlock => ({
 })
 
 /**
- * A third-party video.
+ * A third-party embed.
  *
  * TWO WAYS TO BE DROPPED, and both are conformance rather than tidiness:
  *
- *   - **Not an allowlisted video.** `toEmbedTarget` returns null for any host DD2 has not
+ *   - **Not on the allowlist.** `toEmbedTarget` returns null for any host DD2 has not
  *     allowlisted, for a malformed id, and for a non-http scheme. `07` §6 makes an embed DD2's
  *     accessibility obligation and requires a current VPAT from the vendor before it can be
  *     one, so an unknown host is a policy failure, not a typo to display.
@@ -197,7 +197,14 @@ const toEmbed = (row: Row, index: number): EmbedBlock | null => {
 
   if (target === null || title === null) return null
 
-  return { kind: 'embed', id: idOf(row, index), src: target.src, href: target.href, title }
+  return {
+    kind: 'embed',
+    id: idOf(row, index),
+    provider: target.provider,
+    src: target.src,
+    href: target.href,
+    title,
+  }
 }
 
 /**

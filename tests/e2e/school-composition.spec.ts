@@ -83,7 +83,7 @@ schoolTest.describe('a school composes its page', () => {
         await add.click()
         const picker = page.getByRole('dialog').last()
         await expect(picker).toContainText('Text', { timeout: 10_000 })
-        for (const kind of ['Columns', 'Video', 'Section menu']) {
+        for (const kind of ['Columns', 'Embed', 'Section menu']) {
           await expect(picker).not.toContainText(kind)
         }
         await picker

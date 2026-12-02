@@ -375,6 +375,7 @@ describe('toPageBlocks — embed', () => {
     expect(block).toEqual({
       kind: 'embed',
       id: 'a',
+      provider: 'youtube',
       src: `https://www.youtube-nocookie.com/embed/${ID}?start=30`,
       href: `https://www.youtube.com/watch?v=${ID}`,
       title: 'Board meeting, 12 August 2026',
@@ -390,7 +391,34 @@ describe('toPageBlocks — embed', () => {
     const [block] = toPageBlocks([
       { blockType: 'embed', id: 'a', url: `https://www.youtube.com/watch?v=${ID}`, title: 'T' },
     ])
-    expect(Object.keys(block ?? {}).sort()).toEqual(['href', 'id', 'kind', 'src', 'title'])
+    expect(Object.keys(block ?? {}).sort()).toEqual([
+      'href',
+      'id',
+      'kind',
+      'provider',
+      'src',
+      'title',
+    ])
+  })
+
+  /** The providers past YouTube (Jason, 2026-12-02) map the same way, provider and all. */
+  it('maps a Microsoft form', () => {
+    const [block] = toPageBlocks([
+      {
+        blockType: 'embed',
+        id: 'a',
+        url: 'https://forms.office.com/r/A1b2C3d4E5',
+        title: 'Survey',
+      },
+    ])
+    expect(block).toEqual({
+      kind: 'embed',
+      id: 'a',
+      provider: 'microsoftForms',
+      src: 'https://forms.office.com/r/A1b2C3d4E5?embed=true',
+      href: 'https://forms.office.com/r/A1b2C3d4E5',
+      title: 'Survey',
+    })
   })
 
   /**

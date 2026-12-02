@@ -356,6 +356,7 @@ describe('Embed', () => {
   const block = (overrides: Partial<EmbedBlock> = {}): EmbedBlock => ({
     kind: 'embed',
     id: 'video',
+    provider: 'youtube',
     src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
     href: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     title: 'Board meeting, 12 August 2026',
@@ -385,6 +386,45 @@ describe('Embed', () => {
     expect(link?.getAttribute('href')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
     // Named for the destination, not "click here" (WCAG 2.4.4).
     expect(link?.textContent).toContain('Board meeting, 12 August 2026')
+  })
+
+  /**
+   * The fallback names where it goes (WCAG 2.4.4) — "Watch" only for a video, and the vendor
+   * by the name a visitor knows it by.
+   */
+  it('words the fallback link for the provider', () => {
+    const cases: [EmbedBlock['provider'], string][] = [
+      ['youtube', 'Watch “T” on YouTube'],
+      ['microsoftForms', 'Open “T” in Microsoft Forms'],
+      ['googleForms', 'Open “T” in Google Forms'],
+      ['googleDocs', 'Open “T” in Google Docs'],
+      ['googleSlides', 'Open “T” in Google Slides'],
+      ['googleMaps', 'Open “T” in Google Maps'],
+      ['countyMap', 'Open “T” on Dorchester County’s map site'],
+    ]
+    for (const [provider, text] of cases) {
+      const { container } = renderComponent(
+        <BlockList blocks={[block({ provider, title: 'T' })]} childPages={[]} />,
+      )
+      expect(container.querySelector('figcaption a')?.textContent, provider).toBe(text)
+    }
+  })
+
+  /**
+   * A form or a document scrolls inside a tall frame; a video or deck keeps 16:9; a map is
+   * 4:3. The shape is the wrapper's, so the height is known before the vendor's page loads.
+   */
+  it('shapes the frame for what it holds', () => {
+    const shapeOf = (provider: EmbedBlock['provider']) =>
+      renderComponent(<BlockList blocks={[block({ provider })]} childPages={[]} />)
+        .container.querySelector('iframe')
+        ?.parentElement?.getAttribute('data-shape')
+    expect(shapeOf('youtube')).toBe('wide')
+    expect(shapeOf('googleSlides')).toBe('wide')
+    expect(shapeOf('googleMaps')).toBe('map')
+    expect(shapeOf('microsoftForms')).toBe('tall')
+    expect(shapeOf('googleDocs')).toBe('tall')
+    expect(shapeOf('countyMap')).toBe('tall')
   })
 
   /** No heading: the block has a title for the frame, and a title is not an outline entry. */

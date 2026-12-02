@@ -317,7 +317,7 @@ const KINDS: Record<string, string> = {
   divider: 'Divider',
   columns: 'Columns',
   feed: 'News feed',
-  embed: 'Video',
+  embed: 'Embed',
   childPageNav: 'Section menu',
   calendar: 'Calendar',
   staffList: 'Staff list',

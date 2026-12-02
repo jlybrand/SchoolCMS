@@ -94,7 +94,7 @@ const ORDER: readonly HtmlSourceRemovalKind[] = [
 /** Written to the no-training bar, like the normalizer's (`07` §4.2). */
 const MESSAGES: Record<HtmlSourceRemovalKind, string> = {
   embed:
-    'We removed embedded content — a form, map, video or similar. Text cannot hold it. Put a video in a Video section; for anything else, ask the district team.',
+    'We removed embedded content — a form, map, video or similar. Text cannot hold it. To show a video, form, document or map, ask the district team to add it as an Embed section.',
   script:
     'We removed code that runs in the browser — a script, or an action on a click or a link. The site does not allow it: it can break pages and put visitors at risk.',
   form: 'We removed form fields. To collect answers, make the form in Microsoft Forms and ask the district team to add it to the page.',

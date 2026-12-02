@@ -14,6 +14,7 @@
  */
 
 /** Locale tiers per `08` §2. `en` is the only authored language. */
+import type { EmbedProvider } from '@/lib/embed-url'
 import type { NewsItem } from '@/lib/post-url'
 import type { EventTiming } from '@/lib/recurrence'
 
@@ -335,11 +336,11 @@ export type CardGridBlock = BlockBase & {
 }
 
 /**
- * A third-party video (`03` §3.1, `07` §6).
+ * A third-party embed — a video, form, document, deck or map (`03` §3.1, `07` §6).
  *
  * IT CARRIES NO URL AN EDITOR TYPED. `src` and `href` are both built by
  * `src/lib/embed-url.ts` from constants — the allowlist applies to what is rendered, not to
- * what was pasted (`02` §7). A row whose URL is not an allowlisted video never becomes one of
+ * what was pasted (`02` §7). A row whose URL is not on the allowlist never becomes one of
  * these; the mapper drops it.
  *
  * `title` is required rather than nullable, unlike every other block's heading. It is the
@@ -348,9 +349,11 @@ export type CardGridBlock = BlockBase & {
  */
 export type EmbedBlock = BlockBase & {
   kind: 'embed'
-  /** The frame source, on the no-cookie host. */
+  /** Whose it is — decides the frame's shape and the fallback link's wording. */
+  provider: EmbedProvider
+  /** The frame source, rebuilt from constants (on YouTube, the no-cookie host). */
   src: string
-  /** The visible fallback link's destination — the watch page (`07` §6). */
+  /** The visible fallback link's destination — the vendor's own page for it (`07` §6). */
   href: string
   title: string
 }
