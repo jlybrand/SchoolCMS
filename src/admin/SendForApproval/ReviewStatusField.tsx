@@ -1,6 +1,6 @@
 'use client'
 
-import { useFormFields } from '@payloadcms/ui'
+import { useDocumentInfo, useFormFields } from '@payloadcms/ui'
 
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 
@@ -31,8 +31,10 @@ export const ReviewStatusField = () => {
   const reviewNote = useFormFields(([fields]) => fields.reviewNote?.value)
   const submittedAt = useFormFields(([fields]) => fields.submittedAt?.value)
   const _status = useFormFields(([fields]) => fields._status?.value)
+  // A new post's form, before its first save, has no id (Jason, 2026-12-02).
+  const { id } = useDocumentInfo()
   const status = describeReview(
-    { _status, reviewState, reviewNote, submittedAt },
+    { _status, reviewState, reviewNote, submittedAt, saved: id !== undefined && id !== null },
     DISTRICT_TIME_ZONE,
   )
 

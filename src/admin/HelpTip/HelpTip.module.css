@@ -1,0 +1,67 @@
+/**
+ * Payload's theme variables, so it follows the admin. Text 16px at least (Jason, 2026-12-02); the
+ * admin's 1rem is 13px, so px. Logical properties only (rule 5).
+ */
+.wrap {
+  /* Not positioned: the tip anchors to the label row around it, so it opens under the label. */
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-start: 0.5rem;
+}
+
+/* A 24px circle: a target big enough to hit (WCAG 2.5.8). */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 1px solid var(--theme-elevation-500);
+  border-radius: 50%;
+  background: var(--theme-elevation-0);
+  color: var(--theme-elevation-800);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.button:hover,
+.button[aria-expanded='true'] {
+  background: var(--theme-elevation-100);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--theme-elevation-800);
+  outline-offset: 2px;
+}
+
+.tip {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  /* Under the label, inside the field's column. */
+  inset-inline-start: 0;
+  z-index: 50;
+  display: grid;
+  gap: 0.5rem;
+  /* A readable measure whatever the label's width; never wider than the screen. */
+  inline-size: min(360px, 80vw);
+  padding-block: 0.75rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 4px;
+  background: var(--theme-elevation-0);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  color: var(--theme-text);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+}
+
+.line {
+  display: block;
+}

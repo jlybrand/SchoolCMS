@@ -28,6 +28,8 @@ import './admin-overrides.css'
 import './admin-brand.css'
 // The link dialog, small and centered (Jason, 2026-11-19).
 import './admin-link-dialog.css'
+// The post's body opens tall (Jason, 2026-12-02).
+import './admin-post-form.css'
 
 const serverFunction: ServerFunctionClient = async function (args) {
   'use server'

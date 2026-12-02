@@ -56,6 +56,8 @@ export type ReviewStatusInput = {
   reviewState?: unknown
   reviewNote?: unknown
   submittedAt?: unknown
+  /** False on a new post's form before its first save (Jason, 2026-12-02). */
+  saved?: boolean
 }
 
 const sentOn = (submittedAt: unknown, timeZone: string): string | null => {
@@ -77,6 +79,14 @@ const sentOn = (submittedAt: unknown, timeZone: string): string | null => {
  * test runner's.
  */
 export const describeReview = (input: ReviewStatusInput, timeZone: string): ReviewStatus => {
+  if (input.saved === false) {
+    return {
+      tone: 'idle',
+      heading: 'Not saved yet',
+      detail: 'It is saved when you send it for approval.',
+    }
+  }
+
   if (input.reviewState === 'submitted') {
     const day = sentOn(input.submittedAt, timeZone)
     return {

@@ -7,6 +7,7 @@ import { adminCredentials, adminTest, ADMIN_STORAGE_STATE } from './support/admi
 import { uniqueTitle } from './support/fixture-pages'
 import { tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { writeNewPost } from './support/write-post'
 
 /**
  * `posts.routine` acting (Jason, 2026-10-28): a school manager holding the grant posts an
@@ -74,27 +75,13 @@ adminTest.describe('posts.routine — a post live without waiting', () => {
         expect(login.ok(), await login.text()).toBe(true)
 
         // ── The school ─────────────────────────────────────────────────────────────────
+        // Headline and words on one screen; the first send creates it (Jason, 2026-12-02).
         await schoolPage.goto('/admin/new-post')
-        const view = schoolPage.locator('#new-post')
-        const headline = view.getByLabel('What is the headline?')
-        await expect(headline).toBeEditable({ timeout: 20_000 })
-        await headline.fill(title)
-        await view.getByRole('button', { name: 'Write the post' }).click()
-        await schoolPage.waitForURL(/\/admin\/collections\/posts\/\d+/, { timeout: 20_000 })
-        postId = /\/collections\/posts\/(\d+)/.exec(schoolPage.url())?.[1] ?? null
-
-        const editor = schoolPage.locator('[contenteditable="true"]')
-        await expect(editor).toHaveCount(1, { timeout: 20_000 })
-        await expect(async () => {
-          await editor.click()
-          await editor.pressSequentially('Friday after school, in the cafeteria.')
-          await expect(editor).toContainText('cafeteria', { timeout: 1_000 })
-        }).toPass({ timeout: 15_000 })
-
-        await schoolPage
-          .locator('.doc-controls')
-          .getByRole('button', { name: 'Send for approval' })
-          .click()
+        postId = await writeNewPost(schoolPage, {
+          title,
+          words: 'Friday after school, in the cafeteria.',
+          save: 'Send for approval',
+        })
         await expect(
           schoolPage.getByRole('status').filter({ hasText: 'This is live on the website' }),
         ).toBeVisible({ timeout: 20_000 })

@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 
 import { adminCredentials, adminTest as test } from './support/admin-session'
 import { followLink } from './support/follow-link'
+import { writeNewPost } from './support/write-post'
 import { expectNoBlockingViolations } from './support/fixture-pages'
 
 /**
@@ -60,26 +61,14 @@ test.describe('post boards, by folder', () => {
     await followLink(
       page,
       folder.getByRole('link', { name: 'New post on School A · School A → News' }),
-      /^\/admin\/new-post$/,
+      /^\/admin\/collections\/posts\/create$/,
     )
-    // New announcement, on that board alone (Jason, 2026-12-02).
-    await expect(page.locator('#new-post-board')).toHaveText('School A · School A → News', {
+    // The post's own form on that board: headline and words together (Jason, 2026-12-02).
+    await expect(page.locator('#field-board')).toContainText('School A · School A → News', {
       timeout: 20_000,
     })
-    const view = page.locator('#new-post')
-    await expect(view.getByRole('heading', { name: 'New post' })).toBeVisible()
-    // The board is decided: no choice offered, and no site question from Payload.
-    await expect(view.getByRole('radio')).toHaveCount(0)
-
     const title = `Board-first ${Date.now()}`
-    const headline = view.getByLabel('What is the headline?')
-    await expect(async () => {
-      await headline.fill(title)
-      await expect(headline).toHaveValue(title, { timeout: 1_000 })
-    }).toPass({ timeout: 15_000 })
-    await view.getByRole('button', { name: 'Write the post' }).click()
-    await page.waitForURL(/\/admin\/collections\/posts\/\d+$/, { timeout: 20_000 })
-    const id = new URL(page.url()).pathname.split('/').pop()
+    const id = await writeNewPost(page, { title, words: 'Board first.', save: 'Save Draft' })
 
     try {
       await expect(page.locator('#field-title')).toHaveValue(title, { timeout: 20_000 })
@@ -108,7 +97,7 @@ test.describe('post boards, by folder', () => {
     const question = view.getByRole('group', { name: 'Which board is it for?' })
     await expect(question).toBeVisible({ timeout: 20_000 })
     for (const site of ['School A', 'School B']) await expect(question).toContainText(site)
-    await expect(view.getByLabel('What is the headline?')).toHaveCount(0)
+    await expect(page.locator('#field-title')).toHaveCount(0)
     // Every site has a "News": each choice is named with its site and folder.
     await expect(
       question.getByRole('radio', { name: 'News — School B · School B', exact: true }),

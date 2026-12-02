@@ -389,15 +389,15 @@ those shared with it. A shared one links to its home site — one address per an
 
 ### Files
 
-| File                                                                | Holds                                                                                                                                          |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/(frontend)/sites/[hostname]/[locale]/site.tsx`             | `resolveSite(params)` → `Site \| null`; `SiteFrame` (header, `<main data-cache-tag>`, footer; reads navigation)                                |
-| `src/app/(frontend)/sites/[hostname]/[locale]/news/page.tsx`        | `/news` — `listPosts(ctx, { limit: 50 })` → `toNewsItems` → `NewsList` (h2 headlines); tags `tenant:{id} collection:posts`                     |
-| `src/app/(frontend)/sites/[hostname]/[locale]/news/[slug]/page.tsx` | `/news/{slug}` — `getPostBySlug`; h1, `PublishedDate`, `RichText`, "All news"; tags `tenant:{id} posts:{id}`                                   |
-| `src/lib/post-url.ts`                                               | `NEWS_PATH`, `postPath(slug)`, `postHref(post, { siteTenantId, locale, serverUrl })`, `formatPostDate(iso, locale)`, `toNewsItems`, `NewsItem` |
-| `src/components/NewsList/`                                          | list of `NewsItem`; headline per item at `level`; `empty` sentence                                                                             |
-| `src/components/PublishedDate/`                                     | `<p><time dateTime>label</time></p>`                                                                                                           |
-| `tests/e2e/news-pages.spec.ts`                                      | list → article; 404s; district post on a school's list within seconds; axe both themes                                                         |
+| File                                                                   | Holds                                                                                                                                                     |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/(frontend)/sites/[hostname]/[locale]/site.tsx`                | `resolveSite(params)` → `Site \| null`; `SiteFrame` (header, `<main data-cache-tag>`, footer; reads navigation)                                           |
+| `src/app/(frontend)/sites/[hostname]/[locale]/news/page.tsx`           | `/news` — `listPosts(ctx, { limit: 50 })` → `toNewsItems` → `NewsList` (h2 headlines); tags `tenant:{id} collection:posts`                                |
+| `src/app/(frontend)/sites/[hostname]/[locale]/news/[...slug]/page.tsx` | `/news/{slug}` (since 2026-12-02 a slug may have "/" parts) — `getPostBySlug`; h1, `PublishedDate`, `RichText`, "All news"; tags `tenant:{id} posts:{id}` |
+| `src/lib/post-url.ts`                                                  | `NEWS_PATH`, `postPath(slug)`, `postHref(post, { siteTenantId, locale, serverUrl })`, `formatPostDate(iso, locale)`, `toNewsItems`, `NewsItem`            |
+| `src/components/NewsList/`                                             | list of `NewsItem`; headline per item at `level`; `empty` sentence                                                                                        |
+| `src/components/PublishedDate/`                                        | `<p><time dateTime>label</time></p>`                                                                                                                      |
+| `tests/e2e/news-pages.spec.ts`                                         | list → article; 404s; district post on a school's list within seconds; axe both themes                                                                    |
 
 Changed:
 

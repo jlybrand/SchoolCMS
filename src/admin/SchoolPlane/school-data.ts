@@ -132,37 +132,6 @@ export const schoolsOf = async (
 export const listMySchools = (req: PayloadRequest): Promise<SchoolOption[]> =>
   schoolsOf(req.payload, req.user as AuthUser | null)
 
-export type BoardOption = { id: number | string; tenant: number | string; label: string }
-
-/**
- * One board, for the headline on the announcements screen — read AS THE USER, so a board they may
- * not see is no board at all. Labelled "Site · Folder → Board", as on district pickers.
- */
-export const boardById = async (
-  payload: Payload,
-  user: unknown,
-  id: string,
-): Promise<BoardOption | null> => {
-  if (!user) return null
-  const { docs } = await payload.find({
-    collection: 'post-boards',
-    user: user as AuthUser,
-    overrideAccess: false,
-    depth: 0,
-    limit: 1,
-    where: { id: { equals: id } },
-    select: { label: true, title: true, name: true, tenant: true },
-  })
-  const doc = docs[0]
-  if (!doc) return null
-  const tenant = relationshipIdOf((doc as { tenant?: unknown }).tenant as never)
-  if (tenant === null) return null
-  const label =
-    [doc.label, doc.title, doc.name].find((v): v is string => typeof v === 'string' && v !== '') ??
-    String(doc.id)
-  return { id: doc.id, tenant: Number.isNaN(Number(tenant)) ? tenant : Number(tenant), label }
-}
-
 export type CalendarOption = { id: number | string; tenant: number | string; label: string }
 
 /**

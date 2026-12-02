@@ -317,17 +317,17 @@ announcement and as the thumbnail in news lists. The alt text is the library's, 
 
 ### Files
 
-| File                                                        | Does                                             |
-| ----------------------------------------------------------- | ------------------------------------------------ |
-| `src/collections/fields/library-image.ts`                   | `libraryImageField`, shared with §3's blocks     |
-| `src/collections/Posts.ts`                                  | the `heroImage` field                            |
-| `src/content/types.ts`, `src/content/post-mapper.ts`        | `Post.image`; `toPost`'s `images` map            |
-| `src/content/resources.ts`, `src/content/posts.ts`          | `getImageAssets`; `imagesFor` in both reads      |
-| `src/lib/post-url.ts`                                       | `NewsItem.thumbnail`, alt emptied                |
-| `src/components/NewsList/`                                  | the thumbnail layout; the `WithThumbnails` story |
-| `src/blocks/LibraryImage/LibraryImage.tsx`                  | the `priority` prop                              |
-| `src/app/(frontend)/sites/[hostname]/[locale]/news/[slug]/` | the image on the announcement's page             |
-| `src/admin/Approvals/page-diff.ts`, `queue-data.ts`         | the "Image" row; resource titles                 |
+| File                                                           | Does                                             |
+| -------------------------------------------------------------- | ------------------------------------------------ |
+| `src/collections/fields/library-image.ts`                      | `libraryImageField`, shared with §3's blocks     |
+| `src/collections/Posts.ts`                                     | the `heroImage` field                            |
+| `src/content/types.ts`, `src/content/post-mapper.ts`           | `Post.image`; `toPost`'s `images` map            |
+| `src/content/resources.ts`, `src/content/posts.ts`             | `getImageAssets`; `imagesFor` in both reads      |
+| `src/lib/post-url.ts`                                          | `NewsItem.thumbnail`, alt emptied                |
+| `src/components/NewsList/`                                     | the thumbnail layout; the `WithThumbnails` story |
+| `src/blocks/LibraryImage/LibraryImage.tsx`                     | the `priority` prop                              |
+| `src/app/(frontend)/sites/[hostname]/[locale]/news/[...slug]/` | the image on the announcement's page             |
+| `src/admin/Approvals/page-diff.ts`, `queue-data.ts`            | the "Image" row; resource titles                 |
 
 ### Tests
 
@@ -1267,3 +1267,88 @@ Internally the noun is `'post'` (was `'announcement'`). File and component names
   form delete), `boards-view.spec.ts` (New post on one board, the district's board question, New
   board in a new folder), `side-nav.spec.ts` (back link above New post), `admin-planes-axe.spec.ts`
   (both new screens)
+
+## 20. A post's headline and words on one screen (Jason, 2026-12-02)
+
+New post no longer asks for a headline on a screen of its own. Once the board is known, the
+post's **own form** opens to create it: headline, words and everything else together, and the post
+is created on its **first save** ("Send for approval" for a school manager, "Save Draft" or
+"Publish" for the district). Nothing is saved before then.
+
+| File                                                                  | Holds                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/admin/SchoolPlane/NewPostView.tsx`                               | board known (`newPostStep` → `write`) → `OpenPostForm`; otherwise the board question as before                                                                                                                                                                                                |
+| `src/admin/SchoolPlane/OpenPostForm.tsx`                              | sets Payload's tenant box to the board's site (`useTenantSelection().setTenant`), then `router.replace(createPostFormHref(board))`; a "Write the post" link meanwhile                                                                                                                         |
+| `src/admin/Announcements/announcements.ts`                            | `createPostFormHref(board)` → `/admin/collections/posts/create?board=<id>`; `newPostStep`'s `headline` step is now `write`                                                                                                                                                                    |
+| `src/access/posts.ts`                                                 | `postsCreateAccess`: a create naming no site is refused unless it is Payload's empty "may you create?" question (no data, or only `_status`) — `isPermissionProbe`                                                                                                                            |
+| `src/collections/hooks/post-hooks.ts`                                 | `checkPostSlug` (blank allowed on create when there is a headline; `deriveSlugFromTitle` fills it); `boardFromCreateQuery` (the board field's default from `?board=`); `siteForNewPost` + `districtPostSiteFollowsBoard` (beforeValidate, district + create only: the site follows the board) |
+| `src/collections/Posts.ts`                                            | slug `validate` → `checkPostSlug`; board `defaultValue` → `boardFromCreateQuery(req.query)`; `districtPostSiteFollowsBoard` after `deriveSlugFromTitle`                                                                                                                                       |
+| `src/admin/SendForApproval/review-status.ts`, `ReviewStatusField.tsx` | `describeReview({ saved: false })` → "Not saved yet · It is saved when you send it for approval." (no document id yet)                                                                                                                                                                        |
+| removed                                                               | `NewPostForm.tsx`, `checkNewPost`, `explainPostCreateError`, `boardById`                                                                                                                                                                                                                      |
+
+### Why the tenant box is set first
+
+The post form takes its site from the plugin's tenant box. With none chosen the plugin stops to ask
+"Assign tenant"; with another site chosen the post would start there and `boardIsThisSchools` would
+refuse it. A school manager's box always holds their one school.
+
+### Rules
+
+- A school manager may open the create form; every real create still names their own site, and an
+  empty create can never succeed (proven in `tenant-isolation.test.ts`).
+- The district's new post takes its board's site whatever site it was given; a school manager's
+  site never moves.
+- Sending with no words is stopped before anything is created (`sendRefusal`).
+
+### Tests
+
+- `tests/unit/access/posts.test.ts` (the empty question), `unit/access/post-hooks.test.ts`
+  (`checkPostSlug`, `boardFromCreateQuery`, `siteForNewPost`), `unit/admin/announcements.test.ts`,
+  `unit/admin/send-for-approval.test.ts`
+- `tests/integration/tenant-isolation.test.ts` — no site or nothing at all: refused; the district's
+  post on School B's board is School B's; a post started on the district's board is the district's
+- `tests/e2e/support/write-post.ts` (`writeNewPost`) used by `announcements.spec.ts`,
+  `boards-view.spec.ts`, `posts-routine.spec.ts`; `school-plane.spec.ts`, `admin-planes-axe.spec.ts`
+
+### The post form's right column (Jason, 2026-12-02)
+
+Sidebar order is field order in `src/collections/Posts.ts`: **Publish date and time**
+(`publishedDate`, now day and time, five-minute steps) at the top, then Expires and Featured until
+(district only), then **Tags, Summary and Image** (moved from the main column, both planes), then
+the address, "Where this appears" and Approval. The main column keeps Title, Board, Body and
+Visibility. The image field's config is the module-level `heroImage`, spread with
+`position: 'sidebar'`.
+
+### A post's address: folder, board, headline (Jason, 2026-12-02)
+
+`/news/<folder>/<board>/<headline>`, e.g. `/news/district/news/picture-day`, stored in `slug` with
+its "/" parts. Made ONCE, on create; a later change of headline or board leaves it. Existing
+one-part slugs are untouched and keep working.
+
+| File                                                                   | Holds                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/collections/hooks/post-hooks.ts`                                  | `postAddressFor({folder, board, title})`; `slugifyPostAddress` (each part made address-safe, empty parts dropped); `derivePostAddress` (beforeValidate, in place of `deriveSlugFromTitle` for posts: typed → made safe; blank on create → from the board's folder and name); `nextFreeAddress` (numbers only the last part — `uniquePostSlug` uses it on create); `checkPostSlug` allows 1–3 parts |
+| `src/app/(frontend)/sites/[hostname]/[locale]/news/[...slug]/page.tsx` | was `[slug]`: joins the parts and looks the post up by the whole slug                                                                                                                                                                                                                                                                                                                              |
+| `tests/integration/post-address.test.ts`                               | made from folder/board/headline; numbered on the last part; kept when the headline changes; typed by hand; found by its whole address                                                                                                                                                                                                                                                              |
+
+### Visibility and "Where this appears", side by side (Jason, 2026-12-02)
+
+Under the body, one `row`: **Visibility** (both planes) on the left and **"Where this appears"**
+(district only; scope labelled "Shared with") on the right, each half width. Layout only — the
+fields' names and stored shape are unchanged. Their descriptions now say what each choice does
+today: Staff only keeps a post off the website, lists, feeds and search until staff can sign in
+with their district account; a feed on another site shows a post only when it is shared with that
+site — naming its board in the feed is not enough.
+
+Later the same day (Jason): the two explanations moved out of typed text into a **"?" beside each
+label** — `src/admin/HelpTip/` (`HelpTip`: hover or focus shows it, a click or Enter keeps it open,
+Escape or a click elsewhere closes it; `role="tooltip"`, the button's description while shown;
+`LabelsWithTip`: Payload's `FieldLabel` or the group's `group-field__title` with the "?", set as
+`admin.components.Label` with the text in `clientProps.tip`). The row carries `post-sharing`, a line
+above it; the body carries `post-body`, which opens 480px tall and loses its "The post itself."
+description (`src/app/(payload)/admin-post-form.css`).
+
+And later again (Jason): the address field sits under the Title in the main column; Summary, Tags
+and **Thumbnail** (the `heroImage` field, labelled so on the form) are each a folded `collapsible`
+(`initCollapsed`, class `post-fold`, stacked with no space between — `admin-post-form.css`) after
+the dates; the three dates lose their descriptions. Layout only: no stored shape changed.

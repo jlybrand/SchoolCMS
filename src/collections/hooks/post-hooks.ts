@@ -10,7 +10,7 @@ import { isDistrictAdmin, relationshipIdOf } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { NEEDS_WORDS } from '@/admin/SendForApproval/review-status'
 import { toRichText } from '@/content/rich-text'
-import { nextFreeSlug } from '@/lib/slug'
+import { nextFreeSlug, slugify } from '@/lib/slug'
 
 /**
  * The `posts` hooks that `pages` has no counterpart for (`03` §2). Slug DERIVATION is shared —
@@ -55,7 +55,7 @@ export const uniquePostSlug: CollectionBeforeValidateHook = async ({
     .filter((doc) => String((doc as { id: unknown }).id) !== selfId)
     .map((doc) => String((doc as { slug?: unknown }).slug))
 
-  if (operation === 'create') return { ...data, slug: nextFreeSlug(slug, taken) }
+  if (operation === 'create') return { ...data, slug: nextFreeAddress(slug, taken) }
 
   if (taken.includes(slug)) {
     throw new ValidationError({
@@ -242,4 +242,146 @@ export const schoolDeletesOnlyNeverLive: CollectionBeforeDeleteHook = async ({ r
     reviewState: (latest as { reviewState?: unknown }).reviewState,
   })
   if (refusal) throw new APIError(refusal, 403, null, true)
+}
+
+const NEEDS_HEADLINE = 'Give this post a headline so it can have an address.'
+
+/**
+ * The post's address, checked (Jason, 2026-12-02: headline and body on one screen, created on the
+ * first save). On a NEW post it may be blank while there is a headline — `deriveSlugFromTitle`
+ * makes it from the headline as the post is created. On a saved post nothing fills it in again,
+ * so blank stays refused.
+ */
+export const checkPostSlug = (
+  value: unknown,
+  { title, creating }: { title: unknown; creating: boolean },
+): true | string => {
+  if (typeof value !== 'string' || value.trim() === '') {
+    const headline = typeof title === 'string' && title.trim() !== ''
+    return creating && headline ? true : NEEDS_HEADLINE
+  }
+  const parts = value.split('/')
+  if (parts.length > 3 || parts.some((part) => part === '' || slugify(part) !== part)) {
+    return `The address can only use lowercase letters, numbers and hyphens, in up to three parts split by "/". Try "${slugifyPostAddress(value).split('/').slice(-3).join('/')}".`
+  }
+  return true
+}
+
+/** Each "/" part made address-safe, empty parts dropped. */
+export const slugifyPostAddress = (value: string): string =>
+  value
+    .split('/')
+    .map((part) => slugify(part))
+    .filter((part) => part !== '')
+    .join('/')
+
+/**
+ * A new post's address after `/news/` (Jason, 2026-12-02): its folder, its board and its headline,
+ * `district/news/picture-day`. Made once, when the post is created — a later change of headline
+ * or board leaves it, so links keep working. A part with nothing address-safe in it is left out;
+ * no headline, no address.
+ */
+export const postAddressFor = ({
+  folder,
+  board,
+  title,
+}: {
+  folder: unknown
+  board: unknown
+  title: unknown
+}): string => {
+  const text = (value: unknown) => (typeof value === 'string' ? slugify(value) : '')
+  const headline = text(title)
+  if (headline === '') return ''
+  return [text(folder), text(board), headline].filter((part) => part !== '').join('/')
+}
+
+/** The board named in the create form's address (`?board=<id>`) — its default, or nothing. */
+export const boardFromCreateQuery = (query: unknown): number | undefined => {
+  if (typeof query !== 'object' || query === null) return undefined
+  const board = (query as { board?: unknown }).board
+  return typeof board === 'string' && /^\d+$/.test(board) ? Number(board) : undefined
+}
+
+/**
+ * The site a post is saved to. Payload's tenant box gives a new post whichever site was opened
+ * last; the DISTRICT starting a post on another site's board would then be refused. So for the
+ * district, on create, the site follows the board. A school manager has one school and is left
+ * alone — `boardIsThisSchools` refuses another school's board as ever.
+ */
+export const siteForNewPost = ({
+  district,
+  creating,
+  site,
+  boardSite,
+}: {
+  district: boolean
+  creating: boolean
+  site: unknown
+  boardSite: unknown
+}): unknown =>
+  district && creating && boardSite !== null && boardSite !== undefined ? boardSite : site
+
+/** `siteForNewPost`, as a hook — BEFORE `boardIsThisSchools`, which compares the two. */
+export const districtPostSiteFollowsBoard: CollectionBeforeValidateHook = async ({
+  data,
+  operation,
+  req,
+}) => {
+  if (!data || operation !== 'create' || !isDistrictAdmin(req.user as AuthUser | null)) return data
+  const boardId = relationshipIdOf(data.board as never)
+  if (boardId === null) return data
+  const board = await req.payload.findByID({
+    collection: 'post-boards',
+    id: boardId,
+    depth: 0,
+    overrideAccess: true,
+    disableErrors: true,
+    req,
+  })
+  const boardSite = board ? relationshipIdOf((board as { tenant?: unknown }).tenant as never) : null
+  const site = siteForNewPost({ district: true, creating: true, site: data.tenant, boardSite })
+  return site === data.tenant
+    ? data
+    : { ...data, tenant: Number.isNaN(Number(site)) ? site : Number(site) }
+}
+
+/**
+ * A post's address, as a hook (in place of `deriveSlugFromTitle`, which pages keep). One typed by
+ * hand is made address-safe, its "/" parts kept. A NEW post with none takes `postAddressFor` its
+ * folder, board and headline; a saved post's is never rebuilt (Jason, 2026-12-02: set once).
+ */
+export const derivePostAddress: CollectionBeforeValidateHook = async ({ data, operation, req }) => {
+  if (!data) return data
+  const typed = typeof data.slug === 'string' ? data.slug.trim() : ''
+  if (typed !== '') return { ...data, slug: slugifyPostAddress(typed) }
+  if (operation !== 'create' || typeof data.title !== 'string') return data
+
+  const boardId = relationshipIdOf(data.board as never)
+  const board =
+    boardId === null
+      ? null
+      : ((await req.payload.findByID({
+          collection: 'post-boards',
+          id: boardId,
+          depth: 1,
+          overrideAccess: true,
+          disableErrors: true,
+          req,
+        })) as { name?: unknown; folder?: unknown } | null)
+  const folder = board?.folder as { name?: unknown } | null | undefined
+  const slug = postAddressFor({ folder: folder?.name, board: board?.name, title: data.title })
+  return slug === '' ? data : { ...data, slug }
+}
+
+/**
+ * The first free address like `slug`, numbering only its LAST part — `district/news/picture-day-2`
+ * — so a long folder and board never push the number off the end.
+ */
+export const nextFreeAddress = (slug: string, taken: readonly string[]): string => {
+  const cut = slug.lastIndexOf('/')
+  if (cut === -1) return nextFreeSlug(slug, taken)
+  const prefix = slug.slice(0, cut + 1)
+  const lasts = taken.filter((t) => t.startsWith(prefix)).map((t) => t.slice(prefix.length))
+  return prefix + nextFreeSlug(slug.slice(cut + 1), lasts)
 }

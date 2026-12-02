@@ -195,3 +195,14 @@ describe('describeReview — live with nothing pending', () => {
     ).toBe('Your changes save automatically')
   })
 })
+
+/** A new post on its own form, before its first save (Jason, 2026-12-02). */
+describe('describeReview — not saved yet', () => {
+  it('says nothing is saved until it is sent, not that it saves itself', () => {
+    expect(describeReview({ saved: false }, 'America/New_York')).toEqual({
+      tone: 'idle',
+      heading: 'Not saved yet',
+      detail: 'It is saved when you send it for approval.',
+    })
+  })
+})

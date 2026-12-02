@@ -1,6 +1,7 @@
 import { createLocalReq, type Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { relationshipIdOf } from '@/access/predicates'
 import { listEventOccurrences } from '@/content/events'
 import { listPosts } from '@/content/posts'
 import type { ContentContext } from '@/content/types'
@@ -1709,6 +1710,56 @@ describe('posts', () => {
       expect(b.title).toBe('published post b')
     })
 
+    /**
+     * The post's own form may now open to create (Jason, 2026-12-02): Payload asks with no data,
+     * and a school manager is let through that question. A create that is actually EMPTY — or names
+     * no site — must still never succeed.
+     */
+    it('school-manager A cannot create a post with no site, or with nothing at all', async () => {
+      for (const data of [{}, { _status: 'draft' }, { title: 'No site', board: f.boardA }]) {
+        expect(
+          await isDenied(() =>
+            payload.create({
+              collection: 'posts',
+              data: data as never,
+              draft: true,
+              user: f.managerA,
+              overrideAccess: false,
+            }),
+          ),
+          JSON.stringify(data),
+        ).toBe(true)
+      }
+    })
+
+    /**
+     * The district's new post takes its BOARD's site (Jason, 2026-12-02), whatever site Payload's
+     * tenant box last held — a school manager's never moves (above and below).
+     */
+    it('the district’s new post on School B’s board is School B’s, whatever site it named', async () => {
+      const post = await payload.create({
+        collection: 'posts',
+        data: {
+          tenant: f.tenantA,
+          board: f.boardB,
+          title: `Follows its board ${Date.now()}`,
+          visibility: 'public',
+          body: emptyBody(),
+          _status: 'draft',
+        } as never,
+        draft: true,
+        user: f.districtAdmin,
+        overrideAccess: false,
+      })
+      try {
+        expect(relationshipIdOf((post as { tenant: unknown }).tenant as never)).toBe(
+          String(f.tenantB),
+        )
+      } finally {
+        await payload.delete({ collection: 'posts', id: post.id, overrideAccess: true })
+      }
+    })
+
     it('school-manager A cannot create a post for B', async () => {
       expect(
         await isDenied(() =>
@@ -2126,9 +2177,10 @@ describe('posts', () => {
             overrideAccess: true,
           })
         ).slug
-      expect(await make(f.tenantA)).toBe('picture-day')
-      expect(await make(f.tenantA)).toBe('picture-day-2')
-      expect(await make(f.tenantB)).toBe('picture-day')
+      // Folder/board/headline since 2026-12-02: the headline part is what is numbered.
+      expect(await make(f.tenantA)).toMatch(/\/picture-day$/)
+      expect(await make(f.tenantA)).toMatch(/\/picture-day-2$/)
+      expect(await make(f.tenantB)).toMatch(/\/picture-day$/)
     })
   })
 })
@@ -2333,18 +2385,30 @@ describe('announcement folders, boards and tags', () => {
       overrideAccess: false,
     })
     expect(page.layout).toHaveLength(1)
-    // …and the announcement's own board is still its site's, through the same plugin.
-    expect(
-      await isDenied(() =>
-        payload.create({
-          collection: 'posts',
-          data: { tenant: f.tenantB, board: f.boardDistrict, title: 'Wrong', _status: 'draft' },
-          draft: true,
-          user: f.districtAdmin,
-          overrideAccess: false,
-        }),
-      ),
-    ).toBe(true)
+    // …and a post's own board is still its site's. The district's new post TAKES its board's
+    // site (Jason, 2026-12-02: the post's form opens on a board) — never School B's with the
+    // district's board.
+    const post = await payload.create({
+      collection: 'posts',
+      data: {
+        tenant: f.tenantB,
+        board: f.boardDistrict,
+        title: 'Follows the board',
+        body: emptyBody(),
+        visibility: 'public',
+        _status: 'draft',
+      } as never,
+      draft: true,
+      user: f.districtAdmin,
+      overrideAccess: false,
+    })
+    try {
+      expect(relationshipIdOf((post as { tenant: unknown }).tenant as never)).toBe(
+        String(f.districtTenant),
+      )
+    } finally {
+      await payload.delete({ collection: 'posts', id: post.id, overrideAccess: true })
+    }
   })
 
   it('a school manager still cannot put a feed on a page at all', async () => {

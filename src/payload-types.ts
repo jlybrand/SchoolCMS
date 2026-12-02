@@ -885,28 +885,29 @@ export interface Post {
    */
   title: string;
   /**
-   * The post's address, filled in from the headline. Changing it breaks existing links.
+   * The post's address after /news/ — its folder, board and headline, made when it is created. Changing it breaks existing links.
    */
   slug: string;
   /**
    * Which of the school’s boards this goes on.
    */
   board: number | PostBoard;
+  publishedDate?: string | null;
   /**
-   * Optional. Lets news lists that show only, say, "High" find this.
+   * Optional. Goes live at this time instead of now.
    */
-  tags?: (number | PostTag)[] | null;
+  publishAt?: string | null;
+  expiresAt?: string | null;
+  featuredUntil?: string | null;
   /**
    * Optional. One or two sentences shown in news lists. Leave it empty and the first paragraph is used.
    */
   excerpt?: string | null;
+  tags?: (number | PostTag)[] | null;
   /**
    * Shown at the top of the post and beside it in news lists. Upload it to this site’s library first.
    */
   heroImage?: (number | null) | Resource;
-  /**
-   * The post itself.
-   */
   body?: {
     root: {
       type: string;
@@ -922,40 +923,15 @@ export interface Post {
     };
     [k: string]: unknown;
   } | null;
-  /**
-   * Staff-only posts never appear on the public site or in the public API (`03` §6.4).
-   */
   visibility: 'public' | 'staff';
-  /**
-   * Filled in when the post is first published.
-   */
-  publishedDate?: string | null;
-  /**
-   * Optional. Goes live at this time instead of now.
-   */
-  publishAt?: string | null;
-  /**
-   * Optional. Taken off the website at this time — unpublished, not deleted.
-   */
-  expiresAt?: string | null;
-  /**
-   * Optional. Listed first in news lists and feeds until this time.
-   */
-  featuredUntil?: string | null;
   syndication?: {
     scope?: ('this-tenant' | 'district-wide' | 'selected') | null;
-    /**
-     * The other sites that show this post.
-     */
     syndicatedTo?: (number | Tenant)[] | null;
   };
   reviewState?: ('editing' | 'submitted' | 'changes-requested' | 'scheduled') | null;
   reviewNote?: string | null;
   submittedAt?: string | null;
   submittedBy?: (number | null) | User;
-  /**
-   * Hold translations of this post until a person has checked them.
-   */
   requiresTranslationReview?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -1874,15 +1850,15 @@ export interface PostsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   board?: T;
-  tags?: T;
-  excerpt?: T;
-  heroImage?: T;
-  body?: T;
-  visibility?: T;
   publishedDate?: T;
   publishAt?: T;
   expiresAt?: T;
   featuredUntil?: T;
+  excerpt?: T;
+  tags?: T;
+  heroImage?: T;
+  body?: T;
+  visibility?: T;
   syndication?:
     | T
     | {

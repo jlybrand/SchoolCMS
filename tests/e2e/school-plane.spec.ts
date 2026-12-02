@@ -235,7 +235,7 @@ test.describe('school plane — their school, not a tenant picker', () => {
     await expect(page.locator('#field-name')).toBeVisible()
   })
 
-  test('Posts shows their board, with Create post', async ({ page }) => {
+  test('Posts shows their board, with New post', async ({ page }) => {
     // Named, not assumed: another spec briefly gives School A a second board.
     const res = await page.request.get('/api/post-boards?where[name][equals]=News&limit=1')
     const [board] = (await res.json()).docs as { id: number }[]
@@ -243,8 +243,11 @@ test.describe('school plane — their school, not a tenant picker', () => {
     await expect(page.locator('#board-heading')).toHaveText('School A → News', { timeout: 20_000 })
     await expect(page.locator('#list-task')).toHaveCount(0)
     await page.locator('#create-post').click()
-    await expect(page.locator('#new-post')).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByLabel('What is the headline?')).toBeFocused()
+    // The post's own form on their board: headline and words together (Jason, 2026-12-02).
+    await expect(page).toHaveURL(/\/admin\/collections\/posts\/create\?board=\d+$/, {
+      timeout: 20_000,
+    })
+    await expect(page.locator('#field-title')).toBeEditable({ timeout: 20_000 })
   })
 
   test('Pages leads to the new-page task', async ({ page }) => {

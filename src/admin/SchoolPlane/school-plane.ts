@@ -149,48 +149,6 @@ export const checkNewPage = (input: NewPageInput): NewPageCheck => {
   return { ok: true, title: title.title, school: school.school }
 }
 
-/** A board the user may post to, and the school it belongs to. */
-export type BoardChoice = { id: number | string; tenant: SchoolId }
-
-export type NewPostInput = {
-  title?: unknown
-  /** Every board of the user's schools. */
-  boards: readonly BoardChoice[]
-  /** The board chosen in the form, when there was a choice. */
-  board?: unknown
-}
-
-export type NewPostCheck =
-  | { ok: true; title: string; board: number | string; school: SchoolId }
-  | { ok: false; errors: Partial<Record<'title' | 'board', string>> }
-
-const NO_BOARD = 'Your school has no boards for posts yet. Ask the district web team to set one up.'
-
-/**
- * What a new announcement needs before it is created: a headline, and the board it goes on
- * (Jason, 2026-10-28: one board per post). The school follows from the board — boards are per
- * site — so it is never asked separately. With one board, the board is not asked either.
- *
- * Its words are written on the next screen, where autosave covers them.
- */
-export const checkNewPost = (input: NewPostInput): NewPostCheck => {
-  const errors: Partial<Record<'title' | 'board', string>> = {}
-  const title = checkTitle(input.title, 'Give the post a headline.')
-  if (title.error) errors.title = title.error
-
-  let board: BoardChoice | undefined
-  if (input.boards.length === 0) errors.board = NO_BOARD
-  else if (input.boards.length === 1 && (input.board === undefined || input.board === '')) {
-    board = input.boards[0]
-  } else {
-    board = input.boards.find((b) => String(b.id) === String(input.board))
-    if (!board) errors.board = 'Choose which board this goes on.'
-  }
-
-  if (Object.keys(errors).length > 0 || !board) return { ok: false, errors }
-  return { ok: true, title: title.title, board: board.id, school: board.tenant }
-}
-
 const TITLE_TAKEN = 'There is already a page with this title. Try a different title.'
 const NOT_ALLOWED =
   'Your account cannot add pages to this school. Ask the district web team for help.'
@@ -219,25 +177,6 @@ export const explainCreateError = (body: unknown): string => {
     if (/not allowed/i.test(message)) return NOT_ALLOWED
   }
   return GENERIC
-}
-
-const POST_NOT_ALLOWED =
-  'Your account cannot add posts for this school. Ask the district web team for help.'
-const POST_GENERIC = 'The post could not be created. Please try again in a moment.'
-
-/**
- * A refused announcement create, explained. Unlike a page, a repeated headline is never the
- * problem — the address is numbered (`uniquePostSlug`).
- */
-export const explainPostCreateError = (body: unknown): string => {
-  const errors = (body as { errors?: unknown } | null)?.errors
-  if (!Array.isArray(errors)) return POST_GENERIC
-  for (const error of errors as { message?: unknown }[]) {
-    if (typeof error?.message === 'string' && /not allowed/i.test(error.message)) {
-      return POST_NOT_ALLOWED
-    }
-  }
-  return POST_GENERIC
 }
 
 /** A calendar the user may add to, and the school it belongs to. */
