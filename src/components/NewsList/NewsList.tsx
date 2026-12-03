@@ -20,6 +20,9 @@ import styles from './NewsList.module.css'
  * Its alt text is empty — the headline beside it says what it is — so a screen reader skips it
  * (`toNewsItems` empties it; this component only shows it).
  *
+ * A FEED MAY HIDE PARTS (Jason, 2026-12-03): a part that is null is simply not drawn — no
+ * empty heading, no empty date line.
+ *
  * Fetches nothing and decides nothing: links, dates and summaries arrive ready (`toNewsItems`).
  */
 export type NewsListProps = {
@@ -55,9 +58,11 @@ export const NewsList = ({ items, level, empty }: NewsListProps) => {
             />
           ) : null}
           <div className={styles.text}>
-            <Heading level={level} size="lg">
-              {item.href ? <Link href={item.href}>{item.title}</Link> : item.title}
-            </Heading>
+            {item.title === null ? null : (
+              <Heading level={level} size="lg">
+                {item.href ? <Link href={item.href}>{item.title}</Link> : item.title}
+              </Heading>
+            )}
             {item.date ? <PublishedDate iso={item.date.iso} label={item.date.label} /> : null}
             {item.summary ? <p className={styles.summary}>{item.summary}</p> : null}
           </div>

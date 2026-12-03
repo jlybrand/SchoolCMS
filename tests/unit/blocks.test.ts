@@ -472,6 +472,16 @@ describe('toPageBlocks — embed', () => {
  * it with no CMS (`10` §5).
  */
 describe('toPageBlocks — feed', () => {
+  /** Jason, 2026-12-03: a feed starts with the title, linked — nothing else. */
+  const SHOW_DEFAULT = {
+    title: true,
+    date: false,
+    time: false,
+    summary: false,
+    thumbnail: false,
+    link: true,
+  }
+
   it('maps the heading, the boards, the tags and how many', () => {
     expect(
       toPageBlocks([
@@ -492,14 +502,78 @@ describe('toPageBlocks — feed', () => {
         boards: ['7', '8'],
         tags: ['3'],
         limit: 4,
+        show: SHOW_DEFAULT,
+        order: 'date',
       },
     ])
   })
 
   it('no tags is no tag filter; no heading is null; the count defaults to 5', () => {
     expect(toPageBlocks([{ blockType: 'feed', id: 'f', boards: [7] }])).toEqual([
-      { kind: 'feed', id: 'f', heading: null, boards: ['7'], tags: [], limit: 5 },
+      {
+        kind: 'feed',
+        id: 'f',
+        heading: null,
+        boards: ['7'],
+        tags: [],
+        limit: 5,
+        show: SHOW_DEFAULT,
+        order: 'date',
+      },
     ])
+  })
+
+  /**
+   * What a feed shows of each post, and in what order (Jason, 2026-12-03). A choice not stored —
+   * a feed saved before the choices existed — is the form's default, so the page and the form agree.
+   */
+  it('maps what to show and the order', () => {
+    const [block] = toPageBlocks([
+      {
+        blockType: 'feed',
+        id: 'f',
+        boards: [7],
+        show: {
+          title: true,
+          date: false,
+          time: true,
+          summary: false,
+          thumbnail: false,
+          link: false,
+        },
+        order: 'title',
+      },
+    ])
+    expect(block).toMatchObject({
+      show: { title: true, date: false, time: true, summary: false, thumbnail: false, link: false },
+      order: 'title',
+    })
+  })
+
+  it('a choice not stored (null) is the default — the title, linked; an unknown order is by date', () => {
+    const [block] = toPageBlocks([
+      {
+        blockType: 'feed',
+        id: 'f',
+        boards: [7],
+        show: { title: null, date: null, time: null, summary: null, thumbnail: null, link: null },
+        order: 'random',
+      },
+    ])
+    expect(block).toMatchObject({ show: SHOW_DEFAULT, order: 'date' })
+  })
+
+  it('no title means no link — there is nothing to click', () => {
+    const [block] = toPageBlocks([
+      { blockType: 'feed', id: 'f', boards: [7], show: { title: false, date: true, link: true } },
+    ])
+    expect(block).toMatchObject({ show: { title: false, link: false } })
+  })
+
+  it('showing nothing at all shows the title — an empty list item says nothing', () => {
+    const none = { title: false, date: false, time: false, summary: false, thumbnail: false }
+    const [block] = toPageBlocks([{ blockType: 'feed', id: 'f', boards: [7], show: none }])
+    expect(block).toMatchObject({ show: { ...none, title: true, link: true } })
   })
 
   it.each([

@@ -19,6 +19,7 @@ import type {
   HeroBlock,
   StaffListColumns,
   FeedBlock,
+  FeedShow,
   PageBlock,
   RichTextPageBlock,
 } from './types'
@@ -228,6 +229,32 @@ const feedLimit = (value: unknown): number =>
     : 5
 
 /**
+ * What a feed shows of each post (Jason, 2026-12-03). A choice not stored — a feed saved before
+ * the choices existed — is the form's default: the title, linked, and nothing else. The page
+ * and the form agree.
+ */
+const feedShow = (value: unknown): FeedShow => {
+  const row = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+  const on = (key: keyof FeedShow, fallback: boolean) =>
+    typeof row[key] === 'boolean' ? (row[key] as boolean) : fallback
+  const show: FeedShow = {
+    title: on('title', true),
+    date: on('date', false),
+    time: on('time', false),
+    summary: on('summary', false),
+    thumbnail: on('thumbnail', false),
+    link: on('link', true),
+  }
+  // Nothing shown would be a list of empty items: show the title.
+  if (!show.title && !show.date && !show.time && !show.summary && !show.thumbnail) {
+    show.title = true
+  }
+  // No title, nothing to click.
+  if (!show.title) show.link = false
+  return show
+}
+
+/**
  * A news feed's SETTINGS (Jason, 2026-10-28). The announcements are not here: they are loaded by
  * `resolvePageBlocks`, which keeps this mapper pure.
  *
@@ -244,6 +271,8 @@ const toFeed = (row: Row, index: number): FeedBlock | null => {
     boards,
     tags: ids(row.tags),
     limit: feedLimit(row.limit),
+    show: feedShow(row.show),
+    order: row.order === 'title' ? 'title' : 'date',
   }
 }
 

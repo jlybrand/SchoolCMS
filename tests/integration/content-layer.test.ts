@@ -768,6 +768,59 @@ describe('posts on the public site', () => {
     }
   })
 
+  /**
+   * A feed ordered by title (Jason, 2026-12-03): A–Z, and a featured post takes its place in the
+   * alphabet — a chosen order is the order. Date order keeps featured first.
+   */
+  it('listPosts by title is A–Z, featured or not', async () => {
+    const ctx = await ctxFor('a.localhost')
+    const hour = 60 * 60 * 1000
+    const make = (title: string, daysAgo: number) =>
+      payload.create({
+        collection: 'posts',
+        data: {
+          tenant: fixtures.tenantA,
+          board: fixtures.boardA,
+          title,
+          body: {
+            root: {
+              type: 'root',
+              children: [{ type: 'paragraph', children: [{ type: 'text', text: title }] }],
+            },
+          },
+          slug: `order-${title.toLowerCase().replace(/\W+/g, '-')}-${Date.now()}`,
+          visibility: 'public',
+          publishedDate: new Date(Date.now() - daysAgo * 24 * hour).toISOString(),
+          _status: 'published',
+        } as never,
+        user: fixtures.districtAdmin,
+        overrideAccess: true,
+      })
+    // Featured, newest and last in the alphabet: first by date, last by title.
+    const zebra = await make('Zzz order featured', 0)
+    const apple = await make('Aaa order oldest', 900)
+    const middle = await make('Mmm order middle', 800)
+    const mine = [zebra, apple, middle].map((doc) => String(doc.id))
+    try {
+      await payload.db.updateOne({
+        collection: 'posts',
+        where: { id: { equals: zebra.id } },
+        data: { featuredUntil: new Date(Date.now() + 24 * hour).toISOString() },
+      })
+      const byTitle = (await listPosts(ctx, { limit: 100, order: 'title' }))
+        .map((post) => post.id)
+        .filter((id) => mine.includes(id))
+      expect(byTitle).toEqual([String(apple.id), String(middle.id), String(zebra.id)])
+
+      const byDate = (await listPosts(ctx, { limit: 100, order: 'date' })).map((post) => post.id)
+      expect(byDate[0]).toBe(String(zebra.id))
+    } finally {
+      for (const doc of [zebra, apple, middle]) {
+        await payload.delete({ collection: 'posts', id: doc.id, overrideAccess: true })
+      }
+    }
+  })
+
   it('listPostPaths is the site’s OWN published, public posts — what its sitemap names', async () => {
     const paths = await listPostPaths(await ctxFor('a.localhost'))
     expect(paths).toContain('/news/published-post-a')
@@ -819,6 +872,8 @@ describe('resolvePageBlocks', () => {
     boards: boards.map(String),
     tags: [],
     limit: 5,
+    show: { title: true, date: true, time: false, summary: true, thumbnail: true, link: true },
+    order: 'date',
     ...extra,
   })
 
@@ -846,6 +901,30 @@ describe('resolvePageBlocks', () => {
     // `-2` and on when another block in this file seeded the same fixtures first.
     expect(item?.href).toMatch(/^http:\/\/localhost:3000\/news\/district-wide-post(-\d+)?$/)
     expect(p.districtWidePost).toBeGreaterThan(0)
+  })
+
+  /** A feed's display choices (Jason, 2026-12-03) reach its items: what is off is not there. */
+  it('a feed’s choices shape its items — here the time, no summary, titles not linked', async () => {
+    const [block] = await resolvePageBlocks(
+      await ctxFor('b.localhost'),
+      [
+        feed([fixtures.boardDistrict], {
+          show: {
+            title: true,
+            date: true,
+            time: true,
+            summary: false,
+            thumbnail: true,
+            link: false,
+          },
+        }),
+      ],
+      { serverUrl: 'http://localhost:3000' },
+    )
+    const item = (block as ResolvedFeedBlock).items.find((i) => i.title === 'district wide post')
+    expect(item?.href).toBeNull()
+    expect(item?.summary).toBeNull()
+    expect(item?.date?.label).toMatch(/ at \d{1,2}:\d{2} [AP]M$/)
   })
 
   /** Columns (Jason, 2026-11-04): a feed in a column is filled as one on the page is. */

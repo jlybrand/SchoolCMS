@@ -324,8 +324,49 @@ export const feedBlock: Block = {
       defaultValue: 5,
       admin: {
         description:
-          'Up to 10 of the newest. "More news" links to the rest. With none to show, this part of the page is hidden.',
+          'Up to 10. "More news" links to the rest. With none to show, this part of the page is hidden.',
       },
+    },
+    {
+      name: 'order',
+      // A radio, not a select: Payload's select input fails axe (`docs/phases/04` §17).
+      type: 'radio',
+      label: 'Order',
+      defaultValue: 'date',
+      options: [
+        { label: 'Newest first (featured posts on top)', value: 'date' },
+        { label: 'By title, A to Z', value: 'title' },
+      ],
+    },
+    {
+      /**
+       * What each post shows (Jason, 2026-12-03): the title, linked, unless the district ticks
+       * more. A feed saved before these existed has none stored and gets the same defaults —
+       * `feedShow` in src/content/blocks.ts.
+       */
+      name: 'show',
+      type: 'group',
+      label: 'Show for each post',
+      admin: {
+        description: 'With nothing ticked, the title shows.',
+      },
+      fields: [
+        { name: 'title', type: 'checkbox', label: 'Title', defaultValue: true },
+        {
+          name: 'link',
+          type: 'checkbox',
+          label: 'Link the title to the post',
+          defaultValue: true,
+          admin: {
+            condition: (_data, sibling: { title?: unknown } | undefined) =>
+              sibling?.title !== false,
+          },
+        },
+        { name: 'date', type: 'checkbox', label: 'Date', defaultValue: false },
+        { name: 'time', type: 'checkbox', label: 'Time', defaultValue: false },
+        { name: 'summary', type: 'checkbox', label: 'Summary', defaultValue: false },
+        { name: 'thumbnail', type: 'checkbox', label: 'Picture', defaultValue: false },
+      ],
     },
   ],
 }

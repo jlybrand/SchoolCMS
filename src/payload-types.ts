@@ -492,9 +492,21 @@ export interface FeedBlockRow {
    */
   tags?: (number | PostTag)[] | null;
   /**
-   * Up to 10 of the newest. "More news" links to the rest. With none to show, this part of the page is hidden.
+   * Up to 10. "More news" links to the rest. With none to show, this part of the page is hidden.
    */
   limit?: number | null;
+  order?: ('date' | 'title') | null;
+  /**
+   * With nothing ticked, the title shows.
+   */
+  show?: {
+    title?: boolean | null;
+    link?: boolean | null;
+    date?: boolean | null;
+    time?: boolean | null;
+    summary?: boolean | null;
+    thumbnail?: boolean | null;
+  };
   id?: string | null;
   blockName?: string | null;
   blockType: 'feed';
@@ -1729,6 +1741,17 @@ export interface FeedBlockRowSelect<T extends boolean = true> {
   boards?: T;
   tags?: T;
   limit?: T;
+  order?: T;
+  show?:
+    | T
+    | {
+        title?: T;
+        link?: T;
+        date?: T;
+        time?: T;
+        summary?: T;
+        thumbnail?: T;
+      };
   id?: T;
   blockName?: T;
 }

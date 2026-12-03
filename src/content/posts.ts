@@ -12,7 +12,7 @@ import { listPagePathIndex } from './pages'
 import { toPost } from './post-mapper'
 import { getImageAssets } from './resources'
 import { feedConstraint, type FeedFilter } from './syndication'
-import type { ContentContext, Post } from './types'
+import type { ContentContext, FeedOrder, Post } from './types'
 
 /**
  * News and announcements for one site (`02` §6, §11).
@@ -121,42 +121,56 @@ export const listPostPaths = async (ctx: ContentContext): Promise<string[]> => {
 
 export const listPosts = async (
   ctx: ContentContext,
-  { limit = 10, ...filter }: { limit?: number } & FeedFilter = {},
+  {
+    limit = 10,
+    order = 'date',
+    ...filter
+  }: { limit?: number; order?: FeedOrder } & FeedFilter = {},
 ): Promise<Post[]> => {
   const payload = await getPayload({ config })
   const cap = Math.max(1, Math.min(limit, MAX_POSTS))
   const reach = feedConstraint(ctx.tenant.id, filter)
   const now = new Date().toISOString()
-  const read = async (only: Where, max: number) =>
+  const read = async (only: Where | null, max: number, sort: string[]) =>
     max <= 0
       ? []
       : (
           await payload.find({
             collection: 'posts',
-            where: { and: [reach, only] },
-            // Newest first; the id breaks ties so two posts dated alike never swap between builds.
-            sort: ['-publishedDate', '-id'],
+            where: only ? { and: [reach, only] } : reach,
+            sort,
             limit: max,
             depth: 0,
             overrideAccess: true,
           })
         ).docs
+  // The id breaks ties so two posts dated (or titled) alike never swap between builds.
+  const NEWEST = ['-publishedDate', '-id']
+
+  const finish = async (docs: Awaited<ReturnType<typeof read>>) => {
+    const images = await imagesFor(docs)
+    return withHomes(
+      payload,
+      docs
+        .map((doc) => toPost(doc, undefined, images))
+        .filter((post): post is Post => post !== null),
+    )
+  }
+
+  // By title (Jason, 2026-12-03): A–Z, featured posts in their place — a chosen order is the order.
+  if (order === 'title') return finish(await read(null, cap, ['title', '-id']))
 
   /**
    * Featured until (Jason, 2026-11-04): featured posts first, then the rest — each newest first.
    * Two reads rather than a sort, so a featured post is listed however old it is. The schedule
    * job refreshes the sites when a post's time passes (`sr./collections/endpoints/schedule.ts`).
    */
-  const featured = await read({ featuredUntil: { greater_than: now } }, cap)
+  const featured = await read({ featuredUntil: { greater_than: now } }, cap, NEWEST)
   const rest = await read(
     { or: [{ featuredUntil: { exists: false } }, { featuredUntil: { less_than_equal: now } }] },
     cap - featured.length,
+    NEWEST,
   )
 
-  const docs = [...featured, ...rest]
-  const images = await imagesFor(docs)
-  return withHomes(
-    payload,
-    docs.map((doc) => toPost(doc, undefined, images)).filter((post): post is Post => post !== null),
-  )
+  return finish([...featured, ...rest])
 }
