@@ -10,7 +10,7 @@ import { SCHOOL_HOSTNAME, schoolTest, tenantIdFor } from './support/school-sessi
  * The side navigation, district and school managers (Jason, 2026-11-13; scope settled and
  * extended 2026-11-18): a short menu of actions, Payload's collection groups folded under
  * "Everything else", and a panel beside the menu that drills down in place — Pages: a site → its
- * pages (a school manager starts on their school's); Announcements: every board → its posts; Events: every
+ * pages (a school manager starts on their school's); Posts: every board → its posts on the Posts screen, the panel beside them; Events: every
  * calendar; Files: every folder → its files. Built, then locked here (CLAUDE.md: admin views are not test-first).
  */
 
@@ -274,33 +274,12 @@ adminTest.describe('the district’s side navigation', () => {
           await expect(
             panel
               .getByRole('region', { name: site, exact: true })
-              .getByRole('button', { name: 'News', exact: true }),
+              .getByRole('link', { name: 'News', exact: true }),
           ).toBeVisible()
         expect(await blockingViolations(page)).toEqual([])
         expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
 
-        // A board: its posts REPLACE the boards (Jason, 2026-11-18), the newest first.
-        const news = panel
-          .getByRole('region', { name: 'School A', exact: true })
-          .getByRole('button', { name: 'News', exact: true })
-        await news.click()
-        await expect(panel.getByRole('heading', { level: 2, name: 'News' })).toBeFocused()
-        await expect(panel).toContainText('School A')
-        await expect(panel.locator('h3')).toHaveCount(0)
-        const row = panel.getByRole('link', { name: new RegExp(`^${title}`) })
-        await expect(row).toContainText('Not live yet', { timeout: 20_000 })
-        const create = panel.getByRole('link', { name: 'New post', exact: true })
-        await expect(create).toHaveAttribute('href', /^\/admin\/new-post\?board=\d+$/)
-        // "All boards" on its own line, above — side by side they read as one link (Jason,
-        // 2026-12-02: "All boardsCreate post").
-        const back = panel.getByRole('button', { name: 'All boards' })
-        const [backBox, createBox] = [await back.boundingBox(), await create.boundingBox()]
-        expect(backBox!.y + backBox!.height).toBeLessThanOrEqual(createBox!.y)
-        expect(await blockingViolations(page)).toEqual([])
-        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
-        // Back a level, and in again. The board list starts with the two ways to begin.
-        await back.click()
-        await expect(panel.getByRole('heading', { level: 2, name: 'Posts' })).toBeFocused()
+        // The two ways to begin, above the boards.
         await expect(panel.getByRole('link', { name: 'New post', exact: true })).toHaveAttribute(
           'href',
           '/admin/new-post',
@@ -309,10 +288,51 @@ adminTest.describe('the district’s side navigation', () => {
           'href',
           '/admin/new-board',
         )
-        await news.click()
 
-        // A post opens its form, and the panel shuts.
-        await panel.getByRole('link', { name: new RegExp(`^${title}`) }).click()
+        // A board: its posts on the Posts screen, and the panel STAYS beside them with the board
+        // marked (Jason, 2026-12-03: "keep the folders and boards visible").
+        const news = panel
+          .getByRole('region', { name: 'School A', exact: true })
+          .getByRole('link', { name: 'News', exact: true })
+        await news.click()
+        await expect(page).toHaveURL(/\/admin\/collections\/posts\?board=\d+(&|$)/, {
+          timeout: 20_000,
+        })
+        await expect(page.locator('#board-heading')).toHaveText('School A → News')
+        await expect(panel).toBeVisible()
+        await expect(news).toHaveAttribute('aria-current', 'page')
+        // Focus is back where it was: on the chosen board.
+        await expect(news).toBeFocused()
+        await expect(panel.locator('h3').first()).toHaveText('DD2 District')
+        // Beside the screen, not over it: the posts start where the panel ends.
+        const [panelBox, listBox] = [
+          await panel.boundingBox(),
+          await page.locator('#announcements').boundingBox(),
+        ]
+        expect(listBox!.x).toBeGreaterThanOrEqual(panelBox!.x + panelBox!.width - 1)
+        // A click on the screen keeps it; the post is in the list.
+        await page.locator('#board-heading').click()
+        await expect(panel).toBeVisible()
+        await expect(page.locator('#announcements tbody')).toContainText(title)
+        expect(await blockingViolations(page)).toEqual([])
+
+        // Another board: the panel stays, the mark moves.
+        const otherNews = panel
+          .getByRole('region', { name: 'School B', exact: true })
+          .getByRole('link', { name: 'News', exact: true })
+        await otherNews.click()
+        await expect(page.locator('#board-heading')).toHaveText('School B → News', {
+          timeout: 20_000,
+        })
+        await expect(otherNews).toHaveAttribute('aria-current', 'page')
+        await expect(news).not.toHaveAttribute('aria-current', 'page')
+
+        // Opening a post leaves the Posts screen, and the panel shuts.
+        await news.click()
+        await expect(page.locator('#board-heading')).toHaveText('School A → News', {
+          timeout: 20_000,
+        })
+        await page.locator('#announcements tbody').getByRole('link', { name: title }).click()
         await expect(page).toHaveURL(new RegExp(`/admin/collections/posts/${post.id}`), {
           timeout: 20_000,
         })
@@ -421,23 +441,21 @@ schoolTest.describe('a school manager’s side navigation — the same workflow'
       await expect(panel.getByRole('heading', { level: 2, name: 'Posts' })).toBeFocused()
       const news = panel
         .getByRole('region', { name: 'School A', exact: true })
-        .getByRole('button', { name: 'News', exact: true })
+        .getByRole('link', { name: 'News', exact: true })
       await expect(news).toBeVisible({ timeout: 20_000 })
       await expect(panel.getByRole('region', { name: 'School B', exact: true })).toHaveCount(0)
       expect(await blockingViolations(page)).toEqual([])
-      // A board: its posts in the panel; the announcements screen a link away.
-      await news.click()
-      await expect(panel.getByRole('heading', { level: 2, name: 'News' })).toBeFocused()
-      await expect(panel.getByRole('link', { name: 'New post', exact: true })).toBeVisible({
-        timeout: 20_000,
-      })
       // New board is the district's.
       await expect(panel.getByRole('link', { name: 'New board' })).toHaveCount(0)
-      expect(await blockingViolations(page)).toEqual([])
-      await panel.getByRole('link', { name: /on the posts screen$/ }).click()
+      // A board: its posts on the Posts screen, the panel beside them.
+      await news.click()
       await expect(page).toHaveURL(/\/admin\/collections\/posts\?board=\d+(&|$)/, {
         timeout: 20_000,
       })
+      await expect(news).toHaveAttribute('aria-current', 'page')
+      expect(await blockingViolations(page)).toEqual([])
+      // Escape shuts it.
+      await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()
 
       // Their calendars, and only theirs; "Add an event" is their task screen.

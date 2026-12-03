@@ -272,7 +272,7 @@ const toFeed = (row: Row, index: number): FeedBlock | null => {
     tags: ids(row.tags),
     limit: feedLimit(row.limit),
     show: feedShow(row.show),
-    order: row.order === 'title' ? 'title' : 'date',
+    order: row.order === 'title' || row.order === 'list' ? row.order : 'date',
   }
 }
 

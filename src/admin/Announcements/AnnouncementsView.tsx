@@ -5,8 +5,9 @@ import type { ListViewServerProps } from 'payload'
 
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import { newBoardHref } from '@/admin/Boards/new-board'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
+import { boardPostsInListOrder } from '@/collections/endpoints/board-order'
+import { savedPostOrder } from '@/lib/list-order'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 
 import {
@@ -21,9 +22,11 @@ import {
 } from './announcements'
 import { viewerBoardTree } from './announcements-data'
 import { DeletePostButton } from './DeletePost'
+import { MoveInList } from './MoveInList'
+import { OpenPanelButton } from '@/admin/Nav/OpenPanelButton'
 import styles from './Announcements.module.css'
 
-/** Newest first, a page at a time — a board collects posts for years. */
+/** In list order, a page at a time — a board collects posts for years. */
 const PER_PAGE = 25
 
 const pageFromQuery = (query: unknown): number => {
@@ -42,16 +45,20 @@ const changed = new Intl.DateTimeFormat('en-US', {
 
 /**
  * News and announcements (`/admin/collections/posts`), in place of Payload's flat list — Finalsite's
- * Posts module (Jason, 2026-11-04): the sites' folders, each opened to its boards; choose a board
- * and its posts are listed, newest first, with "New announcement" at the top right.
+ * Posts module (Jason, 2026-11-04): a board's posts, with "New post" at the top right. The boards
+ * themselves are chosen in the panel beside the menu (Posts → site → folder → board), which stays
+ * open beside this screen (Jason, 2026-12-03: one list of boards, not a second copy here);
+ * "Choose a board" opens it again.
+ *
+ * IN THE BOARD'S LIST ORDER (Jason, 2026-12-03): newest first until the district arranges it with
+ * Move up / Move down (theirs only — boards are the district's); a post the order does not name
+ * — new, or moved in — goes on top. A feed set to "list order" shows the same order.
  *
  * Everything is read AS THE VIEWER, so access decides what is listed: the district sees every
  * site; a school manager sees their own school's folders, boards and posts, and opens straight
  * onto their board if they have only one. "New announcement" opens its own screen on that board
  * (`NewPostView`, Jason 2026-12-02); "New board" is the district's.
  *
- * Native `<details>`/`<summary>` for folders, as on the boards screen: a real disclosure, keyboard
- * operable and announced with no script. The chosen board is `aria-current`.
  */
 export const AnnouncementsView = async ({ payload, user, searchParams }: ListViewServerProps) => {
   const viewer = user as AuthUser | null
@@ -67,87 +74,72 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
   const found = findBoard(tree, selected)
   const page = pageFromQuery(searchParams)
 
-  const posts =
+  // The board's whole list in order (ids only), then this page's posts read AS THE VIEWER.
+  const ordered =
     found && selected
-      ? await payload.find({
-          collection: 'posts',
-          user,
-          overrideAccess: false,
-          draft: true,
-          depth: 0,
-          where: { board: { equals: selected } },
-          sort: '-updatedAt',
-          limit: PER_PAGE,
-          page,
-          // `_status` too: without it every post read as a draft, live ones included.
-          select: {
-            title: true,
-            _status: true,
-            reviewState: true,
-            publishedDate: true,
-            updatedAt: true,
-          },
-        })
+      ? await boardPostsInListOrder(
+          payload,
+          selected,
+          savedPostOrder(
+            (
+              (await payload.findByID({
+                collection: 'post-boards',
+                id: selected,
+                depth: 0,
+                user,
+                overrideAccess: false,
+                disableErrors: true,
+                select: { postOrder: true },
+              })) as { postOrder?: unknown } | null
+            )?.postOrder,
+          ),
+        )
       : null
+  const totalPages = ordered ? Math.max(1, Math.ceil(ordered.length / PER_PAGE)) : 1
+  const onPage = ordered ? ordered.slice((page - 1) * PER_PAGE, page * PER_PAGE) : []
+  const read =
+    ordered && onPage.length > 0
+      ? (
+          await payload.find({
+            collection: 'posts',
+            user,
+            overrideAccess: false,
+            draft: true,
+            depth: 0,
+            where: { id: { in: onPage } },
+            pagination: false,
+            // `_status` too: without it every post read as a draft, live ones included.
+            select: {
+              title: true,
+              _status: true,
+              reviewState: true,
+              publishedDate: true,
+              updatedAt: true,
+            },
+          })
+        ).docs
+      : []
+  const place = new Map(onPage.map((id, index) => [id, index]))
+  const posts = ordered
+    ? {
+        docs: [...read].sort(
+          (a, b) => (place.get(String(a.id)) ?? 0) - (place.get(String(b.id)) ?? 0),
+        ),
+        page,
+        totalPages,
+        hasPrevPage: page > 1,
+        hasNextPage: page < totalPages,
+      }
+    : null
+  const lastId = ordered?.at(-1)
+  const firstId = ordered?.[0]
 
   return (
     <Gutter>
       <div className={styles.view} id="announcements">
         <h1 className={styles.title}>Posts</h1>
 
-        <div className={styles.layout}>
-          <nav aria-label="Folders and boards" className={styles.tree}>
-            {tree.length === 0 ? (
-              <p className={styles.muted}>There are no boards yet.</p>
-            ) : (
-              tree.map((site) => (
-                <section aria-labelledby={`site-${site.id}`} className={styles.site} key={site.id}>
-                  <h2 className={styles.siteName} id={`site-${site.id}`}>
-                    {site.name}
-                  </h2>
-                  {site.folders.length === 0 ? (
-                    <p className={styles.muted}>No folders yet.</p>
-                  ) : (
-                    site.folders.map((folder) => (
-                      <details
-                        className={styles.folder}
-                        key={folder.id}
-                        open={found?.folderId === folder.id}
-                      >
-                        <summary className={styles.summary}>{folder.name}</summary>
-                        {folder.boards.length === 0 ? (
-                          <p className={styles.muted}>No boards in this folder yet.</p>
-                        ) : (
-                          <ul className={styles.boards}>
-                            {folder.boards.map((board) => (
-                              <li key={board.id}>
-                                <Link
-                                  aria-current={board.id === selected ? 'page' : undefined}
-                                  className={styles.boardLink}
-                                  href={boardHref(board.id)}
-                                >
-                                  {board.name}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </details>
-                    ))
-                  )}
-                </section>
-              ))
-            )}
-            {district ? (
-              <p className={styles.manage}>
-                <Link href={newBoardHref(tree.length === 1 ? tree[0]!.id : null)} id="new-board">
-                  New board
-                </Link>
-                <Link href="/admin/collections/post-boards">Manage folders and boards</Link>
-              </p>
-            ) : null}
-          </nav>
-
+        <div className={styles.single}>
           <section aria-labelledby="board-heading" className={styles.board}>
             {found && selected && posts ? (
               <>
@@ -158,6 +150,10 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                       {found.folder} → {found.board}
                     </h2>
                   </div>
+                  {/* Another board: the panel beside the menu, one list for every board. */}
+                  <OpenPanelButton className={styles.choose} id="choose-board" kind="boards">
+                    Choose a board
+                  </OpenPanelButton>
                   <Button
                     buttonStyle="primary"
                     el="link"
@@ -179,6 +175,7 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                           <th scope="col">Title</th>
                           <th scope="col">Status</th>
                           <th scope="col">Last changed</th>
+                          {district ? <th scope="col">Order</th> : null}
                           <th scope="col">
                             <span className={styles.visuallyHidden}>Delete</span>
                           </th>
@@ -196,6 +193,17 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                             <td>
                               {post.updatedAt ? changed.format(new Date(post.updatedAt)) : ''}
                             </td>
+                            {district ? (
+                              <td>
+                                <MoveInList
+                                  board={selected}
+                                  first={String(post.id) === firstId}
+                                  last={String(post.id) === lastId}
+                                  post={String(post.id)}
+                                  title={post.title ?? ''}
+                                />
+                              </td>
+                            ) : null}
                             {/* Delete, where the viewer may (Jason, 2026-12-02). */}
                             <td>
                               {canDeletePost({
@@ -219,13 +227,15 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                     {posts.totalPages > 1 ? (
                       <p className={styles.pages}>
                         {posts.hasPrevPage ? (
-                          <Link href={`${boardHref(selected)}&page=${page - 1}`}>Newer</Link>
+                          <Link href={`${boardHref(selected)}&page=${page - 1}`}>
+                            Previous page
+                          </Link>
                         ) : null}
                         <span>
                           Page {posts.page} of {posts.totalPages}
                         </span>
                         {posts.hasNextPage ? (
-                          <Link href={`${boardHref(selected)}&page=${page + 1}`}>Older</Link>
+                          <Link href={`${boardHref(selected)}&page=${page + 1}`}>Next page</Link>
                         ) : null}
                       </p>
                     ) : null}
@@ -239,15 +249,29 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
                 </h2>
                 <p className={styles.muted}>
                   {asked
-                    ? 'It may have been removed, or it belongs to another school. Choose one of the boards listed.'
-                    : 'Open a folder and choose a board to see its posts.'}
+                    ? 'It may have been removed, or it belongs to another school. Choose another board.'
+                    : 'Choose a board to see its posts.'}
                 </p>
-                <Button buttonStyle="primary" el="link" margin={false} to={newPostHref()}>
-                  New post
-                </Button>
+                <p className={styles.startActions}>
+                  <OpenPanelButton className={styles.choose} id="choose-board" kind="boards">
+                    Choose a board
+                  </OpenPanelButton>
+                  <Button buttonStyle="primary" el="link" margin={false} to={newPostHref()}>
+                    New post
+                  </Button>
+                </p>
+                {tree.length === 0 ? (
+                  <p className={styles.muted}>There are no boards yet.</p>
+                ) : null}
               </>
             )}
           </section>
+          {/* New board is in the panel; renaming and moving boards and folders is here. */}
+          {district ? (
+            <p className={styles.manage}>
+              <Link href="/admin/collections/post-boards">Manage folders and boards</Link>
+            </p>
+          ) : null}
         </div>
       </div>
     </Gutter>

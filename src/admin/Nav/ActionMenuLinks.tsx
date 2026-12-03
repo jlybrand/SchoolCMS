@@ -31,6 +31,12 @@ const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
  * (`aria-expanded`), the panel is a region labelled by its heading. Escape, a click outside, or
  * Close shut it and give focus back to whatever opened it; following a link out of it shuts it.
  *
+ * DOCKED (Jason, 2026-12-03): choosing a board opens its posts on the Posts screen and the panel
+ * STAYS, beside the screen rather than over it — the screen moves over by the panel's width
+ * (`html[data-dd2-panel-docked]`, Nav.module.css) — so the boards stay in view while the posts
+ * are worked on. Docked, a click on the screen does not shut it (nothing is covered); Escape,
+ * Close and the menu button still do, and leaving the Posts screen does.
+ *
  * The panel is PORTALLED to `<body>`: inside Payload's nav it would share the nav's stacking
  * context (and its `opacity: 0` while closed) and sit under the page. It starts at the nav's
  * inline end while the nav is open, at the window's edge while it is shut (`useNav`).
@@ -38,6 +44,17 @@ const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
  * A "Change site" / "Choose a folder" button on a screen opens the same panel
  * (`OpenPanelButton`, by `OPEN_PANEL_EVENT`).
  */
+/** The Posts screen — where a chosen board's posts open, the panel docked beside them. */
+const POSTS_SCREEN = '/admin/collections/posts'
+
+/**
+ * The docked panel, carried across a remount: Payload builds a new menu when the screen's template
+ * changes (the dashboard → a list), so state alone would drop the panel just as the board's posts
+ * open. A module variable — this page's own memory, not storage — set when a board is chosen and
+ * cleared whenever the panel shuts.
+ */
+let carried: PanelKind | null = null
+
 export const ActionMenuLinks = ({
   plane,
   sites,
@@ -46,8 +63,14 @@ export const ActionMenuLinks = ({
   sites: readonly SiteChoice[]
 }) => {
   const pathname = usePathname()
-  const current = useSearchParams().get('site')
-  const [kind, setKind] = useState<PanelKind | null>(null)
+  const params = useSearchParams()
+  const current = params.get('site')
+  const onPostsScreen = pathname === POSTS_SCREEN
+  const currentBoard = onPostsScreen ? params.get('board') : null
+  const [kind, setKind] = useState<PanelKind | null>(() => (onPostsScreen ? carried : null))
+  const [docked, setDocked] = useState(() => onPostsScreen && carried !== null)
+  /** Mounted already docked: the panel puts focus back on the chosen board, not its heading. */
+  const [resumed] = useState(() => onPostsScreen && carried !== null)
   const opener = useRef<HTMLElement | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   const { navOpen } = useNav()
@@ -58,9 +81,36 @@ export const ActionMenuLinks = ({
     setKind(next)
   }, [])
   const close = useCallback((giveFocusBack: boolean) => {
+    carried = null
     setKind(null)
+    setDocked(false)
     if (giveFocusBack) opener.current?.focus()
   }, [])
+
+  // Docked beside the Posts screen; leaving that screen (a post's form, another menu item) shuts it.
+  // Adjusted as the address changes, while rendering — React's pattern for state that follows a
+  // prop — not in an effect, which would paint the docked panel over the next screen first.
+  const [seenPath, setSeenPath] = useState(pathname)
+  if (seenPath !== pathname) {
+    setSeenPath(pathname)
+    if (docked && !onPostsScreen) {
+      setKind(null)
+      setDocked(false)
+    }
+  }
+  const isDocked = docked && kind !== null && onPostsScreen
+  // Shut, however it shut: nothing to carry to the next menu.
+  useEffect(() => {
+    if (kind === null) carried = null
+  }, [kind])
+  useEffect(() => {
+    const root = document.documentElement
+    if (isDocked) root.dataset.dd2PanelDocked = 'true'
+    else delete root.dataset.dd2PanelDocked
+    return () => {
+      delete root.dataset.dd2PanelDocked
+    }
+  }, [isDocked])
 
   // A "Change site" / "Choose a folder" button elsewhere on the screen.
   useEffect(() => {
@@ -81,6 +131,7 @@ export const ActionMenuLinks = ({
     }
     const onPointer = (event: PointerEvent) => {
       const at = event.target as Node
+      if (isDocked) return
       if (!panel.current?.contains(at) && !opener.current?.contains(at)) close(false)
     }
     document.addEventListener('keydown', onKey)
@@ -89,7 +140,7 @@ export const ActionMenuLinks = ({
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onPointer)
     }
-  }, [kind, close])
+  }, [kind, close, isDocked])
 
   return (
     <>
@@ -143,10 +194,16 @@ export const ActionMenuLinks = ({
             >
               <SiteFlyout
                 current={current}
+                currentBoard={currentBoard}
                 key={kind}
                 kind={kind}
                 onClose={() => close(true)}
-                onLeave={() => setKind(null)}
+                onLeave={() => close(false)}
+                onStay={() => {
+                  carried = kind
+                  setDocked(true)
+                }}
+                resumed={resumed}
                 plane={plane}
                 sites={sites}
               />

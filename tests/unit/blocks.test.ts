@@ -563,6 +563,11 @@ describe('toPageBlocks — feed', () => {
     expect(block).toMatchObject({ show: SHOW_DEFAULT, order: 'date' })
   })
 
+  it('list order — as the district arranged each board (Jason, 2026-12-03)', () => {
+    const [block] = toPageBlocks([{ blockType: 'feed', id: 'f', boards: [7], order: 'list' }])
+    expect(block).toMatchObject({ order: 'list' })
+  })
+
   it('no title means no link — there is nothing to click', () => {
     const [block] = toPageBlocks([
       { blockType: 'feed', id: 'f', boards: [7], show: { title: false, date: true, link: true } },

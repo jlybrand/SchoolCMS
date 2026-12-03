@@ -355,38 +355,36 @@ adminTest.describe('the posts screen — district admin', () => {
   )
 
   adminTest(
-    '@smoke every site’s folders; a board lists its posts; Create post starts one there',
+    '@smoke Choose a board opens the boards beside the screen; a board lists its posts; New post starts one there',
     async ({ page, baseURL }) => {
       const title = uniqueTitle('Science fair')
       const post = await makePost(baseURL, { title })
       try {
         await page.goto('/admin/collections/posts')
-        const tree = page.getByRole('navigation', { name: 'Folders and boards' })
-        for (const site of ['School A', 'School B']) {
-          await expect(tree.getByRole('heading', { name: site })).toBeVisible({ timeout: 20_000 })
-        }
-        await expect(page.locator('#board-heading')).toHaveText('Choose a board')
-
-        const schoolA = tree.getByRole('region', { name: 'School A' })
-        // Retried: Payload rewrites a list's address just after it loads and re-renders the
-        // screen, which can eat a click and close the folder just opened.
+        await expect(page.locator('#board-heading')).toHaveText('Choose a board', {
+          timeout: 20_000,
+        })
+        // One list of boards — the panel beside the menu — not a second copy on the screen
+        // (Jason, 2026-12-03).
+        await expect(page.getByRole('navigation', { name: 'Folders and boards' })).toHaveCount(0)
+        const panel = page.locator('#site-flyout')
         await expect(async () => {
-          // The seed files School A's News in a folder named for the school.
-          const folder = schoolA
-            .locator('details')
-            .filter({ has: page.locator('summary', { hasText: /^School A$/ }) })
-          if ((await folder.getAttribute('open')) === null) {
-            await folder.locator('summary').click({ timeout: 5_000 })
-          }
-          await schoolA.getByRole('link', { name: 'News' }).click({ timeout: 5_000 })
-          await expect(page.locator('#board-heading')).toHaveText('School A → News', {
-            timeout: 5_000,
-          })
-        }).toPass({ timeout: 30_000 })
-        await expect(schoolA.getByRole('link', { name: 'News' })).toHaveAttribute(
-          'aria-current',
-          'page',
-        )
+          await page.locator('#choose-board').click({ timeout: 5_000 })
+          await expect(panel).toBeVisible({ timeout: 2_000 })
+        }).toPass({ timeout: 20_000 })
+        const news = panel
+          .getByRole('region', { name: 'School A', exact: true })
+          .getByRole('link', { name: 'News', exact: true })
+        await news.click({ timeout: 20_000 })
+        await expect(page.locator('#board-heading')).toHaveText('School A → News', {
+          timeout: 20_000,
+        })
+        await expect(news).toHaveAttribute('aria-current', 'page')
+        await page.keyboard.press('Escape')
+        await expect(panel).toBeHidden()
+        await expect(
+          page.locator('#announcements').getByRole('link', { name: 'Manage folders and boards' }),
+        ).toBeVisible()
         const row = page.getByRole('row', { name: new RegExp(title) })
         await expect(row).toContainText('Draft')
         await expect(row.getByRole('link', { name: title })).toHaveAttribute(
@@ -427,9 +425,9 @@ schoolTest.describe('the posts screen — school manager', () => {
         await expect(page.locator('#board-heading')).toHaveText('School A → News', {
           timeout: 20_000,
         })
-        const tree = page.getByRole('navigation', { name: 'Folders and boards' })
-        await expect(tree.getByRole('heading', { name: 'School B' })).toHaveCount(0)
-        await expect(tree.getByRole('link', { name: 'Manage folders and boards' })).toHaveCount(0)
+        await expect(
+          page.locator('#announcements').getByRole('link', { name: 'Manage folders and boards' }),
+        ).toHaveCount(0)
         // `04` §2.1: no "draft", no "publish".
         await expect(page.getByRole('row', { name: new RegExp(title) })).toContainText(
           'Not sent yet',
