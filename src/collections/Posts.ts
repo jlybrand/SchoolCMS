@@ -28,6 +28,8 @@ import { postPath } from '@/lib/post-url'
 import { restoreIsDistrictOnly } from '@/collections/hooks/page-history'
 import {
   boardFromCreateQuery,
+  cloneAddress,
+  cloneTitle,
   boardIsThisSchools,
   checkPostSlug,
   derivePostAddress,
@@ -85,6 +87,8 @@ const dateField = (
   label,
   index: true,
   access: { read: districtOnlyField, create: districtOnlyField, update: districtOnlyField },
+  // A copy starts with no dates (Jason, 2026-12-02: the toolbar's Duplicate).
+  hooks: { beforeDuplicate: [() => null] },
   admin: {
     ...(description ? { description } : {}),
     position: 'sidebar',
@@ -136,8 +140,10 @@ export const Posts: CollectionConfig = {
         },
       },
       edit: {
-        PublishButton: '/admin/SendForApproval/SendForApprovalButton#SendForApprovalButton',
-        SaveDraftButton: '/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton',
+        // Save, publish and send are at the bottom of the screen, in the post toolbar (Jason,
+        // 2026-12-02) — not here as well.
+        PublishButton: '/admin/SaveBar/Empty#Empty',
+        SaveDraftButton: '/admin/SaveBar/Empty#Empty',
       },
     },
   },
@@ -237,6 +243,8 @@ export const Posts: CollectionConfig = {
       name: 'title',
       type: 'text',
       required: true,
+      // A clone says so (Jason, 2026-12-02).
+      hooks: { beforeDuplicate: [({ value }) => cloneTitle(value)] },
       admin: { description: 'The headline. Shown above the post and in news lists.' },
     },
     {
@@ -244,6 +252,8 @@ export const Posts: CollectionConfig = {
       name: 'slug',
       type: 'text',
       required: true,
+      // A clone's address says so, numbered by `uniquePostSlug` if taken (Jason, 2026-12-02).
+      hooks: { beforeDuplicate: [({ value }) => cloneAddress(value)] },
       index: true,
       admin: {
         description:
@@ -288,6 +298,8 @@ export const Posts: CollectionConfig = {
        */
       name: 'publishedDate',
       type: 'date',
+      // A copy was never published (Jason, 2026-12-02: the toolbar's Duplicate).
+      hooks: { beforeDuplicate: [() => null] },
       label: 'Publish date and time',
       index: true,
       access: { create: districtOnlyField, update: districtOnlyField },
@@ -519,12 +531,13 @@ export const Posts: CollectionConfig = {
     },
     {
       /**
-       * "Delete this post" at the foot of the form, both planes (Jason, 2026-12-02) — offered only
-       * when the viewer may delete it. See `src/admin/Announcements/DeletePost.tsx`.
+       * The toolbar at the foot of the form, bottom right, both planes (Jason, 2026-12-02):
+       * Duplicate, Move (another board of the same site) and Delete (only when the viewer may).
+       * See `src/admin/Announcements/PostToolbar.tsx`.
        */
-      name: 'postDelete',
+      name: 'postToolbar',
       type: 'ui',
-      admin: { components: { Field: '/admin/Announcements/DeletePost#PostDeleteField' } },
+      admin: { components: { Field: '/admin/Announcements/PostToolbar#PostToolbar' } },
     },
   ],
 }

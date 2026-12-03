@@ -5,13 +5,13 @@
  *
  * Logical properties only (CLAUDE.md rule 5).
  *
- * Nothing under 15px (Jason, 2026-11-17): Payload's body text is 13px, which everything here would
- * otherwise inherit. In px, because Payload sets the root to 13px too, so 1rem is 13px here.
+ * Nothing under 16px (Jason, 2026-12-02; 15px from 2026-11-17): Payload's body text was 13px until
+ * `admin-text-size.css` raised the admin to 16px. In px, so it holds whatever the root.
  */
 
 .usedOn {
   margin-block-start: 1.5rem;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--theme-elevation-800);
   line-height: 1.4;
 }
@@ -26,7 +26,7 @@
 .group {
   margin: 0.75rem 0 0.25rem;
   color: var(--theme-text);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -42,7 +42,7 @@
 
 .detail {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
 

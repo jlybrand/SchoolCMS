@@ -167,7 +167,7 @@
 }
 
 .dayEvent {
-  font-size: 0.875em;
+  font-size: 1em;
   inline-size: 100%;
   /* Whole words only (Jason, 2026-11-19): a title wraps between words, never inside one. A
      single word wider than the cell ends in "…" at its edge rather than spilling into the next

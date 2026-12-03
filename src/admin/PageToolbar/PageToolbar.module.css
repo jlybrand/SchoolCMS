@@ -5,20 +5,12 @@
  * Logical properties only (rule 5).
  */
 
-/* Along the bottom of the page, and still there when the page is long. */
+/* Fixed along the bottom of the window (`admin-toolbars.css`, Jason 2026-12-02). */
 .toolbar {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-  margin-block-start: 2rem;
-  padding-block: 0.75rem;
-  padding-inline: 1rem;
-  border-block-start: 1px solid var(--theme-elevation-150);
-  background: var(--theme-elevation-50);
 }
 
 .button {
@@ -136,4 +128,10 @@
 .tab:focus-visible {
   outline: 2px solid var(--theme-elevation-800);
   outline-offset: -2px;
+}
+
+/* The save controls, pushed to the end of the line (Jason, 2026-12-02). */
+.end {
+  display: inline-flex;
+  margin-inline-start: auto;
 }

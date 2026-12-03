@@ -8,6 +8,8 @@ import {
   postNeedsWords,
   boardFromCreateQuery,
   checkPostSlug,
+  cloneAddress,
+  cloneTitle,
   nextFreeAddress,
   postAddressFor,
   slugifyPostAddress,
@@ -394,5 +396,24 @@ describe('nextFreeAddress — a taken address gets a number on its last part', (
   it('leaves a free one, and a one-part one, as before', () => {
     expect(nextFreeAddress('district/news/picture-day', [])).toBe('district/news/picture-day')
     expect(nextFreeAddress('picture-day', ['picture-day'])).toBe('picture-day-2')
+  })
+})
+
+/** A duplicated post says so, in its headline and its address (Jason, 2026-12-02). */
+describe('cloneTitle / cloneAddress — a copy is marked a clone', () => {
+  it('adds "(clone)" to the headline', () => {
+    expect(cloneTitle('Field trip')).toBe('Field trip (clone)')
+    expect(cloneTitle('  Field trip ')).toBe('Field trip (clone)')
+  })
+
+  it('adds "-clone" to the last part of the address', () => {
+    expect(cloneAddress('district/news/field-trip')).toBe('district/news/field-trip-clone')
+    expect(cloneAddress('field-trip')).toBe('field-trip-clone')
+  })
+
+  it('leaves nothing to mark alone', () => {
+    expect(cloneTitle(undefined)).toBeUndefined()
+    expect(cloneAddress('')).toBe('')
+    expect(cloneAddress(null)).toBeNull()
   })
 })

@@ -4,22 +4,22 @@
  * clears 4.5:1 in both (see `admin-overrides.css`). `tests/e2e/file-library.spec.ts` runs axe over
  * it in both themes.
  *
- * NOTHING UNDER 15px (Jason, 2026-11-17). Payload sets the root and body to 13px, so sizes are px
- * (1rem is 13px here), and every non-heading inside the library is held at 15px, including the
+ * NOTHING UNDER 16px (Jason, 2026-12-02; 15px from 2026-11-17). Payload's root and body were 13px
+ * (now 16px — `admin-text-size.css`); sizes are px, and every non-heading inside the library is held at 16px, including the
  * replace form it reuses from the school plane.
  *
  * Logical properties only (CLAUDE.md rule 5).
  */
 
 .library {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
   color: var(--theme-text);
   padding-block-end: 48px;
 }
 
 .library :not(h1, h2, h3, h4) {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .title {

@@ -3,21 +3,21 @@
  * not loaded in the admin, and this must follow Payload's dark theme. `--theme-elevation-800`
  * clears 4.5:1 in both (see `admin-overrides.css`).
  *
- * NOTHING UNDER 15px (Jason, 2026-11-17): Payload's root is 13px, so sizes are px, and every
- * non-heading is held at 15px — Payload's small Pill and the new-page form it reuses included.
+ * NOTHING UNDER 16px (Jason, 2026-12-02; 15px from 2026-11-17): Payload's root was 13px (now 16px — `admin-text-size.css`); sizes are px, and every
+ * non-heading is held at 16px — Payload's small Pill and the new-page form it reuses included.
  *
  * Logical properties only (CLAUDE.md rule 5).
  */
 
 .view {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
   color: var(--theme-text);
   padding-block-end: 48px;
 }
 
 .view :not(h1, h2, h3, h4) {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .header {

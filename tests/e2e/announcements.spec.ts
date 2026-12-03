@@ -3,7 +3,7 @@ import { expect, request as playwrightRequest, type APIRequestContext } from '@p
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { expectNoBlockingViolations, schoolRequest, uniqueTitle } from './support/fixture-pages'
 import { followLink } from './support/follow-link'
-import { writeNewPost } from './support/write-post'
+import { sendForApproval, writeNewPost } from './support/write-post'
 import { dropPost, makePost } from './support/fixture-posts'
 import { SCHOOL_HOSTNAME, schoolTest, tenantIdFor } from './support/school-session'
 
@@ -57,7 +57,7 @@ schoolTest.describe('post a post — school manager', () => {
         timeout: 20_000,
       })
       await expect(page.locator('#field-board')).toContainText('School A · School A → News')
-      const controls = page.locator('.doc-controls')
+      const controls = page.locator('#save-controls')
       await expect(controls.getByRole('button', SEND)).toBeVisible()
       await expect(controls.getByRole('button', { name: /publish/i })).toHaveCount(0)
       // Where it is shared and its date are the district's; the school never sees them.
@@ -85,7 +85,7 @@ schoolTest.describe('post a post — school manager', () => {
       }).toPass({ timeout: 15_000 })
 
       // The first save creates it, sent: the address becomes the post's own.
-      await controls.getByRole('button', SEND).click()
+      await sendForApproval(page)
       await page.waitForURL(/\/admin\/collections\/posts\/\d+/, { timeout: 20_000 })
       const id = postIdFrom(page.url())
       const district = await asDistrict(baseURL)
@@ -140,8 +140,10 @@ schoolTest.describe('post a post — school manager', () => {
         const question = view.getByRole('group', { name: 'Which board is it for?' })
         await expect(question).toBeVisible({ timeout: 20_000 })
         await expect(page.locator('#field-title')).toHaveCount(0)
-        // Only their own boards, by folder; no other school.
-        await expect(question.getByRole('radio')).toHaveCount(2)
+        // Their own boards, by folder — named, not counted: another spec may add one — and no
+        // other school.
+        await expect(question.getByRole('radio', { name: /^Scores/ })).toBeVisible()
+        await expect(question.getByRole('radio', { name: /^News/ })).toBeVisible()
         await expect(view).not.toContainText('School B')
 
         // Next with nothing chosen: told, and asked again.
@@ -174,7 +176,7 @@ schoolTest.describe('post a post — school manager', () => {
     })
     await page.locator('#field-title').fill('An empty post')
     await expect(async () => {
-      await page.locator('.doc-controls').getByRole('button', SEND).click()
+      await page.locator('#save-controls').getByRole('button', SEND).click()
       await expect(page.getByText('Write the post before sending it.')).toBeVisible({
         timeout: 1_000,
       })
@@ -230,6 +232,95 @@ adminTest.describe('a post in the approval queue — district admin', () => {
 adminTest.describe('the posts screen — district admin', () => {
   adminTest.skip(credentials === null, SKIP)
 
+  /**
+   * The post toolbar (Jason, 2026-12-02), bottom right: Duplicate makes a fresh draft copy and
+   * opens it; Move chooses another board of the same site, saved like any change.
+   */
+  adminTest('the toolbar duplicates a post, and moves it to another board', async ({ page }) => {
+    // On School B, its own folder and boards: other specs count School A's boards.
+    const admin = page.request
+    const tenant = await tenantIdFor(admin, 'b.localhost')
+    const folder = (
+      await (await admin.post('/api/post-folders', { data: { tenant, name: 'Library' } })).json()
+    ).doc as { id: number }
+    const [from, to] = (await Promise.all(
+      ['Notices', 'Reading'].map(
+        async (name) =>
+          (
+            await (
+              await admin.post('/api/post-boards', { data: { tenant, folder: folder.id, name } })
+            ).json()
+          ).doc,
+      ),
+    )) as { id: number }[]
+    const title = uniqueTitle('Book swap')
+    const post = (
+      await (
+        await admin.post('/api/posts?draft=true&depth=0', {
+          data: { tenant, board: from!.id, title, visibility: 'public', _status: 'draft' },
+        })
+      ).json()
+    ).doc as { id: number; slug: string }
+    let copyId: string | null = null
+    try {
+      await page.goto(`/admin/collections/posts/${post.id}`)
+      const toolbar = page.locator('#post-toolbar')
+      await expect(toolbar).toBeVisible({ timeout: 20_000 })
+      await expectNoBlockingViolations(page, '#post-toolbar')
+
+      // Move: the site's boards by folder; choosing one changes the board, saved like any change.
+      await expect(async () => {
+        await toolbar.getByRole('button', { name: 'Move' }).click()
+        await expect(page.getByRole('dialog', { name: 'Move this post' })).toBeVisible({
+          timeout: 2_000,
+        })
+      }).toPass({ timeout: 20_000 })
+      const dialog = page.getByRole('dialog', { name: 'Move this post' })
+      await expect(dialog.getByRole('radio', { name: /where it is now/ })).toBeChecked({
+        timeout: 20_000,
+      })
+      await expectNoBlockingViolations(page, 'dialog')
+      await dialog.getByRole('radio', { name: 'Reading' }).check()
+      await dialog.getByRole('button', { name: 'Move here' }).click()
+      await expect(dialog).toBeHidden()
+      await expect
+        .poll(
+          async () =>
+            (
+              (await (await admin.get(`/api/posts/${post.id}?draft=true&depth=0`)).json()) as {
+                board: number
+              }
+            ).board,
+          { timeout: 20_000 },
+        )
+        .toBe(to!.id)
+
+      // Duplicate: a draft copy, marked a clone in its headline and address, opened.
+      await toolbar.getByRole('button', { name: 'Duplicate' }).click()
+      await page.waitForURL(
+        (url) =>
+          /\/admin\/collections\/posts\/\d+$/.test(url.pathname) &&
+          !url.pathname.endsWith(`/${post.id}`),
+        { timeout: 20_000 },
+      )
+      copyId = new URL(page.url()).pathname.split('/').pop() ?? null
+      await expect(page.locator('#field-title')).toHaveValue(`${title} (clone)`, {
+        timeout: 20_000,
+      })
+      const copy = (await (await admin.get(`/api/posts/${copyId}?draft=true&depth=0`)).json()) as {
+        _status: string
+        slug: string
+      }
+      expect(copy._status).toBe('draft')
+      expect(copy.slug).toBe(`${post.slug}-clone`)
+    } finally {
+      if (copyId) await admin.delete(`/api/posts/${copyId}`)
+      await admin.delete(`/api/posts/${post.id}`)
+      for (const b of [from, to]) if (b) await admin.delete(`/api/post-boards/${b.id}`)
+      await admin.delete(`/api/post-folders/${folder.id}`)
+    }
+  })
+
   /** Delete (Jason, 2026-12-02): the district deletes any post — here a live one, from its form. */
   adminTest(
     'deletes a live post from its own form, and lands on its board',
@@ -241,7 +332,10 @@ adminTest.describe('the posts screen — district admin', () => {
         await expect(page.locator('#field-title')).toHaveValue(title, { timeout: 20_000 })
         const confirm = page.getByRole('button', { name: 'Delete the post' })
         await expect(async () => {
-          await page.getByRole('button', { name: `Delete this post “${title}”` }).click()
+          await page
+            .locator('#post-toolbar')
+            .getByRole('button', { name: `Delete “${title}”` })
+            .click()
           await expect(confirm).toBeVisible({ timeout: 2_000 })
         }).toPass({ timeout: 20_000 })
         await expect(

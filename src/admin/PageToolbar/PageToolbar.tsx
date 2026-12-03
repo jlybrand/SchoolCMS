@@ -27,6 +27,7 @@ import {
 } from './page-settings'
 import './page-settings.css'
 import styles from './PageToolbar.module.css'
+import { SaveBar, SaveControls } from '@/admin/SaveBar/SaveControls'
 
 const DELETE_SLUG = 'dd2-delete-page'
 const UNPUBLISH_SLUG = 'dd2-unpublish-page'
@@ -34,7 +35,8 @@ const UNPUBLISH_SLUG = 'dd2-unpublish-page'
 /**
  * The district's page toolbar (Jason, 2026-10-29) — his Finalsite workflow: the page's
  * contents above, and along the bottom History, Clone, Delete, Unpublish and the gear that
- * opens Page settings. Save and Publish stay where Payload puts them.
+ * opens Page settings — and, at the end of the line, Publish (Jason, 2026-12-02: the save controls
+ * live at the bottom of the screen, not in Payload's header).
  *
  * A `ui` field last in the form, the district's only (its `condition`), and only on a saved
  * page — a new page has no history to show or record to clone, and keeps its settings inline
@@ -167,7 +169,8 @@ export const PageToolbar = () => {
   // Leaving the page with the dialog open must not leave the next screen inert.
   useEffect(() => () => restore.current?.(), [])
 
-  if (id === undefined || id === null || id === '') return null
+  // Before the first save: only the save controls (Jason, 2026-12-02 — they live down here).
+  if (id === undefined || id === null || id === '') return <SaveBar />
 
   const clone = async () => {
     setBusy(true)
@@ -274,6 +277,10 @@ export const PageToolbar = () => {
         modalSlug={DELETE_SLUG}
         onConfirm={remove}
       />
+      {/* Save, publish — at the end of the line, here only (Jason, 2026-12-02). */}
+      <span className={styles.end}>
+        <SaveControls />
+      </span>
     </div>
   )
 }

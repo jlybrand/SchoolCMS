@@ -1,6 +1,6 @@
 /**
  * Payload's theme variables, so it follows the admin. Text 16px at least (Jason, 2026-12-02); the
- * admin's 1rem is 13px, so px. Logical properties only (rule 5).
+ * px holds whatever the admin root. Logical properties only (rule 5).
  */
 .wrap {
   /* Not positioned: the tip anchors to the label row around it, so it opens under the label. */

@@ -224,7 +224,7 @@
 
 .navSchoolLabel {
   color: var(--theme-elevation-800);
-  font-size: 0.8125rem;
+  font-size: 16px;
 }
 
 .navSchoolName {

@@ -5,7 +5,7 @@
  *
  * Scoped to the body field's own class, `post-body` (`admin.className` in
  * `src/collections/Posts.ts`); no other editor is touched. Wins by being outside Payload's
- * `payload-default` layer. px, because the admin's 1rem is 13px. Logical properties only.
+ * `payload-default` layer. px, for a size that holds whatever the root. Logical properties only.
  */
 .post-body .ContentEditable__root {
   min-block-size: 480px;

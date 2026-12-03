@@ -126,8 +126,10 @@ export const Pages: CollectionConfig = {
         },
       ],
       edit: {
-        PublishButton: '/admin/SendForApproval/SendForApprovalButton#SendForApprovalButton',
-        SaveDraftButton: '/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton',
+        // Save, publish and send are at the bottom of the screen (Jason, 2026-12-02): the
+        // district's page toolbar, or a school manager's save bar — not here as well.
+        PublishButton: '/admin/SaveBar/Empty#Empty',
+        SaveDraftButton: '/admin/SaveBar/Empty#Empty',
       },
     },
   },
@@ -640,6 +642,15 @@ export const Pages: CollectionConfig = {
       admin: {
         condition: (_data, _siblingData, { user }) => !sendsForApproval(user as AuthUser | null),
         components: { Field: '/admin/PageToolbar/PageToolbar#PageToolbar' },
+      },
+    },
+    {
+      /** A school manager's save controls, along the bottom of the screen (Jason, 2026-12-02). */
+      name: 'saveBar',
+      type: 'ui',
+      admin: {
+        condition: (_data, _siblingData, { user }) => sendsForApproval(user as AuthUser | null),
+        components: { Field: '/admin/SaveBar/SaveControls#SaveBar' },
       },
     },
     /**

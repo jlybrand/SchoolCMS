@@ -61,7 +61,7 @@
 
 .noteLabel {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 16px;
   font-weight: 600;
   color: var(--theme-elevation-800);
 }

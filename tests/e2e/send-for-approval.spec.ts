@@ -10,6 +10,7 @@ import {
 } from './support/fixture-pages'
 import { SCHOOL_HOSTNAME, schoolTest as test } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { sendForApproval } from './support/write-post'
 
 /**
  * The school plane's one button (`04` §2.3).
@@ -51,7 +52,7 @@ test.describe('send for approval — school manager', () => {
   }) => {
     await openPage(page, fixture.id)
 
-    const controls = page.locator('.doc-controls')
+    const controls = page.locator('#save-controls')
     await expect(controls.getByRole('button', SEND)).toBeVisible()
     await expect(controls.getByRole('button', { name: /publish/i })).toHaveCount(0)
     await expect(controls.getByRole('button', { name: /save/i })).toHaveCount(0)
@@ -65,7 +66,7 @@ test.describe('send for approval — school manager', () => {
     const sent = page.waitForResponse(
       (res) => res.url().includes(`/api/pages/${fixture.id}`) && res.request().method() === 'PATCH',
     )
-    await controls.getByRole('button', SEND).click()
+    await sendForApproval(page)
     expect((await sent).ok(), 'the send is accepted').toBe(true)
 
     await expect(
@@ -99,7 +100,7 @@ test.describe('send for approval — school manager', () => {
     const status = page.getByRole('status').filter({ hasText: 'The district asked for changes' })
     await expect(status).toContainText('Please add the return date.')
     await expect(status).toContainText('send it for approval again')
-    await expect(page.locator('.doc-controls').getByRole('button', SEND)).toBeVisible()
+    await expect(page.locator('#save-controls').getByRole('button', SEND)).toBeVisible()
   })
 
   test('@smoke @a11y the controls and status have zero critical or serious axe violations', async ({
@@ -138,9 +139,13 @@ adminTest.describe('send for approval — district admin', () => {
       const fixture = await makePage(baseURL)
       try {
         await openPage(page, fixture.id)
-        const controls = page.locator('.doc-controls')
+        const controls = page.locator('#save-controls')
         await expect(controls.getByRole('button', { name: /publish/i }).first()).toBeVisible()
         await expect(controls.getByRole('button', SEND)).toHaveCount(0)
+        // At the bottom of the screen ONLY (Jason, 2026-12-02: "there should not be two").
+        await expect(
+          page.locator('.doc-controls').getByRole('button', { name: /publish|send for approval/i }),
+        ).toHaveCount(0)
       } finally {
         await dropPage(fixture)
       }

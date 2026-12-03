@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  FormSubmit,
   PublishButton,
   toast,
   useAuth,
@@ -13,11 +12,12 @@ import {
 } from '@payloadcms/ui'
 import Link from 'next/link'
 import { formatAdminURL } from 'payload/shared'
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 
 import type { AuthUser } from '@/access/types'
 import { approvalAnchor } from '@/admin/Approvals/anchor'
 import { PagePublishControl } from '@/admin/PagePublish/PagePublishControl'
+import publishStyles from '@/admin/PagePublish/PagePublishControl.module.css'
 
 import { publishControlFor, sendRefusal } from './review-status'
 
@@ -101,21 +101,32 @@ const SendButton = () => {
 
   const body = useFormFields(([fields]) => fields.body?.value)
   /**
-   * The optional note for the district (Jason, 2026-11-12: a box beside the button, so sending
-   * stays one click). Local, not a form field, so autosave never sends it; it goes with the send
-   * as `changeComment` and lands on the submit's activity-log entry, the queue and the digest.
+   * The optional comment for the district, asked in a dialog when sending (Jason, 2026-12-02: as
+   * Publish asks). Local, not a form field, so autosave never sends it; it goes with the send as
+   * `changeComment` and lands on the submit's activity-log entry, the queue and the digest.
    */
   const [note, setNote] = useState('')
-  const noteId = useId()
+  const [sending, setSending] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const ids = useId()
+  const headingId = `${ids}-heading`
+  const noteId = `${ids}-note`
+  const noteHintId = `${ids}-note-hint`
 
-  const send = useCallback(async () => {
+  // Stopped before the dialog opens — see `sendRefusal` for why not leave it to the server.
+  const open = useCallback(() => {
     if (!collectionSlug || uploadStatus === 'uploading') return
-    // Stopped before anything is sent — see `sendRefusal` for why not leave it to the server.
     const refusal = sendRefusal(collectionSlug, body)
     if (refusal) {
       toast.error(refusal)
       return
     }
+    dialog.current?.showModal()
+  }, [body, collectionSlug, uploadStatus])
+
+  const send = useCallback(async () => {
+    if (!collectionSlug || sending) return
+    setSending(true)
     const search = `?locale=${locale}&depth=0&fallback-locale=null&draft=true`
     const result = await submit({
       action: formatAdminURL({
@@ -129,32 +140,64 @@ const SendButton = () => {
         ...(note.trim() === '' ? {} : { changeComment: note.trim() }),
       },
     })
+    setSending(false)
+    dialog.current?.close()
     if (result) setNote('')
-  }, [api, body, collectionSlug, id, locale, note, submit, uploadStatus])
+  }, [api, collectionSlug, id, locale, note, sending, submit])
 
   return (
-    <div className="send-for-approval">
-      <div className="send-for-approval__note">
-        <label className="send-for-approval__label" htmlFor={noteId}>
-          Note for the district
-        </label>
-        <input
-          className="send-for-approval__input"
-          id={noteId}
-          maxLength={2000}
-          onChange={(event) => setNote(event.target.value)}
-          type="text"
-          value={note}
-        />
-      </div>
-      <FormSubmit
-        buttonId="action-send-for-approval"
-        onClick={() => void send()}
-        size="medium"
+    <>
+      <button
+        className="btn btn--style-primary btn--size-medium"
+        disabled={uploadStatus === 'uploading'}
+        id="action-send-for-approval"
+        onClick={open}
         type="button"
       >
         {SEND_FOR_APPROVAL}
-      </FormSubmit>
-    </div>
+      </button>
+      <dialog aria-labelledby={headingId} className={publishStyles.dialog} ref={dialog}>
+        {/* Not a <form>: it sits inside Payload's document form (see `PagePublishControl`). */}
+        <div className={publishStyles.form}>
+          <h2 className={publishStyles.heading} id={headingId}>
+            {SEND_FOR_APPROVAL}
+          </h2>
+          <p className={publishStyles.hint}>The district will review it before it goes live.</p>
+          <label className={publishStyles.label} htmlFor={noteId}>
+            Comment for the district
+          </label>
+          <span className={publishStyles.hint} id={noteHintId}>
+            What changed, or anything they should know. Shown to them with your changes.
+          </span>
+          <textarea
+            aria-describedby={noteHintId}
+            className={publishStyles.comment}
+            id={noteId}
+            maxLength={2000}
+            onChange={(event) => setNote(event.target.value)}
+            rows={3}
+            value={note}
+          />
+          <div className={publishStyles.actions}>
+            <button
+              className="btn btn--style-primary btn--size-medium"
+              disabled={sending}
+              id="send-for-approval-confirm"
+              onClick={() => void send()}
+              type="button"
+            >
+              {sending ? 'Sending…' : SEND_FOR_APPROVAL}
+            </button>
+            <button
+              className="btn btn--style-secondary btn--size-medium"
+              onClick={() => dialog.current?.close()}
+              type="button"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </>
   )
 }

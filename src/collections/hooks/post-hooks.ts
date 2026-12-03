@@ -385,3 +385,14 @@ export const nextFreeAddress = (slug: string, taken: readonly string[]): string 
   const lasts = taken.filter((t) => t.startsWith(prefix)).map((t) => t.slice(prefix.length))
   return prefix + nextFreeSlug(slug.slice(cut + 1), lasts)
 }
+
+/** A duplicated post's headline, marked a clone (Jason, 2026-12-02). */
+export const cloneTitle = <T>(title: T): T | string =>
+  typeof title === 'string' && title.trim() !== '' ? `${title.trim()} (clone)` : title
+
+/**
+ * A duplicated post's address, its last part marked "-clone" — `district/news/field-trip-clone`
+ * (Jason, 2026-12-02). `uniquePostSlug` numbers it if a clone is cloned again.
+ */
+export const cloneAddress = <T>(slug: T): T | string =>
+  typeof slug === 'string' && slug !== '' ? `${slug}-clone` : slug

@@ -942,8 +942,8 @@ screen**:
 Every write goes through REST, so access, the alt rule, the kind lock, the folder rule, the audit
 log and `revalidateFile` all apply, with nothing new on the server.
 
-**Layout** (`FileLibrary.module.css`): Payload's theme variables. Nothing is under 15px: the
-admin root is 13px, so sizes are px, and every non-heading in the library is held at 15px,
+**Layout** (`FileLibrary.module.css`): Payload's theme variables. Nothing is under 16px: the
+admin root was 13px (now 16px), so sizes are px, and every non-heading in the library is held at 16px,
 including the reused school-plane form. Under 1000px it becomes one column, and an open file takes
 the screen, with "Back to the files". A "File library" link sits in a school manager's side menu
 (`FileLibraryNavLink`, `afterNavLinks`; the district's is "Files" in their own menu since §14), and a school's start screen has a **"Manage your files"**
@@ -957,7 +957,7 @@ with the props Payload's root view passes.
 and kind filters). Then `tests/e2e/file-library.spec.ts`, which covers both planes with axe in
 both themes: open a file and focus lands on it; edit, with an emptied description refused; move;
 delete a used file, where Cancel keeps it and Delete anyway removes it; a narrow screen with no
-sideways scroll; and the 15px minimum. Whole-screen axe opens the library with a file open.
+sideways scroll; and the 16px minimum. Whole-screen axe opens the library with a file open.
 
 ## 14. The side navigation and a site's pages (Jason, 2026-11-18)
 
@@ -1052,7 +1052,7 @@ only (anyone else is redirected to `/admin`), in Payload's frame (`inPayloadFram
   `focusOnOpen`. It POSTs a draft as the user, so access and the slug/parent hooks decide, then
   opens the new page's form.
 
-**Layout:** Payload's theme variables; nothing under 15px (px, since the admin root is 13px), the
+**Layout:** Payload's theme variables; nothing under 16px (px), the
 menu and the site list included. Logical properties only.
 
 **Tests.** `tests/unit/admin/site-pages.test.ts` (address, tree, statuses, site order) and
@@ -1061,12 +1061,12 @@ menu and the site list included. Logical properties only.
 reload; Pages → the list (expanded, focused, Escape returns focus, a click outside shuts it) →
 School A → that site's pages in the panel (back a level and in again) → a page opens its form →
 "Add or move pages" → the tree; add a page under a fixture, checked over REST for
-its title, parent and site; the 15px minimum; axe in both themes with the list open, on the
+its title, parent and site; the 16px minimum; axe in both themes with the list open, on the
 tree and on the open form; `/admin/site-pages` sending a school manager home. `admin-planes-axe.spec.ts` audits the screen in both themes, and opens the fold before its
 open-sidebar contrast check. `file-library.spec.ts` drills the district from the list: every folder → School A's folder → its
 files (back a level and in again) → the file open in the library; `side-nav.spec.ts` checks
 Files opens on the folders, by site, and Announcements on every board (opening one), with axe
-and the 15px minimum; and a school manager's menu, their Pages opening straight on their
+and the 16px minimum; and a school manager's menu, their Pages opening straight on their
 school's pages, and their Announcements on their own boards only. `site-flyout.test.ts` pins
 the REST queries, the grouping of folders and boards by site, and where a file leads.
 
@@ -1197,7 +1197,7 @@ is not a color, and adds `brandFillTokens(brand)` whenever a main color is set.
 
 **The form** (`src/collections/Theme.ts`): the main color's description says any color works; a UI
 field, `BrandContrastNote` (`src/admin/Theme/`), shows the warning live as the color is typed — a
-polite `role="status"` region, always present, 15px.
+polite `role="status"` region, always present, 16px.
 
 **Tests.** `tests/unit/theme.test.ts`: any color accepted, malformed refused; `textOn` ≥ 4.5:1 over a
 sweep of fills; THE GUARANTEE — for a sweep of brand colors, every `REQUIRED_CONTRAST_PAIRS` pair
@@ -1215,7 +1215,7 @@ After Pages → a site → a page, only the left menu's tenant select said which
 announcements and events, shown to district admins only (a school manager's one school is named in
 their menu). Its server component, `SiteNameField` (`src/admin/SiteName/`), reads the site from the
 document's own `tenant`, as the user, and shows "Site: School A" — nothing on a new document with no
-site yet. Marked with the brand accent; 15px and up.
+site yet. Marked with the brand accent; 16px and up.
 
 **The events list, one calendar's.** Events → a calendar opens Payload's events list filtered to it
 — with no word of whose. `EventsListHeading` (`beforeListTable` on Events) reads the calendar from
@@ -1225,7 +1225,7 @@ calendar for everyone; nothing on the whole list.
 
 **Tests.** `tests/unit/admin/calendar-filter.test.ts`. `tests/e2e/doc-site-name.spec.ts`: the
 district sees it atop a page's, an announcement's and an event's form (before the title field),
-and site + calendar above a calendar's events list (axe both themes, 15px); nothing on the whole
+and site + calendar above a calendar's events list (axe both themes, 16px); nothing on the whole
 list; a school manager sees neither site badge, and only the calendar above the list.
 
 ## 19. Posts: board first, New board, Delete (Jason, 2026-12-02)
@@ -1352,3 +1352,60 @@ And later again (Jason): the address field sits under the Title in the main colu
 and **Thumbnail** (the `heroImage` field, labelled so on the form) are each a folded `collapsible`
 (`initCollapsed`, class `post-fold`, stacked with no space between — `admin-post-form.css`) after
 the dates; the three dates lose their descriptions. Layout only: no stored shape changed.
+
+## 21. All text at least 16px (Jason, 2026-12-02)
+
+"All font need to be at least 16px" — the admin's two planes and the public site (it was 15px for
+our own admin text from 2026-11-17).
+
+| File                                      | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/(payload)/admin-text-size.css`   | imported last in the admin layout: `:root`/`body` at 16px with Payload's spacing unit `--base` pinned at 20px (so only the words grow); then every rule in `@payloadcms/ui` 3.93's stylesheet that set text under 16px (labels, card titles, collapsible toggles, pills, tags, select options, the date picker, error pills…), lifted to 16px. Unlayered, so it beats Payload's `payload-default` layer without `!important`. Re-check the list on a Payload bump |
+| our admin CSS                             | every size under 16px raised (15px → 16px; `0.8125rem`/`0.875rem` → 16px). Admin `rem` sizes now read against a 16px root, so they grew by about a quarter                                                                                                                                                                                                                                                                                                        |
+| `src/blocks/Calendar/Calendar.module.css` | the calendar's `0.875em` → `1em` (public)                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `tests/e2e/support/text-size.ts`          | `textUnderMinimum(page)` — every visible element with its own text under 16px                                                                                                                                                                                                                                                                                                                                                                                     |
+| `tests/e2e/text-size.spec.ts`             | 16 district screens, a post's and a page's form, 8 school screens and the public home and news pages: nothing under 16px                                                                                                                                                                                                                                                                                                                                          |
+
+The older ≥15 checks in `side-nav`, `file-library`, `file-uses` and `doc-site-name` now say ≥16.
+
+## 22. The post toolbar: Duplicate, Move, Delete (Jason, 2026-12-02)
+
+At the foot of a saved post's form, bottom right, both planes: **Duplicate**, **Move** and
+**Delete**, each an icon and a word (`src/admin/Announcements/PostToolbar.tsx`, `icons.tsx`,
+`PostToolbar.module.css`; the `postToolbar` ui field, which replaced `postDelete`).
+
+| Action    | How                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Duplicate | `POST /api/posts/:id/duplicate?draft=true`, then the copy opens. Fields' `beforeDuplicate`: title → `cloneTitle` ("… (clone)"), slug → `cloneAddress` (`…-clone`, numbered by `uniquePostSlug` if taken), `publishedDate` and the three dates → null, review fields → null. A school manager's copy is their own never-live draft, so they may delete it. Access as for any create                                                                |
+| Move      | a native `<dialog>`, portalled out of Payload's form (a dialog inside it would be a form within a form): the boards of the post's OWN site by folder (`boardTree`, read as the user), the current one marked. "Move here" updates the form's `board` field (`dispatchFields` + `setModified`) so it autosaves like any change — never a way round approval. The address stays (set once). Another site's board is refused by `boardIsThisSchools` |
+| Delete    | `DeletePostButton` with the bin icon, only where `canDeletePost`                                                                                                                                                                                                                                                                                                                                                                                  |
+
+Tests: `tests/integration/post-duplicate.test.ts` (copy: same words and board, "(clone)", `-clone`
+address, no dates, a school may delete it; no duplicating another school's post; no moving to
+another site's board); `tests/e2e/announcements.spec.ts` (toolbar on School B: axe, Move saves the
+board, Duplicate opens the clone; district delete from the toolbar).
+
+Also in this change: the school's "Note for the district" and Send for approval stay on one line in
+the header (`send-for-approval.css`) — at 16px they had wrapped over Live Preview's device tabs.
+
+## 23. Save controls at the bottom; toolbars fixed; Send for approval asks for a comment (Jason, 2026-12-02)
+
+- **Only at the bottom.** On pages and posts, Payload's header slots `PublishButton` and
+  `SaveDraftButton` are filled with `Empty` (`src/admin/SaveBar/Empty.tsx`); the same controls —
+  `SendForApprovalButton` (Publish and its dialog, Send for approval, the approval-queue link) and
+  `SchoolSaveDraftButton` (only before the first save, as Payload's header shows it) — are drawn by
+  `SaveControls` (`#save-controls`, `src/admin/SaveBar/SaveControls.tsx`) at the end of the post
+  toolbar and the district's page toolbar, and in `SaveBar` (`#save-bar`) for a school manager's
+  page (the `saveBar` ui field) and for any document before its first save. Events keep theirs.
+- **Fixed toolbars.** `src/app/(payload)/admin-toolbars.css`: `#post-toolbar`, `#page-toolbar` and
+  `#save-bar` are `position: fixed` along the bottom of the window, from the side menu's edge
+  (`--nav-width`, when `.template-default--nav-open` above 1024px) to the right edge; the form's
+  columns get 112px of room underneath; Payload's button margin is removed inside them.
+- **Send for approval asks for a comment.** `SendButton` opens a native `<dialog>` in the Publish
+  dialog's styles: "Comment for the district" (optional; sent as `changeComment`), then **Send for
+  approval** (`#send-for-approval-confirm`) or Cancel. A post with no words is refused before the
+  dialog opens. The note box beside the button is gone. Header CSS keyed to the send button now looks
+  anywhere on the screen (`body:has(#action-send-for-approval)`).
+- Tests: `tests/e2e/support/write-post.ts` `sendForApproval(page, comment?)`; save-button lookups
+  read `#save-controls`; `send-for-approval.spec.ts` asserts no Publish or Send in the header;
+  `publish-comments.spec.ts` sends a comment through the dialog.

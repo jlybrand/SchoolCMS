@@ -1,7 +1,7 @@
 /*
  * The theme's contrast warning (Jason, 2026-11-18). Payload's theme variables: a warning reads in
  * its light and dark themes; the bar at its start marks it without color carrying the meaning
- * alone — the words say "hard to read". 15px (min-text-15px): px, as the admin root is 13px.
+ * alone — the words say "hard to read"; 16px (all text ≥16px — `admin-text-size.css`): px, as the admin root is 13px.
  * Logical properties only.
  */
 .wrap {
@@ -16,6 +16,6 @@
   border-radius: 4px;
   background: var(--theme-elevation-50);
   color: var(--theme-text);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
 }

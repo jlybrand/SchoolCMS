@@ -1,0 +1,61 @@
+/**
+ * ALL TEXT AT LEAST 16px (Jason, 2026-12-02 — "all font need to be at least 16px"; it was 15px
+ * from 2026-11-17). Payload's admin is built on 13px: its root and body are 13px, many of its
+ * rules are a fixed 12–13px, and 1rem there is 13px. This raises every one of them.
+ *
+ * HOW: Payload's styles all sit in its `payload-default` cascade layer, so these plain rules win
+ * without `!important`. The root and body go to 16px; Payload's spacing unit (`--base`, normally
+ * 20/13 rem = 20px) is pinned at 20px so the layout keeps its shape and only the words grow. The
+ * rules below the root lift each of Payload's fixed small sizes that a screen actually shows —
+ * `tests/e2e/text-size.spec.ts` walks the screens and fails on any visible text under 16px, so a
+ * new one cannot slip in unseen.
+ *
+ * Logical properties only (rule 5). Not a theme: sizes only.
+ */
+:root {
+  --base-body-size: 16;
+  --base: 20px;
+
+  font-size: 16px;
+}
+
+body {
+  font-size: 16px;
+}
+
+/*
+ * Payload's own fixed small sizes (10–15px), each lifted to 16px. The list is every rule in
+ * `@payloadcms/ui` 3.93's stylesheet that sets text under 16px — re-check it on a Payload bump.
+ */
+.card__title,
+.collapsible__toggle,
+.error-pill,
+.html-diff,
+.loading-overlay__text,
+.localized,
+label.field-label:not(.unstyled),
+.multi-value-label,
+.relationship--multi-value-label__content,
+.pill--rounded,
+.react-select .rs__option,
+.section-title::after,
+.section-title__input,
+.file-selections__fileSize,
+.auth-session-debug,
+.react-datepicker,
+.date-time-picker .react-datepicker__day,
+.date-time-picker .react-datepicker__month-text,
+.date-time-picker .react-datepicker__time-list-item,
+.react-datepicker__current-month,
+.react-datepicker-time__header,
+.react-datepicker-year-header,
+.react-datepicker__close-icon::after {
+  font-size: 16px;
+}
+
+/* Pills and tags: their 12px text sat on a fixed line height; let them grow with it. */
+.pill--rounded,
+.multi-value-label,
+.relationship--multi-value-label__content {
+  line-height: 1.4;
+}

@@ -31,7 +31,7 @@ const blockingViolations = async (page: Page) =>
     .filter((v) => BLOCKING.includes(v.impact ?? ''))
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
 
-/** Nothing under 15px (Jason, 2026-11-17). */
+/** Nothing under 16px (Jason, 2026-12-02; 15px from 2026-11-17). */
 const smallestText = async (page: Page) =>
   Math.min(
     ...(await page
@@ -168,7 +168,7 @@ schoolTest.describe('a school’s file library', () => {
         await expect(page.locator('#library-used-on')).toContainText(fixture.pageTitle)
         await expect(page.locator('#replace-used-on')).toHaveText('Used on 1 page.')
         expect(await blockingViolations(page)).toEqual([])
-        expect(await smallestText(page)).toBeGreaterThanOrEqual(15)
+        expect(await smallestText(page)).toBeGreaterThanOrEqual(16)
       } finally {
         await tearDown(fixture)
       }
@@ -314,7 +314,7 @@ adminTest.describe('the district’s file library', () => {
       })
       await expect(page.locator('#library-site')).toHaveText('School A')
       expect(await blockingViolations(page)).toEqual([])
-      expect(await smallestText(page)).toBeGreaterThanOrEqual(15)
+      expect(await smallestText(page)).toBeGreaterThanOrEqual(16)
     } finally {
       await tearDown(fixture)
     }

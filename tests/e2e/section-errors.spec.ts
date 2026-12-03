@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test'
 import { adminCredentials, adminTest } from './support/admin-session'
 import { dropPage, makePage, openPage, type FixturePage as Fixture } from './support/fixture-pages'
 import { schoolTest } from './support/school-session'
+import { sendForApproval } from './support/write-post'
 
 /**
  * A new section's errors wait for Publish or Send for approval (Jason, 2026-11-19: "when a section
@@ -88,10 +89,7 @@ schoolTest.describe('a school adds a section', () => {
         await sectionsSaved(fixture, 2)
         await expect(errors(page)).toHaveCount(0)
 
-        await page
-          .locator('.doc-controls')
-          .getByRole('button', { name: 'Send for approval' })
-          .click()
+        await sendForApproval(page)
         await expect(errors(page).first()).toBeVisible({ timeout: 20_000 })
         const draft = (await (
           await fixture.admin.get(`/api/pages/${fixture.id}?draft=true&depth=0`)
