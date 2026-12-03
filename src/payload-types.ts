@@ -495,7 +495,7 @@ export interface FeedBlockRow {
    * Up to 10. "More news" links to the rest. With none to show, this part of the page is hidden.
    */
   limit?: number | null;
-  order?: ('date' | 'title') | null;
+  order?: ('date' | 'title' | 'list') | null;
   /**
    * With nothing ticked, the title shows.
    */
@@ -525,6 +525,15 @@ export interface PostBoard {
   name: string;
   title?: string | null;
   label?: string | null;
+  postOrder?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1917,6 +1926,7 @@ export interface PostBoardsSelect<T extends boolean = true> {
   name?: T;
   title?: T;
   label?: T;
+  postOrder?: T;
   updatedAt?: T;
   createdAt?: T;
 }

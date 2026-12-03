@@ -2,6 +2,7 @@ import { getPayload, type Where } from 'payload'
 
 import config from '@payload-config'
 
+import { inListOrder, savedPostOrder } from '@/lib/list-order'
 import { postPath } from '@/lib/post-url'
 
 import { relationshipIdOf } from '@/access/predicates'
@@ -159,6 +160,53 @@ export const listPosts = async (
 
   // By title (Jason, 2026-12-03): A–Z, featured posts in their place — a chosen order is the order.
   if (order === 'title') return finish(await read(null, cap, ['title', '-id']))
+
+  /**
+   * List order (Jason, 2026-12-03): as the district arranged each board (`inListOrder`). Every
+   * matching post's id, board and date first — only those, and a board holds a few hundred at
+   * most — then the boards' saved orders, then the chosen few in full. Featured posts in their place.
+   */
+  if (order === 'list') {
+    const { docs: all } = await payload.find({
+      collection: 'posts',
+      where: reach,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      select: { board: true, publishedDate: true },
+    })
+    const listed = all.map((doc) => ({
+      id: String(doc.id),
+      boardId: String(relationshipIdOf(doc.board as never)),
+      publishedDate: typeof doc.publishedDate === 'string' ? doc.publishedDate : null,
+    }))
+    const { docs: boards } = await payload.find({
+      collection: 'post-boards',
+      where: { id: { in: [...new Set(listed.map((post) => post.boardId))] } },
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      select: { postOrder: true },
+    })
+    const orders = new Map(
+      boards.map((board) => [String(board.id), savedPostOrder(board.postOrder)] as const),
+    )
+    const chosen = inListOrder(listed, orders)
+      .slice(0, cap)
+      .map((post) => post.id)
+    if (chosen.length === 0) return []
+    const { docs } = await payload.find({
+      collection: 'posts',
+      where: { id: { in: chosen } },
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const place = new Map(chosen.map((id, index) => [id, index]))
+    return finish(
+      [...docs].sort((a, b) => (place.get(String(a.id)) ?? 0) - (place.get(String(b.id)) ?? 0)),
+    )
+  }
 
   /**
    * Featured until (Jason, 2026-11-04): featured posts first, then the rest — each newest first.

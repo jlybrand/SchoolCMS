@@ -23,12 +23,10 @@ import {
   allFoldersQuery,
   boardFoldersQuery,
   boardsBySite,
-  boardPostsQuery,
   boardsQuery,
   calendarEventsHref,
   calendarsBySite,
   calendarsQuery,
-  BOARD_POSTS_SHOWN,
   type CalendarChoice,
   fileHref,
   filesQuery,
@@ -43,19 +41,12 @@ type Step =
   | { level: 'sites' }
   | { level: 'pages'; site: Named }
   | { level: 'boards' }
-  | { level: 'posts'; site: Named; board: Named }
   | { level: 'calendars' }
   | { level: 'folders' }
   | { level: 'files'; site: Named; folder: Named }
 
 type Row = { id: unknown; name?: unknown; tenant?: unknown; folder?: unknown; parent?: unknown }
 type FileRow = { id: string | number; title?: string | null; kind?: string | null }
-type PostRow = {
-  id: string | number
-  title?: string | null
-  _status?: 'draft' | 'published' | null
-  reviewState?: string | null
-}
 /** Each address's rows; null when it failed. A level already read is kept, so Back is instant. */
 type Loaded = Readonly<Record<string, unknown[] | null>>
 
@@ -70,8 +61,6 @@ const headingOf = (step: Step): { title: string; subtitle: string | null } => {
       return { title: `Pages — ${step.site.name}`, subtitle: null }
     case 'boards':
       return { title: 'Posts', subtitle: 'Choose a board' }
-    case 'posts':
-      return { title: step.board.name, subtitle: step.site.name }
     case 'calendars':
       return { title: 'Events', subtitle: 'Choose a calendar' }
     case 'folders':
@@ -102,9 +91,10 @@ const firstStep = (kind: PanelKind, sites: readonly SiteChoice[]): Step => {
  * - Pages: the sites → a site's pages, each opening its form. The district's "Add or move pages"
  *   opens the site's page tree; a school manager, on their one school from the start, gets "Add a
  *   page" (the new-page task — where a page sits is the district's).
- * - Announcements: every board, site → folder → board (Jason: "a drawer with all boards") → the
- *   board's posts in their place (Jason, 2026-11-18), the newest first, each opening its form;
- *   "Create post" above them, and the announcements screen a link away.
+ * - Posts: every board, site → folder → board (Jason: "a drawer with all boards"). A board is a
+ *   LINK to its posts on the Posts screen, and the panel STAYS, beside the screen, with the chosen
+ *   board marked (Jason, 2026-12-03: "keep the folders and boards visible") — `onStay`. "New post"
+ *   and the district's "New board" above them.
  * - Events: every calendar, under its site's name, the main one first (Jason: "a drawer with all
  *   calendars too"), each opening its events; "Add an event" above them. An imported calendar
  *   opens a dialog instead, "This calendar is a feed from …" (`FeedCalendarDialog`; Jason,
@@ -122,13 +112,25 @@ export const SiteFlyout = ({
   plane,
   sites,
   current,
+  currentBoard,
   onLeave,
+  onStay,
+  resumed = false,
   onClose,
 }: {
   kind: PanelKind
   plane: Plane
   sites: readonly SiteChoice[]
   current: string | null
+  /** The board whose posts are on the screen now, marked in the list. */
+  currentBoard: string | null
+  /** A board was chosen: its posts open on the screen and the panel stays beside them. */
+  onStay: () => void
+  /**
+   * Opened again on the Posts screen after a board was chosen (the menu was rebuilt): focus goes
+   * back to the chosen board, where the user was, not to the heading.
+   */
+  resumed?: boolean
   /** A link inside was followed: shut the panel as the address changes. */
   onLeave: () => void
   onClose: () => void
@@ -155,15 +157,13 @@ export const SiteFlyout = ({
       ? [pagesQuery(api, step.site.id)]
       : step.level === 'boards'
         ? [boardFoldersQuery(api), boardsQuery(api)]
-        : step.level === 'posts'
-          ? [boardPostsQuery(api, step.board.id)]
-          : step.level === 'calendars'
-            ? [calendarsQuery(api)]
-            : step.level === 'folders'
-              ? [allFoldersQuery(api)]
-              : step.level === 'files'
-                ? [filesQuery(api, step.site.id, step.folder.id)]
-                : []
+        : step.level === 'calendars'
+          ? [calendarsQuery(api)]
+          : step.level === 'folders'
+            ? [allFoldersQuery(api)]
+            : step.level === 'files'
+              ? [filesQuery(api, step.site.id, step.folder.id)]
+              : []
   const wanted = urls.join(' ')
 
   useEffect(() => {
@@ -187,8 +187,8 @@ export const SiteFlyout = ({
   // Each level: focus its heading, so where the panel now is is what is read next.
   const key = JSON.stringify(step)
   useEffect(() => {
-    heading.current?.focus()
-  }, [key])
+    if (!resumed) heading.current?.focus()
+  }, [key, resumed])
 
   const results = urls.map((url) => loaded[url])
   const loading = results.some((r) => r === undefined)
@@ -196,6 +196,17 @@ export const SiteFlyout = ({
   const docs = (i = 0) => (results[i] ?? []) as Row[]
 
   const { title, subtitle } = headingOf(step)
+
+  // Resumed: once the boards are listed, focus the chosen one (once).
+  const refocused = useRef(false)
+  useEffect(() => {
+    if (!resumed || loading || refocused.current) return
+    const chosen = heading.current
+      ?.closest('[role=region]')
+      ?.querySelector<HTMLElement>('a[aria-current="page"]')
+    refocused.current = true
+    ;(chosen ?? heading.current)?.focus()
+  }, [resumed, loading])
 
   const back =
     step.level === 'pages' && !onOneSite ? (
@@ -205,14 +216,6 @@ export const SiteFlyout = ({
         type="button"
       >
         All sites
-      </button>
-    ) : step.level === 'posts' ? (
-      <button
-        className={styles.flyoutBack}
-        onClick={() => setStep({ level: 'boards' })}
-        type="button"
-      >
-        All boards
       </button>
     ) : step.level === 'files' ? (
       <button
@@ -336,19 +339,16 @@ export const SiteFlyout = ({
                   <ul className={`${styles.sites} ${styles.nested}`}>
                     {folder.boards.map((board) => (
                       <li key={board.id}>
-                        <button
-                          className={`${styles.site} ${styles.siteButton}`}
-                          onClick={() =>
-                            setStep({
-                              level: 'posts',
-                              site: { id: site.id, name: site.name },
-                              board: { id: board.id, name: board.name },
-                            })
-                          }
-                          type="button"
+                        {/* Its posts on the screen; the panel stays (`onStay`). */}
+                        <Link
+                          aria-current={board.id === currentBoard ? 'page' : undefined}
+                          className={styles.site}
+                          href={boardHref(board.id)}
+                          onClick={onStay}
+                          prefetch={false}
                         >
                           {board.name}
-                        </button>
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -356,39 +356,6 @@ export const SiteFlyout = ({
               ))}
             </section>
           ))}
-        </>
-      )
-    }
-
-    if (step.level === 'posts') {
-      const posts = docs() as PostRow[]
-      return (
-        <>
-          {leave(newPostHref(step.board.id), 'New post', styles.flyoutAction)}
-          {posts.length === 0 ? (
-            <p className={styles.flyoutFor}>There are no posts on this board yet.</p>
-          ) : (
-            <ul className={styles.sites}>
-              {posts.map((post) => (
-                <li key={String(post.id)}>
-                  {leave(
-                    schoolEditPath('posts', String(post.id)),
-                    <>
-                      {post.title?.trim() || 'Untitled post'}
-                      <span className={styles.siteNote}> {pageStatusLabels(post).join(' · ')}</span>
-                    </>,
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {leave(
-            boardHref(step.board.id),
-            posts.length >= BOARD_POSTS_SHOWN
-              ? 'See all on the posts screen'
-              : 'Open on the posts screen',
-            styles.flyoutMore,
-          )}
         </>
       )
     }

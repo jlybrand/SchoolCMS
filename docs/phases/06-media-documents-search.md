@@ -988,19 +988,25 @@ school managers too the same day (Jason: "school should get a similar workflow")
   a click outside shut it, focus returning to the opener; following a link out of it shuts it.
   One instance: a screen's "Change site" / "Choose a folder" (`OpenPanelButton`) opens it with an
   `OPEN_PANEL_EVENT` on `window`.
-- Its **levels replace one another in place** (`SiteFlyout`). Drilling in is a button; leaving is
+- Its **levels replace one another in place** (`SiteFlyout`), except a board, which opens on the
+  Posts screen with the panel docked beside it. Drilling in is a button; leaving is
   a link; the heading names the level and takes focus on each change.
   - **Pages:** sites → "Pages — <site>": the site's pages nested (`pageTree`), each with its
     status, each opening its form. The district's "Add or move pages" opens
     `/admin/site-pages?site=`. A school manager **starts on their school's pages** (one school, no
     "All sites"), with "Add a page" → `/admin/new-page` (where a page sits is the district's).
-  - **Announcements:** every board, site → folder → board (`boardsBySite` over `boardTree`, the
-    sites' order, a site or folder with no boards left out; Jason: "a drawer with all boards").
-    A board → **its posts in their place** (Jason, 2026-11-18): the newest `BOARD_POSTS_SHOWN`
-    (50; `boardPostsQuery`, drafts included), each with its status (`pageStatusLabels`) and
-    opening its form; "Create post" above them (`createPostHref`, the announcements screen's
-    headline); "All boards" back; and the announcements screen (`boardHref`) a link away under
-    them. Access decides what is read, so a school manager sees their own school's.
+  - **Posts:** every board, site → folder → board (`boardsBySite` over `boardTree`, the sites'
+    order, a site or folder with no boards left out; Jason: "a drawer with all boards"), under
+    "New post" and the district's "New board". A board is a **link** to its posts on the Posts
+    screen (`boardHref`) and the panel **stays, docked beside the screen** (Jason, 2026-12-03):
+    `onStay` → `ActionMenuLinks` `docked`; `html[data-dd2-panel-docked]` moves
+    `.template-default__wrap` over by the panel's width (≥ 769px); the chosen board is
+    `aria-current` (from `?board=` on `/admin/collections/posts`). Docked, a click on the screen
+    does not shut it; Escape, Close, the menu button and leaving the Posts screen do. Payload builds
+    a new menu when the template changes (dashboard → list), so the docked panel is carried across
+    in a module variable (`carried`) and reopens with focus on the chosen board (`resumed`). The
+    Posts screen has no board tree of its own: "Choose a board" (`OpenPanelButton`) opens the
+    panel. Access decides what is read, so a school manager sees their own school's.
   - **Events:** every calendar, under its site's name, the main one first (`calendarsBySite`;
     Jason: "all calendars too"). Each opens Payload's events list filtered to it
     (`calendarEventsHref`, `?where[calendar][equals]=`). "Add an event" above them: the district's
@@ -1018,7 +1024,7 @@ school managers too the same day (Jason: "school should get a similar workflow")
     out. A folder → its files, each opening `/admin/file-library?site&folder&file` (`fileHref`)
     with its details.
   - "All sites" / "All folders" go back a level. Each level is read over REST as the user when it
-    opens (`pagesQuery`, `boardFoldersQuery` + `boardsQuery`, `boardPostsQuery`, `calendarsQuery`, `allFoldersQuery`,
+    opens (`pagesQuery`, `boardFoldersQuery` + `boardsQuery`, `calendarsQuery`, `allFoldersQuery`,
     `filesQuery` in
     `site-flyout.ts`, pure), with "Loading…" in a status until it arrives and an alert if it
     fails; a level already read is kept, so going back is instant.

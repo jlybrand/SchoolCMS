@@ -399,7 +399,7 @@ export type FeedBlock = BlockBase & {
   limit: number
   /** What each post shows (Jason, 2026-12-03). */
   show: FeedShow
-  /** Newest first (featured posts on top), or A–Z by title. */
+  /** Newest first (featured posts on top), A–Z by title, or the boards' list order. */
   order: FeedOrder
 }
 
@@ -419,9 +419,10 @@ export type FeedShow = {
 
 /**
  * How a feed orders its posts (Jason, 2026-12-03). `date`: featured posts first, then newest
- * first. `title`: A–Z, featured or not — a chosen order is the order.
+ * first. `title`: A–Z. `list`: as the district arranged each board (`src/lib/list-order.ts`).
+ * Featured posts lead only under `date` — a chosen order is the order.
  */
-export type FeedOrder = 'date' | 'title'
+export type FeedOrder = 'date' | 'title' | 'list'
 
 /** A news feed READY TO RENDER: what `resolvePageBlocks` turns a `FeedBlock` into. */
 export type ResolvedFeedBlock = BlockBase & {

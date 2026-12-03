@@ -329,19 +329,19 @@ Digest lines: `{title} (announcement) — {school} — {wait}` for posts.
 
 Changed:
 
-| File                                                | Change                                                                                                                                     |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/collections/Posts.ts`                          | `board` (relationship, required, `filterOptions` same tenant); `tags` (hasMany, not sortable); `boardIsThisSchools` last in beforeValidate |
-| `src/collections/hooks/post-hooks.ts`               | `boardIsThisSchools`, `boardTitle`                                                                                                         |
-| `src/content/syndication.ts`                        | `FeedFilter`, `feedConstraint(tenantId, { boards, tags })`                                                                                 |
-| `src/content/posts.ts`                              | `listPosts(ctx, { limit, order, boards, tags })` → `feedConstraint`; `order` `date` (featured, then newest) or `title` (A–Z, `-id` tie)    |
-| `src/content/types.ts`, `post-mapper.ts`            | `Post.boardId`, `Post.tagIds`                                                                                                              |
-| `src/admin/Approvals/page-diff.ts`, `queue-data.ts` | Board and Tags rows; names read from `post-boards.title` / `post-tags.name`                                                                |
-| `src/admin/SchoolPlane/*`                           | `checkNewPost({ title, boards, board })`; the form asks "Which board is this for?" when there are several and sends `tenant` + `board`     |
-| `src/admin/A11yPatch/repairs.ts`                    | names Payload's list "someone is editing" lock from its tooltip                                                                            |
-| `src/payload.config.ts`                             | the three collections; `post-folders` and `post-boards` in the multi-tenant plugin                                                         |
-| `scripts/seed.ts`                                   | per site, when it has no boards: a folder named after it + a "News" board; tags Elementary, Middle, High when absent                       |
-| `tests/helpers/payload.ts`                          | `Fixtures.boardDistrict/boardA/boardB`; `boardFor(f, tenant)`                                                                              |
+| File                                                | Change                                                                                                                                                          |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/collections/Posts.ts`                          | `board` (relationship, required, `filterOptions` same tenant); `tags` (hasMany, not sortable); `boardIsThisSchools` last in beforeValidate                      |
+| `src/collections/hooks/post-hooks.ts`               | `boardIsThisSchools`, `boardTitle`                                                                                                                              |
+| `src/content/syndication.ts`                        | `FeedFilter`, `feedConstraint(tenantId, { boards, tags })`                                                                                                      |
+| `src/content/posts.ts`                              | `listPosts(ctx, { limit, order, boards, tags })` → `feedConstraint`; `order` `date` (featured, then newest), `title` (A–Z, `-id` tie) or `list` (§4 List order) |
+| `src/content/types.ts`, `post-mapper.ts`            | `Post.boardId`, `Post.tagIds`                                                                                                                                   |
+| `src/admin/Approvals/page-diff.ts`, `queue-data.ts` | Board and Tags rows; names read from `post-boards.title` / `post-tags.name`                                                                                     |
+| `src/admin/SchoolPlane/*`                           | `checkNewPost({ title, boards, board })`; the form asks "Which board is this for?" when there are several and sends `tenant` + `board`                          |
+| `src/admin/A11yPatch/repairs.ts`                    | names Payload's list "someone is editing" lock from its tooltip                                                                                                 |
+| `src/payload.config.ts`                             | the three collections; `post-folders` and `post-boards` in the multi-tenant plugin                                                                              |
+| `scripts/seed.ts`                                   | per site, when it has no boards: a folder named after it + a "News" board; tags Elementary, Middle, High when absent                                            |
+| `tests/helpers/payload.ts`                          | `Fixtures.boardDistrict/boardA/boardB`; `boardFor(f, tenant)`                                                                                                   |
 
 ### Access
 
@@ -360,6 +360,29 @@ Changed:
   every writer, and `boardIsThisSchools` refuses it again with "Choose one of this school's boards."
 - `feedConstraint(T, { boards, tags })` = `and: [syndicationConstraint(T), published, public,
 board in boards?, tags in tags?]`. Empty lists are no filter.
+
+### List order (Jason, 2026-12-03)
+
+| File                                            | Holds                                                                                                                                                                            |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/list-order.ts`                         | `inListOrder(posts, orders)`, `moveInList(ids, id, 'up'\|'down')`, `savedPostOrder(value)` — pure                                                                                |
+| `src/collections/PostBoards.ts`                 | hidden `postOrder` (json, post ids, top first); `revalidateOnReorder` (afterChange → `revalidateAllSites`); endpoint                                                             |
+| `src/collections/endpoints/board-order.ts`      | `POST /api/post-boards/:id/move` `{ post, direction }` → `movePostInList(req, board, post, direction)`; `boardPostsInListOrder(payload, board, saved, req?)`                     |
+| `src/admin/Announcements/AnnouncementsView.tsx` | a board's posts in list order (ids sliced 25 a page, then read as the viewer); "Order" column for the district; no board tree of its own — "Choose a board" opens the side panel |
+| `src/admin/Announcements/MoveInList.tsx`        | Move up / Move down (`aria-disabled` at the ends); focus returns to the pressed button after `router.refresh()`                                                                  |
+
+- The order is the BOARD's, never a post's: posts are versioned and reviewed, a board is not.
+- `inListOrder`: posts the board's order does not name (new, moved in) first, newest first; then
+  by place in their OWN board's order; several boards interleave by place; ties newest first.
+- `movePostInList`: district only (`forbidden`), board and post on it or `not-found`; saves the
+  board's WHOLE list (drafts included) with the one post swapped, as the district through the
+  board's update access.
+- `listPosts(ctx, { order: 'list' })`: every matching id + board + date, the boards' `postOrder`,
+  `inListOrder`, first `limit`, then those posts in full. Featured posts take their place.
+- The feed block's Order has "List order (as arranged on the Posts screen)" (`order: 'list'`).
+
+Tests: `tests/unit/lib/list-order.test.ts`; `tests/integration/board-order.test.ts`;
+`tests/e2e/board-order.spec.ts`.
 
 ### New announcement
 

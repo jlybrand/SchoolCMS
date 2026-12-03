@@ -336,6 +336,8 @@ export const feedBlock: Block = {
       options: [
         { label: 'Newest first (featured posts on top)', value: 'date' },
         { label: 'By title, A to Z', value: 'title' },
+        // As the district arranged each board with Move up / Move down (Jason, 2026-12-03).
+        { label: 'List order (as arranged on the Posts screen)', value: 'list' },
       ],
     },
     {

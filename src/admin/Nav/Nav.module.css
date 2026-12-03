@@ -110,6 +110,12 @@
   inline-size: min(360px, calc(100vw - var(--nav-width)));
 }
 
+@media (min-width: 769px) {
+  :global(html[data-dd2-panel-docked='true']) .flyout {
+    inline-size: min(360px, 40vw);
+  }
+}
+
 @keyframes slide-out {
   from {
     opacity: 0;
@@ -206,7 +212,20 @@
 }
 
 .site[aria-current='page'] {
+  padding-inline-start: 8px;
+  border-inline-start: 4px solid var(--theme-text);
   font-weight: 600;
+}
+
+/*
+ * Docked beside the Posts screen (Jason, 2026-12-03): the screen moves over by the panel's width,
+ * so the panel sits beside the board's posts instead of over them. Not on a phone, where the panel
+ * is the whole width and shuts when a post is opened.
+ */
+@media (min-width: 769px) {
+  :global(html[data-dd2-panel-docked='true'] .template-default__wrap) {
+    padding-inline-start: min(360px, 40vw);
+  }
 }
 
 .site:focus-visible {

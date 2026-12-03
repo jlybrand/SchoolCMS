@@ -636,11 +636,7 @@ adminTest.describe('district plane — whole screens', () => {
     const stored = await page.request.get(`/api/posts/${post.id}?draft=true&depth=0`)
     const { board } = (await stored.json()) as { board: number }
     await page.goto(`/admin/collections/posts?board=${board}`)
-    await auditScreen(
-      page,
-      '#announcements details[open] a[aria-current="page"]',
-      '#announcements tbody tr',
-    )
+    await auditScreen(page, '#announcements #choose-board', '#announcements tbody tr')
   })
   adminTest(`@a11y news and posts, no board chosen`, async ({ page }) => {
     await page.goto('/admin/collections/posts')

@@ -3,8 +3,7 @@
  * loaded in the admin and do not follow its dark theme (see `ReviewStatusField.module.css`).
  * `tests/e2e/admin-planes-axe.spec.ts` runs axe over it in both themes, as both planes.
  *
- * Logical properties only (CLAUDE.md rule 5): the tree sits at the inline start, so it moves to
- * the right in a right-to-left admin with no rule of its own.
+ * Logical properties only (CLAUDE.md rule 5).
  */
 
 .view {
@@ -19,17 +18,10 @@
   line-height: 1.2;
 }
 
-/* Tree beside the board on a wide screen; the board below the tree on a narrow one. */
-.layout {
+/* The board's posts, full width: its boards are in the panel beside the menu (Jason, 2026-12-03). */
+.single {
   display: grid;
   gap: 2rem;
-}
-
-@media (min-width: 60rem) {
-  .layout {
-    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
-    align-items: start;
-  }
 }
 
 /* Links, not Payload's button (a link too): it keeps its own colors, which pass in both themes. */
@@ -43,43 +35,35 @@
   color: var(--theme-elevation-800);
 }
 
-.site {
-  margin-block-end: 1.5rem;
-}
-
-.siteName {
-  margin-block: 0 0.5rem;
-  font-size: 1.125rem;
-}
-
-.folder {
-  margin-block-end: 0.5rem;
-  padding-block: 0.5rem;
-  padding-inline: 0.75rem;
+/* "Choose a board": a plain secondary button, as Delete and Move beside the posts. */
+.choose {
+  min-block-size: 2.25rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.875rem;
   border: 1px solid var(--theme-elevation-400);
   border-radius: 4px;
-  background: var(--theme-elevation-50);
-}
-
-.summary {
+  background: var(--theme-elevation-0);
+  color: var(--theme-elevation-800);
+  font: inherit;
+  font-size: 16px;
   cursor: pointer;
-  font-weight: 600;
 }
 
-.summary:focus-visible {
-  outline: 2px solid var(--theme-text);
+.choose:hover {
+  background: var(--theme-elevation-100);
+}
+
+.choose:focus-visible {
+  outline: 2px solid var(--theme-elevation-800);
   outline-offset: 2px;
 }
 
-.boards {
-  margin-block: 0.5rem 0;
-  padding-inline-start: 1rem;
-}
-
-/* The chosen board: bold and unmistakable, not color alone (WCAG 1.4.1). */
-.boardLink[aria-current='page'] {
-  font-weight: 700;
-  text-decoration-thickness: 3px;
+.startActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-block: 0 1rem;
 }
 
 .manage {

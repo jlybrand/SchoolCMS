@@ -1,4 +1,8 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+} from 'payload'
 import { ValidationError } from 'payload'
 
 import { relationshipIdOf } from '@/access/predicates'
@@ -6,7 +10,9 @@ import { schoolListReadAccess } from '@/access/post-structure'
 import { isDistrictAdmin } from '@/access/predicates'
 import { districtOnly } from '@/access/tenant-scoped'
 import type { AuthUser } from '@/access/types'
+import { moveInListEndpoint } from '@/collections/endpoints/board-order'
 import { boardLabel, boardTitle } from '@/collections/hooks/post-hooks'
+import { revalidateAllSites } from '@/collections/hooks/revalidate-on-publish'
 
 /**
  * `post-boards` — where an announcement is filed (Jason, 2026-10-28): one board per post, each
@@ -50,6 +56,18 @@ const placeInFolder: CollectionBeforeChangeHook = async ({ data, originalDoc, re
   return { ...data, title, label: boardLabel((site as { name?: unknown } | null)?.name, title) }
 }
 
+/**
+ * A board's list order changed (Jason, 2026-12-03): refresh every site. A feed on any site may
+ * show any board, and which feeds show which board is page content — 28 layout revalidations
+ * are cheaper than working it out, as for alerts.
+ */
+const revalidateOnReorder: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  if (JSON.stringify(doc.postOrder ?? null) !== JSON.stringify(previousDoc?.postOrder ?? null)) {
+    await revalidateAllSites(req, `board ${String(doc.id)} order`)
+  }
+  return doc
+}
+
 export const PostBoards: CollectionConfig = {
   slug: 'post-boards',
   labels: { singular: 'Board', plural: 'Post boards' },
@@ -78,7 +96,8 @@ export const PostBoards: CollectionConfig = {
     update: districtOnly,
     delete: districtOnly,
   },
-  hooks: { beforeChange: [placeInFolder] },
+  hooks: { beforeChange: [placeInFolder], afterChange: [revalidateOnReorder] },
+  endpoints: [moveInListEndpoint],
   fields: [
     {
       name: 'folder',
@@ -99,5 +118,15 @@ export const PostBoards: CollectionConfig = {
     },
     { name: 'title', type: 'text', admin: { hidden: true } },
     { name: 'label', type: 'text', admin: { hidden: true } },
+    {
+      /**
+       * The board's list order (Jason, 2026-12-03): post ids, top first, set by Move up / Move
+       * down on the Posts screen (`POST /api/post-boards/:id/move`). A post it does not name goes
+       * on top. Null until the district first arranges the board: newest first.
+       */
+      name: 'postOrder',
+      type: 'json',
+      admin: { hidden: true },
+    },
   ],
 }
