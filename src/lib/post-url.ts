@@ -1,4 +1,4 @@
-import type { ImageAsset, Locale, Post } from '@/content/types'
+import type { FeedShow, ImageAsset, Locale, Post } from '@/content/types'
 import { DEFAULT_LOCALE, localizedPath } from '@/lib/locales'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 import { publicUrlFor } from '@/lib/review-emails'
@@ -41,29 +41,53 @@ export const postHref = (
   )
 }
 
-/** The date as a reader says it, in the district's time zone. Null for none or not a date. */
-export const formatPostDate = (iso: string | null, locale: Locale): string | null => {
-  if (!iso) return null
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return null
+/**
+ * The date as a reader says it, in the district's time zone. Null for none or not a date.
+ *
+ * A feed may add the time, or show the time alone (Jason, 2026-12-03); neither is null.
+ */
+export const formatPostDate = (
+  iso: string | null,
+  locale: Locale,
+  { date = true, time = false }: { date?: boolean; time?: boolean } = {},
+): string | null => {
+  if (!iso || (!date && !time)) return null
+  const when = new Date(iso)
+  if (Number.isNaN(when.getTime())) return null
   return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'long',
+    ...(date ? { dateStyle: 'long' as const } : {}),
+    ...(time ? { timeStyle: 'short' as const } : {}),
     timeZone: DISTRICT_TIME_ZONE,
-  }).format(date)
+  }).format(when)
+}
+
+/** What a list shows of each announcement when nobody chose: everything but the time. */
+const SHOW_ALL: FeedShow = {
+  title: true,
+  date: true,
+  time: false,
+  summary: true,
+  thumbnail: true,
+  link: true,
 }
 
 /** One announcement as a list shows it. Everything already decided; the component only renders. */
 export type NewsItem = {
   id: string
-  title: string
-  /** Null when there is no address to link to (a shared post whose home is not known). */
+  /** Null when a feed shows no titles (Jason, 2026-12-03): the item has no headline. */
+  title: string | null
+  /**
+   * Null when there is no address to link to (a shared post whose home is not known), or when a
+   * feed does not link its titles.
+   */
   href: string | null
   date: { iso: string; label: string } | null
   /** The editor's summary, else the first paragraph, else none. */
   summary: string | null
   /**
    * The announcement's image as a thumbnail, with EMPTY alt text: the headline beside it already
-   * says what it is (Jason, 2026-11-13; WCAG 1.1.1). Null when it has none.
+   * says what it is (Jason, 2026-11-13; WCAG 1.1.1). With no headline it keeps its library alt
+   * text (2026-12-03). Null when it has none, or the feed shows no thumbnails.
    */
   thumbnail: ImageAsset | null
 }
@@ -71,15 +95,20 @@ export type NewsItem = {
 export const toNewsItems = (
   posts: readonly Post[],
   where: { siteTenantId: string; locale: Locale; serverUrl: string },
+  show: FeedShow = SHOW_ALL,
 ): NewsItem[] =>
   posts.map((post) => {
-    const label = formatPostDate(post.publishedDate, where.locale)
+    const label = formatPostDate(post.publishedDate, where.locale, show)
     return {
       id: post.id,
-      title: post.title,
-      href: postHref(post, where),
+      title: show.title ? post.title : null,
+      href: show.title && show.link ? postHref(post, where) : null,
       date: label && post.publishedDate ? { iso: post.publishedDate, label } : null,
-      summary: post.excerpt ?? excerptOf(post.body),
-      thumbnail: post.image ? { ...post.image, alt: '' } : null,
+      summary: show.summary ? (post.excerpt ?? excerptOf(post.body)) : null,
+      // With no headline beside it the image says what the post shows: it keeps its alt text.
+      thumbnail:
+        show.thumbnail && post.image
+          ? { ...post.image, alt: show.title ? '' : post.image.alt }
+          : null,
     }
   })

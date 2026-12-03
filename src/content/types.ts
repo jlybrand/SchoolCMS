@@ -397,7 +397,31 @@ export type FeedBlock = BlockBase & {
   tags: string[]
   /** 1-10. */
   limit: number
+  /** What each post shows (Jason, 2026-12-03). */
+  show: FeedShow
+  /** Newest first (featured posts on top), or A–Z by title. */
+  order: FeedOrder
 }
+
+/**
+ * Which parts of each post a feed shows (Jason, 2026-12-03). Never all off — the mapper shows the
+ * title then — and `link` is never on without the title: there would be nothing to click.
+ */
+export type FeedShow = {
+  title: boolean
+  date: boolean
+  time: boolean
+  summary: boolean
+  thumbnail: boolean
+  /** The title links to the post. */
+  link: boolean
+}
+
+/**
+ * How a feed orders its posts (Jason, 2026-12-03). `date`: featured posts first, then newest
+ * first. `title`: A–Z, featured or not — a chosen order is the order.
+ */
+export type FeedOrder = 'date' | 'title'
 
 /** A news feed READY TO RENDER: what `resolvePageBlocks` turns a `FeedBlock` into. */
 export type ResolvedFeedBlock = BlockBase & {

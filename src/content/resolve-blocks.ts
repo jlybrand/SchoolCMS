@@ -54,13 +54,22 @@ const LIST_DAYS_AHEAD = 365
 const GRID_MONTHS = 12
 
 const resolveFeed = async (ctx: ContentContext, block: FeedBlock, { serverUrl }: Options) => {
-  const posts = await listPosts(ctx, { boards: block.boards, tags: block.tags, limit: block.limit })
+  const posts = await listPosts(ctx, {
+    boards: block.boards,
+    tags: block.tags,
+    limit: block.limit,
+    order: block.order,
+  })
   if (posts.length === 0) return null
   return {
     kind: 'feed' as const,
     id: block.id,
     heading: block.heading,
-    items: toNewsItems(posts, { siteTenantId: ctx.tenant.id, locale: ctx.locale, serverUrl }),
+    items: toNewsItems(
+      posts,
+      { siteTenantId: ctx.tenant.id, locale: ctx.locale, serverUrl },
+      block.show,
+    ),
     moreHref: localizedPath(NEWS_PATH, ctx.locale),
   }
 }

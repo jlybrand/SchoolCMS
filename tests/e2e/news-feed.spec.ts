@@ -53,7 +53,7 @@ const boardOf = async (admin: APIRequestContext, hostname: string) => {
 const pageWithFeed = async (
   admin: APIRequestContext,
   hostname: string,
-  feed: { heading: string; boards: number[] },
+  feed: { heading: string; boards: number[]; order?: string; show?: Record<string, boolean> },
 ) => {
   const tenant = await tenantIdFor(admin, hostname)
   const slug = `feed-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
@@ -64,7 +64,7 @@ const pageWithFeed = async (
       slug,
       visibility: 'public',
       // Ten, the most: specs running alongside publish district announcements too.
-      layout: [{ blockType: 'feed', heading: feed.heading, boards: feed.boards, limit: 10 }],
+      layout: [{ blockType: 'feed', limit: 10, ...feed }],
       _status: 'published',
     },
   })
@@ -163,6 +163,77 @@ test.describe('a news feed on a page', () => {
       await expect(page.getByText('School A news')).toHaveCount(0)
     } finally {
       await admin.delete(`/api/pages/${made.id}`)
+      await admin.delete(`/api/post-boards/${board}`)
+      await admin.delete(`/api/post-folders/${folderId}`)
+      await admin.dispose()
+    }
+  })
+
+  /**
+   * A feed's order and display choices (Jason, 2026-12-03), on a board of its own so no other
+   * spec's posts land in it mid-run: A–Z by title, the time shown, no summary, titles not linked.
+   */
+  test('a feed by title, with the time, no summary and unlinked titles', async ({
+    page,
+    baseURL,
+  }) => {
+    const admin = await asDistrict(baseURL)
+    const tenant = await tenantIdFor(admin, 'b.localhost')
+    const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+    const folder = await admin.post('/api/post-folders?depth=0', {
+      data: { tenant, name: `Ordered feed ${stamp}` },
+    })
+    expect(folder.ok(), await folder.text()).toBe(true)
+    const folderId = ((await folder.json()) as { doc: { id: number } }).doc.id
+    const madeBoard = await admin.post('/api/post-boards?depth=0', {
+      data: { tenant, folder: folderId, name: `Ordered ${stamp}` },
+    })
+    expect(madeBoard.ok(), await madeBoard.text()).toBe(true)
+    const board = ((await madeBoard.json()) as { doc: { id: number } }).doc.id
+    const post = async (title: string) => {
+      const res = await admin.post('/api/posts?depth=0', {
+        data: {
+          tenant,
+          board,
+          title,
+          body: BODY,
+          excerpt: `Summary of ${title}`,
+          visibility: 'public',
+          _status: 'published',
+        },
+      })
+      expect(res.ok(), await res.text()).toBe(true)
+      return ((await res.json()).doc as { id: number }).id
+    }
+    // Made Zebra first, Apple last: newest first would put Apple on top either way, so make the
+    // alphabet disagree with the dates.
+    const apple = await post(`Apple ${stamp}`)
+    const zebra = await post(`Zebra ${stamp}`)
+    const made = await pageWithFeed(admin, 'b.localhost', {
+      heading: 'Ordered news',
+      boards: [board],
+      order: 'title',
+      show: { title: true, link: false, date: true, time: true, summary: false, thumbnail: true },
+    })
+    try {
+      const feed = page.getByRole('region', { name: 'Ordered news' })
+      await expect(async () => {
+        await page.goto(siteUrl(baseURL, 'b.localhost', `/${made.slug}`))
+        await expect(feed).toBeVisible({ timeout: 1_000 })
+      }).toPass({ timeout: 15_000 })
+
+      await expect(feed.getByRole('heading', { level: 3 })).toHaveText([
+        `Apple ${stamp}`,
+        `Zebra ${stamp}`,
+      ])
+      // Not linked: "More news" is the feed's only link.
+      await expect(feed.getByRole('link')).toHaveText(['More news'])
+      await expect(feed.getByText('Summary of')).toHaveCount(0)
+      await expect(feed.locator('time').first()).toHaveText(/ at \d{1,2}:\d{2}\s[AP]M$/)
+    } finally {
+      await admin.delete(`/api/pages/${made.id}`)
+      await admin.delete(`/api/posts/${apple}`)
+      await admin.delete(`/api/posts/${zebra}`)
       await admin.delete(`/api/post-boards/${board}`)
       await admin.delete(`/api/post-folders/${folderId}`)
       await admin.dispose()

@@ -48,3 +48,30 @@ export const Default: Story = { args: { block: block(), baseLevel: 2 } }
 
 /** Without a heading, the headlines take the block's own level. */
 export const WithoutAHeading: Story = { args: { block: block({ heading: null }), baseLevel: 2 } }
+
+/**
+ * A feed showing the date and time, titles not linked (Jason, 2026-12-03): each headline is plain
+ * text, and "More news" is the only link.
+ */
+export const TimeAndUnlinkedTitles: Story = {
+  args: {
+    block: block({
+      items: block().items.map((item) => ({
+        ...item,
+        href: null,
+        date: item.date && { ...item.date, label: `${item.date.label} at 11:00 AM` },
+      })),
+    }),
+    baseLevel: 2,
+  },
+}
+
+/** A feed showing no titles: each post is its date and summary, with no heading. */
+export const NoTitles: Story = {
+  args: {
+    block: block({
+      items: block().items.map((item) => ({ ...item, title: null, href: null })),
+    }),
+    baseLevel: 2,
+  },
+}

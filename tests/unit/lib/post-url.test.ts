@@ -59,6 +59,22 @@ describe('formatPostDate', () => {
     expect(formatPostDate(null, 'en')).toBeNull()
     expect(formatPostDate('soon', 'en')).toBeNull()
   })
+
+  /** A feed may show the time too, or the time alone (Jason, 2026-12-03). */
+  it('with the time, in the district’s time zone', () => {
+    // 18:30 UTC is 2:30 PM in South Carolina in October (EDT).
+    const iso = '2026-10-28T18:30:00.000Z'
+    expect(formatPostDate(iso, 'en', { date: true, time: true })).toBe(
+      'October 28, 2026 at 2:30 PM',
+    )
+    expect(formatPostDate(iso, 'en', { date: false, time: true })).toBe('2:30 PM')
+  })
+
+  it('neither date nor time is nothing', () => {
+    expect(
+      formatPostDate('2026-10-28T18:30:00.000Z', 'en', { date: false, time: false }),
+    ).toBeNull()
+  })
 })
 
 describe('toNewsItems — a list of announcements, ready to render', () => {
@@ -109,5 +125,58 @@ describe('toNewsItems — a list of announcements, ready to render', () => {
 
   it('no date is no date line, not "Invalid Date"', () => {
     expect(toNewsItems([{ ...post, publishedDate: null }], where)[0]!.date).toBeNull()
+  })
+
+  /**
+   * A feed's choices (Jason, 2026-12-03): each part of an announcement shown or not. What is not
+   * shown is not in the item, so the renderer has nothing to decide.
+   */
+  describe('with a feed’s display choices', () => {
+    const image = { src: '/gym.webp', width: 1600, height: 1067, alt: 'The gym', srcSet: 'x 400w' }
+    const all = { title: true, date: true, time: false, summary: true, thumbnail: true, link: true }
+
+    it('everything on but the time is what a list shows without choices', () => {
+      expect(toNewsItems([{ ...post, image }], where, all)).toEqual(
+        toNewsItems([{ ...post, image }], where),
+      )
+    })
+
+    it('the time joins the date', () => {
+      expect(toNewsItems([post], where, { ...all, time: true })[0]!.date).toEqual({
+        iso: '2026-10-28T15:00:00.000Z',
+        label: 'October 28, 2026 at 11:00 AM',
+      })
+    })
+
+    it('no date and no time is no date line', () => {
+      expect(toNewsItems([post], where, { ...all, date: false })[0]!.date).toBeNull()
+    })
+
+    it('no summary, no thumbnail', () => {
+      const [item] = toNewsItems([{ ...post, image }], where, {
+        ...all,
+        summary: false,
+        thumbnail: false,
+      })
+      expect(item!.summary).toBeNull()
+      expect(item!.thumbnail).toBeNull()
+    })
+
+    it('a title not linked is plain text', () => {
+      const [item] = toNewsItems([post], where, { ...all, link: false })
+      expect(item!.title).toBe('Picture day')
+      expect(item!.href).toBeNull()
+    })
+
+    /**
+     * With no headline beside it, the image is no longer decoration: it keeps the library's alt
+     * text, so a screen reader still hears what the announcement shows (WCAG 1.1.1).
+     */
+    it('no title: no headline and no link, and the thumbnail keeps its alt text', () => {
+      const [item] = toNewsItems([{ ...post, image }], where, { ...all, title: false })
+      expect(item!.title).toBeNull()
+      expect(item!.href).toBeNull()
+      expect(item!.thumbnail).toEqual(image)
+    })
   })
 })

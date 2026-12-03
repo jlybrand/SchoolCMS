@@ -506,6 +506,31 @@ describe('NewsFeed', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
+  /**
+   * A feed showing no titles (Jason, 2026-12-03): each announcement is its date, words or picture,
+   * with no headline — and so no heading, rather than an empty one.
+   */
+  it('an announcement with no title has no heading', () => {
+    const [item] = feed().items
+    const { container } = renderComponent(
+      <BlockList
+        blocks={[feed({ items: [{ ...item!, title: null, href: null }] })]}
+        childPages={[]}
+      />,
+    )
+    expect(container.querySelectorAll('li h3')).toHaveLength(0)
+    expect(container.querySelector('li')!.textContent).toContain('Schools are closed.')
+  })
+
+  it('a title not linked is a heading of plain text', () => {
+    const [item] = feed().items
+    const { container } = renderComponent(
+      <BlockList blocks={[feed({ items: [{ ...item!, href: null }] })]} childPages={[]} />,
+    )
+    expect(container.querySelector('li h3')!.textContent).toBe('Snow day')
+    expect(container.querySelector('li h3 a')).toBeNull()
+  })
+
   it('renders nothing with no items — the resolve pass drops it, and the renderer agrees', () => {
     const { container } = renderComponent(
       <BlockList blocks={[feed({ items: [] })]} childPages={[]} />,

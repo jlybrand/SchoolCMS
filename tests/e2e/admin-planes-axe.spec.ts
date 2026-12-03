@@ -444,6 +444,10 @@ adminTest.describe('district plane — whole screens', () => {
       '#field-layout__0__boards input[aria-label="Boards"]',
       '#field-layout__0__tags input[aria-label="Only these tags"]',
       '#field-layout__0__limit',
+      // Order and what each post shows (Jason, 2026-12-03).
+      '#field-layout__0__order',
+      '#field-layout__0__show__title',
+      '#field-layout__0__show__time',
       // The block row's controls, named by the patch.
       '.collapsible__drag[aria-label="Reorder"]',
       '.array-actions__button[aria-label="Row actions"]',

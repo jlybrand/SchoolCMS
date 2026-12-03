@@ -334,7 +334,7 @@ Changed:
 | `src/collections/Posts.ts`                          | `board` (relationship, required, `filterOptions` same tenant); `tags` (hasMany, not sortable); `boardIsThisSchools` last in beforeValidate |
 | `src/collections/hooks/post-hooks.ts`               | `boardIsThisSchools`, `boardTitle`                                                                                                         |
 | `src/content/syndication.ts`                        | `FeedFilter`, `feedConstraint(tenantId, { boards, tags })`                                                                                 |
-| `src/content/posts.ts`                              | `listPosts(ctx, { limit, boards, tags })` → `feedConstraint`                                                                               |
+| `src/content/posts.ts`                              | `listPosts(ctx, { limit, order, boards, tags })` → `feedConstraint`; `order` `date` (featured, then newest) or `title` (A–Z, `-id` tie)    |
 | `src/content/types.ts`, `post-mapper.ts`            | `Post.boardId`, `Post.tagIds`                                                                                                              |
 | `src/admin/Approvals/page-diff.ts`, `queue-data.ts` | Board and Tags rows; names read from `post-boards.title` / `post-tags.name`                                                                |
 | `src/admin/SchoolPlane/*`                           | `checkNewPost({ title, boards, board })`; the form asks "Which board is this for?" when there are several and sends `tenant` + `board`     |
@@ -446,26 +446,26 @@ write revalidates nothing.
 
 ### Files
 
-| File                                    | Holds                                                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `src/content/resolve-blocks.ts`         | `resolvePageBlocks(ctx, blocks, { serverUrl })` → `ResolvedPageBlock[]`                                |
-| `src/blocks/NewsFeed/`                  | `NewsFeed` — renders a `ResolvedFeedBlock`; story                                                      |
-| `src/lib/cross-tenant-relationships.ts` | `crossTenantRelationships(config)` — last in `plugins`                                                 |
-| `tests/e2e/news-feed.spec.ts`           | a feed on School B's page: shared district news, link home, refresh on publish, hidden when empty, axe |
+| File                                    | Holds                                                                                                                                           |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/content/resolve-blocks.ts`         | `resolvePageBlocks(ctx, blocks, { serverUrl })` → `ResolvedPageBlock[]`                                                                         |
+| `src/blocks/NewsFeed/`                  | `NewsFeed` — renders a `ResolvedFeedBlock`; story                                                                                               |
+| `src/lib/cross-tenant-relationships.ts` | `crossTenantRelationships(config)` — last in `plugins`                                                                                          |
+| `tests/e2e/news-feed.spec.ts`           | a feed on School B's page: shared district news, link home, refresh on publish, hidden when empty, by title + time + unlinked + no summary, axe |
 
 Changed:
 
-| File                                             | Change                                                                                                                                 |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/content/types.ts`                           | `FeedBlock` (stored), `ResolvedFeedBlock`, `PageBlock` + feed, `ResolvedPageBlock`                                                     |
-| `src/content/blocks.ts`                          | `toFeed`: boards (≥1, else dropped), tags, heading, `limit` 1–10 (default 5)                                                           |
-| `src/collections/blocks/index.ts`                | `feedBlock` (slug `feed`, "News feed"): heading, boards (required, not sortable, `custom.crossTenant`), tags (not sortable), limit     |
-| `src/blocks/BlockList.tsx`                       | `blocks: ResolvedPageBlock[]`; `case 'feed'`; drops a feed with no items                                                               |
-| `[[...segments]]/page.tsx`                       | `resolvePageBlocks(ctx, page.layout, { serverUrl })` before `BlockList`                                                                |
-| `src/collections/PostBoards.ts`, `post-hooks.ts` | `label` = `boardLabel(site name, title)` = "Site · Folder → Board"; `useAsTitle: 'label'`                                              |
-| `src/admin/A11yPatch/repairs.ts`                 | names `.collapsible__drag` "Reorder", `.array-actions__button` "Row actions", `.clipboard-action__popup .popup-button` "Copy or paste" |
-| `src/app/(payload)/admin-overrides.css`          | `.blocks-field__drawer-toggler:not(:disabled) .btn` color                                                                              |
-| `src/payload.config.ts`                          | `crossTenantRelationships` after `multiTenantPlugin`                                                                                   |
+| File                                             | Change                                                                                                                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/content/types.ts`                           | `FeedBlock` (stored), `ResolvedFeedBlock`, `PageBlock` + feed, `ResolvedPageBlock`                                                                                                                                                   |
+| `src/content/blocks.ts`                          | `toFeed`: boards (≥1, else dropped), tags, heading, `limit` 1–10 (default 5), `order` (`date` unless `title`), `show` (`feedShow`: unset = default, title + link only; none on → title; no title → no link)                          |
+| `src/collections/blocks/index.ts`                | `feedBlock` (slug `feed`, "News feed"): heading, boards (required, not sortable, `custom.crossTenant`), tags (not sortable), limit, `order` radio, `show` group (title, link [shown while title on], date, time, summary, thumbnail) |
+| `src/blocks/BlockList.tsx`                       | `blocks: ResolvedPageBlock[]`; `case 'feed'`; drops a feed with no items                                                                                                                                                             |
+| `[[...segments]]/page.tsx`                       | `resolvePageBlocks(ctx, page.layout, { serverUrl })` before `BlockList`                                                                                                                                                              |
+| `src/collections/PostBoards.ts`, `post-hooks.ts` | `label` = `boardLabel(site name, title)` = "Site · Folder → Board"; `useAsTitle: 'label'`                                                                                                                                            |
+| `src/admin/A11yPatch/repairs.ts`                 | names `.collapsible__drag` "Reorder", `.array-actions__button` "Row actions", `.clipboard-action__popup .popup-button` "Copy or paste"                                                                                               |
+| `src/app/(payload)/admin-overrides.css`          | `.blocks-field__drawer-toggler:not(:disabled) .btn` color                                                                                                                                                                            |
+| `src/payload.config.ts`                          | `crossTenantRelationships` after `multiTenantPlugin`                                                                                                                                                                                 |
 
 ### The two passes
 
@@ -474,7 +474,7 @@ Changed:
 | `toPageBlocks`      | `layout` rows | `PageBlock[]` — a feed is its settings                                                                 | yes              |
 | `resolvePageBlocks` | `PageBlock[]` | `ResolvedPageBlock[]` — a feed is `{ heading, items: NewsItem[], moreHref }`; an empty feed is dropped | no (reads posts) |
 
-Feed → `listPosts(ctx, { boards, tags, limit })` → `toNewsItems(posts, { siteTenantId, locale, serverUrl })`; `moreHref` = `localizedPath('/news', locale)`.
+Feed → `listPosts(ctx, { boards, tags, limit, order })` → `toNewsItems(posts, { siteTenantId, locale, serverUrl }, show)`; `moreHref` = `localizedPath('/news', locale)`. `toNewsItems` nulls what `show` turns off (title, href, date via `formatPostDate(iso, locale, { date, time })`, summary, thumbnail); with no title a thumbnail keeps its library alt. `NewsList` draws no heading for a null title.
 
 ### Rendering
 
