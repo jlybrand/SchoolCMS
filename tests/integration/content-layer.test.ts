@@ -570,6 +570,7 @@ describe('getSettings', () => {
       collection: 'resources',
       data: {
         tenant: Number(tenant.id),
+        folder: fixtures.fileFolders[Number(tenant.id)],
         title: 'School front',
         alt: 'The front of Bravo School',
       } as never,

@@ -208,7 +208,7 @@ describe('findUncheckedDocuments — the not-checked work queue', () => {
   const upload = async (tenant: number, data: Record<string, unknown>, image = false) =>
     payload.create({
       collection: 'resources',
-      data: { tenant, title: 'A file', ...data } as never,
+      data: { tenant, folder: f.fileFolders[tenant], title: 'A file', ...data } as never,
       file: image ? await tinyPng() : tinyPdf(),
       overrideAccess: true,
     })

@@ -1,14 +1,17 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, request as playwrightRequest, type Page } from '@playwright/test'
 
-import { ADMIN_STORAGE_STATE, adminCredentials } from './support/admin-session'
+import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
+import { fileFolderFor } from './support/file-folder'
 import { uniqueTitle } from './support/fixture-pages'
 import { followLink } from './support/follow-link'
-import { schoolTest } from './support/school-session'
+import { schoolTest, tenantIdFor } from './support/school-session'
 
 /**
  * "Upload a file" on the school plane (Jason, 2026-11-13): a school's upload to its own library,
- * no approval. From the start screen; the form asks only what the chosen file's kind needs —
+ * no approval. THE FOLDER FIRST (Jason, 2026-12-07: every file is in a folder) — one of the
+ * site's, or a new one named in the form; the district uploads here too, starting from a site and
+ * folder in the address. From the start screen; the form asks only what the chosen file's kind needs —
  * alt text or "decorative" for an image, the accessibility answer for a document — and says
  * what's missing beside each field. Built, then locked here (CLAUDE.md: admin views are not
  * test-first); the rules are `tests/unit/admin/upload-file.test.ts`.
@@ -64,18 +67,24 @@ schoolTest.describe('a school uploads a file', () => {
     async ({ page, baseURL }) => {
       const district = await asDistrict(baseURL)
       const title = uniqueTitle('Science fair')
+      const folderName = uniqueTitle('Science')
       try {
         await page.goto('/admin')
         await page.getByRole('link', { name: /^Upload a file/ }).click({ timeout: 20_000 })
         await expect(page).toHaveURL(/\/admin\/upload-file$/)
         await expect(page.getByRole('heading', { name: 'Upload a file', level: 1 })).toBeVisible()
 
-        // Nothing chosen: what's missing, beside each field.
+        // Nothing chosen: what's missing, beside each field — the folder first.
         await page.getByRole('button', { name: 'Upload' }).click()
+        await expect(page.getByText('Choose a folder for this file.')).toBeVisible()
         await expect(page.getByText('Choose a file to upload.')).toBeVisible()
         await expect(page.getByText('Give the file a title.')).toBeVisible()
-        await expect(page.getByLabel('The file')).toBeFocused()
+        await expect(page.getByLabel('Which folder?')).toBeFocused()
         expect(await blockingViolations(page)).toEqual([])
+
+        // A new folder, named here.
+        await page.getByLabel('Which folder?').selectOption({ label: 'A new folder…' })
+        await page.getByLabel('New folder’s name').fill(folderName)
 
         // An image: its title starts from the name; it asks for alt text.
         await page.getByLabel('The file').setInputFiles({
@@ -96,7 +105,7 @@ schoolTest.describe('a school uploads a file', () => {
         await page.getByLabel('Describe the image').fill('Students showing their volcano')
         await page.getByRole('button', { name: 'Upload' }).click()
         await expect(page.locator('#upload-file').getByRole('status')).toContainText(
-          `Uploaded “${title}” to your school’s library.`,
+          `Uploaded “${title}” to the folder “${folderName}”.`,
           { timeout: 20_000 },
         )
         expect(await blockingViolations(page)).toEqual([])
@@ -106,15 +115,23 @@ schoolTest.describe('a school uploads a file', () => {
             `/api/resources?where[title][equals]=${encodeURIComponent(title)}&depth=1`,
           )
         ).json()) as {
-          docs: { id: number; alt: string; kind: string; tenant: { hostname: string } }[]
+          docs: {
+            id: number
+            alt: string
+            kind: string
+            tenant: { hostname: string }
+            folder: { id: number; name: string; parent: unknown }
+          }[]
         }
         expect(found.docs).toHaveLength(1)
         expect(found.docs[0]).toMatchObject({
           alt: 'Students showing their volcano',
           kind: 'image',
           tenant: { hostname: 'a.localhost' },
+          folder: { name: folderName, parent: null },
         })
         await district.delete(`/api/resources/${found.docs[0]!.id}`)
+        await district.delete(`/api/resource-folders/${found.docs[0]!.folder.id}`)
       } finally {
         await district.dispose()
       }
@@ -127,7 +144,9 @@ schoolTest.describe('a school uploads a file', () => {
       const district = await asDistrict(baseURL)
       const title = uniqueTitle('Lunch menu')
       try {
+        const general = await fileFolderFor(district, await tenantIdFor(district, 'a.localhost'))
         await page.goto('/admin/upload-file')
+        await page.getByLabel('Which folder?').selectOption(String(general))
         await page.getByLabel('The file').setInputFiles({
           name: 'lunch-menu.pdf',
           mimeType: 'application/pdf',
@@ -152,8 +171,9 @@ schoolTest.describe('a school uploads a file', () => {
           await district.get(
             `/api/resources?where[title][equals]=${encodeURIComponent(title)}&depth=0`,
           )
-        ).json()) as { docs: { id: number; remediationStatus: string }[] }
+        ).json()) as { docs: { id: number; remediationStatus: string; folder: number }[] }
         expect(found.docs[0]?.remediationStatus).toBe('not-attested')
+        expect(found.docs[0]?.folder).toBe(general)
         await district.delete(`/api/resources/${found.docs[0]!.id}`)
       } finally {
         await district.dispose()
@@ -171,6 +191,53 @@ schoolTest.describe('a school uploads a file', () => {
         page.getByRole('link', { name: 'Upload a file' }),
         /\/admin\/upload-file$/,
       )
+    },
+  )
+})
+
+adminTest.describe('the district uploads a file', () => {
+  adminTest.skip(credentials === null, SKIP)
+
+  adminTest(
+    '@a11y the site first, then its folder; the address can start both',
+    async ({ page }) => {
+      const tenant = await tenantIdFor(page.request, 'b.localhost')
+      const general = await fileFolderFor(page.request, tenant)
+      const title = uniqueTitle('Field day')
+
+      // No site yet: the folder is asked once a site is chosen.
+      await page.goto('/admin/upload-file')
+      await expect(page.getByLabel('Which site is this file for?')).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByLabel('Which folder?')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Upload' }).click()
+      await expect(page.getByText('Choose which site this file is for.')).toBeVisible()
+      expect(await blockingViolations(page)).toEqual([])
+
+      // Started from a site and folder (the Files panel's "Upload a file here").
+      await page.goto(`/admin/upload-file?site=${tenant}&folder=${general}`)
+      await expect(page.getByLabel('Which site is this file for?')).toHaveValue(String(tenant), {
+        timeout: 20_000,
+      })
+      await expect(page.getByLabel('Which folder?')).toHaveValue(String(general))
+      await page.getByLabel('The file').setInputFiles({
+        name: 'field-day.png',
+        mimeType: 'image/png',
+        buffer: PNG,
+      })
+      await page.getByLabel('Title').fill(title)
+      await page.getByLabel('Describe the image').fill('Students racing on the field')
+      await page.getByRole('button', { name: 'Upload' }).click()
+      await expect(page.locator('#upload-file').getByRole('status')).toContainText(
+        `Uploaded “${title}” to the folder “General”.`,
+        { timeout: 20_000 },
+      )
+      const found = (await (
+        await page.request.get(
+          `/api/resources?where[title][equals]=${encodeURIComponent(title)}&depth=0`,
+        )
+      ).json()) as { docs: { id: number; folder: number; tenant: number }[] }
+      expect(found.docs[0]).toMatchObject({ folder: general, tenant })
+      await page.request.delete(`/api/resources/${found.docs[0]!.id}`)
     },
   )
 })

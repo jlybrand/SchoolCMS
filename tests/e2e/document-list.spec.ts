@@ -13,6 +13,7 @@ import { ADMIN_STORAGE_STATE, adminCredentials } from './support/admin-session'
 import { uniqueTitle } from './support/fixture-pages'
 import { tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * The Document list block on a public page (Jason, 2026-11-16): one folder's documents, A–Z, each
@@ -47,7 +48,7 @@ const upload = async (admin: APIRequestContext, data: Record<string, unknown>): 
   const res = await admin.post('/api/resources?depth=0', {
     multipart: {
       file: { name: pdf.name, mimeType: pdf.mimetype, buffer: pdf.data },
-      _payload: JSON.stringify(data),
+      _payload: JSON.stringify(await withFileFolder(admin, data)),
     },
   })
   expect(res.ok(), await res.text()).toBe(true)

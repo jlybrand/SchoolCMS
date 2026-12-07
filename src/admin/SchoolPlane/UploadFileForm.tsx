@@ -1,6 +1,7 @@
 'use client'
 
 import { useConfig } from '@payloadcms/ui'
+import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import { kindOf } from '@/lib/resources'
@@ -16,21 +17,24 @@ import {
 } from './upload-file'
 
 type Errors = Partial<Record<UploadField, string>>
+type Id = FolderOption['id']
 
 const FIELD_ORDER: readonly UploadField[] = [
   'school',
+  'folder',
   'file',
   'title',
   'alt',
   'remediationStatus',
-  'folder',
 ]
 
 /** The library's accepted types, for the file picker — images and documents only. */
 const ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx'
 
 /**
- * The school's upload (Jason, 2026-11-13). It asks only what the chosen file's KIND needs: alt
+ * The upload (Jason, 2026-11-13; the district's too since 2026-12-07). THE FOLDER FIRST (Jason,
+ * 2026-12-07: every file is in a folder): the site's folders, or "A new folder…", named here and
+ * made before the file goes in it. Then it asks only what the chosen file's KIND needs: alt
  * text, or "decorative", for an image; the accessibility answer for a document. The rules and
  * the words are `checkUpload`'s, the server's own (`resourceProblems`). The file goes to
  * `POST /api/resources` as multipart, with the rest as `_payload`.
@@ -40,10 +44,16 @@ const ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xls,.
  */
 export const UploadFileForm = ({
   schools,
-  folders,
+  folders: given,
+  startSite = null,
+  startFolder = null,
 }: {
   schools: readonly SchoolOption[]
   folders: readonly FolderOption[]
+  /** `?site=`: the site to start on, when it is one of the choices. */
+  startSite?: string | null
+  /** `?folder=`: the folder to start on, when it is one of that site's. */
+  startFolder?: string | null
 }) => {
   const {
     config: {
@@ -56,7 +66,21 @@ export const UploadFileForm = ({
   const doneRef = useRef<HTMLParagraphElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [title, setTitle] = useState('')
-  const [school, setSchool] = useState(schools.length === 1 ? String(schools[0]!.id) : '')
+  const router = useRouter()
+  const [school, setSchool] = useState(
+    schools.length === 1
+      ? String(schools[0]!.id)
+      : schools.some((s) => String(s.id) === startSite)
+        ? String(startSite)
+        : '',
+  )
+  /** Folders made here are added, so the next upload can choose them too. */
+  const [folders, setFolders] = useState<readonly FolderOption[]>(given)
+  const [folder, setFolder] = useState(() =>
+    given.some((f) => String(f.id) === startFolder && String(f.tenant) === school)
+      ? String(startFolder)
+      : '',
+  )
   const [decorative, setDecorative] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState<string | null>(null)
@@ -90,7 +114,8 @@ export const UploadFileForm = ({
       remediationStatus: form.get('remediationStatus') ?? undefined,
       description: form.get('description') ?? undefined,
       tagsText: form.get('tagsText') ?? undefined,
-      folder: form.get('folder') ?? undefined,
+      folder,
+      newFolder: form.get('newFolder') ?? undefined,
       school,
       schools: schools.map((s) => s.id),
       folders,
@@ -108,9 +133,36 @@ export const UploadFileForm = ({
     setBusy(true)
 
     try {
+      const data = { ...check.data }
+      let folderName = folders.find((f) => String(f.id) === folder)?.label ?? ''
+      // "A new folder": made first, at the top of the site's library; the file goes in it.
+      if (check.newFolder !== null) {
+        const made = await fetch(`${api}/resource-folders?depth=0`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: check.newFolder, tenant: check.school }),
+        })
+        const madeJson = (await made.json().catch(() => null)) as { doc?: { id?: Id } } | null
+        if (!made.ok || madeJson?.doc?.id === undefined) {
+          const explained = explainUploadError(madeJson)
+          // The folder's refusal (its name, say) beside the folder; anything else as one sentence.
+          const said = Object.values(explained.fields)[0]
+          setErrors(said ? { folder: said } : {})
+          setFailure(said ? null : explained.failure)
+          setBusy(false)
+          return
+        }
+        const id = madeJson.doc.id
+        data.folder = id
+        folderName = check.newFolder
+        setFolders((all) => [...all, { id, tenant: check.school, label: check.newFolder! }])
+        setFolder(String(id))
+        router.refresh()
+      }
       const body = new FormData()
       body.append('file', file as File)
-      body.append('_payload', JSON.stringify(check.data))
+      body.append('_payload', JSON.stringify(data))
       const res = await fetch(`${api}/resources?depth=0`, {
         method: 'POST',
         credentials: 'include',
@@ -118,7 +170,7 @@ export const UploadFileForm = ({
       })
       const json: unknown = await res.json().catch(() => null)
       if (res.ok) {
-        setDone(`Uploaded “${String(check.data.title)}” to your school’s library.`)
+        setDone(`Uploaded “${String(data.title)}” to the folder “${folderName}”.`)
         formRef.current?.reset()
         setFile(null)
         setTitle('')
@@ -170,35 +222,80 @@ export const UploadFileForm = ({
       ) : null}
 
       {schools.length > 1 ? (
-        <fieldset className={styles.field} {...invalid('school')}>
-          <legend className={styles.label}>Which school is this file for?</legend>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={fieldId('school')}>
+            Which site is this file for?
+          </label>
           {error('school')}
-          {schools.map((s) => (
-            <div className={styles.choice} key={String(s.id)}>
-              <input
-                checked={school === String(s.id)}
-                id={s === schools[0] ? fieldId('school') : `${fieldId('school')}-${String(s.id)}`}
-                name="school"
-                onChange={() => setSchool(String(s.id))}
-                type="radio"
-                value={String(s.id)}
-              />
-              <label
-                className={styles.choiceLabel}
-                htmlFor={
-                  s === schools[0] ? fieldId('school') : `${fieldId('school')}-${String(s.id)}`
-                }
-              >
+          <select
+            className={styles.input}
+            id={fieldId('school')}
+            name="school"
+            onChange={(e) => {
+              setSchool(e.target.value)
+              setFolder('')
+            }}
+            value={school}
+            {...invalid('school')}
+            {...described('school', false)}
+          >
+            <option disabled value="">
+              Choose a site
+            </option>
+            {schools.map((s) => (
+              <option key={String(s.id)} value={String(s.id)}>
                 {s.name}
-              </label>
-            </div>
-          ))}
-        </fieldset>
+              </option>
+            ))}
+          </select>
+        </div>
       ) : schools.length === 0 ? (
         <p className={styles.error} id={fieldId('school')} tabIndex={-1}>
           {errors.school ??
             'Your account is not linked to a school yet. Ask the district web team to add it.'}
         </p>
+      ) : null}
+
+      {school !== '' ? (
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={fieldId('folder')}>
+            Which folder?
+          </label>
+          {error('folder')}
+          <select
+            className={styles.input}
+            id={fieldId('folder')}
+            name="folder"
+            onChange={(e) => setFolder(e.target.value)}
+            value={folder}
+            {...invalid('folder')}
+            {...described('folder', false)}
+          >
+            <option disabled value="">
+              Choose a folder
+            </option>
+            {schoolFolders.map((f) => (
+              <option key={String(f.id)} value={String(f.id)}>
+                {f.label}
+              </option>
+            ))}
+            <option value="new">A new folder…</option>
+          </select>
+          {folder === 'new' ? (
+            <>
+              <label className={styles.label} htmlFor={fieldId('newFolder')}>
+                New folder’s name
+              </label>
+              <input
+                autoComplete="off"
+                className={styles.input}
+                id={fieldId('newFolder')}
+                name="newFolder"
+                type="text"
+              />
+            </>
+          ) : null}
+        </div>
       ) : null}
 
       <div className={styles.field}>
@@ -315,30 +412,6 @@ export const UploadFileForm = ({
             </div>
           ))}
         </fieldset>
-      ) : null}
-
-      {schoolFolders.length > 0 ? (
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={fieldId('folder')}>
-            Folder
-          </label>
-          {error('folder')}
-          <select
-            className={styles.input}
-            defaultValue=""
-            id={fieldId('folder')}
-            name="folder"
-            {...invalid('folder')}
-            {...described('folder', false)}
-          >
-            <option value="">The top of the library</option>
-            {schoolFolders.map((f) => (
-              <option key={String(f.id)} value={String(f.id)}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </div>
       ) : null}
 
       <div className={styles.field}>

@@ -10,6 +10,7 @@ import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admi
 import { followLink } from './support/follow-link'
 import { uniqueTitle } from './support/fixture-pages'
 import { schoolTest, tenantIdFor } from './support/school-session'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * The file library (Jason, 2026-11-17): a site's folders, its files, and a file's details in
@@ -86,12 +87,14 @@ const setUp = async (baseURL: string | undefined): Promise<Fixture> => {
       await admin.post('/api/resources?depth=0', {
         multipart: {
           file: { name: `library-${stamp}.png`, mimeType: 'image/png', buffer: PNG },
-          _payload: JSON.stringify({
-            tenant,
-            folder: menus.id,
-            title: imageTitle,
-            alt: 'The gym',
-          }),
+          _payload: JSON.stringify(
+            await withFileFolder(admin, {
+              tenant,
+              folder: menus.id,
+              title: imageTitle,
+              alt: 'The gym',
+            }),
+          ),
         },
       }),
     )

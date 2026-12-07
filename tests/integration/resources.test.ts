@@ -43,7 +43,13 @@ const upload = async (
 ) =>
   payload.create({
     collection: 'resources',
-    data: { tenant: f.tenantA, title: 'A file', ...data } as never,
+    data: {
+      tenant: f.tenantA,
+      // The site's own "General" folder, whichever site the test names.
+      folder: f.fileFolders[(data.tenant as number | undefined) ?? f.tenantA],
+      title: 'A file',
+      ...data,
+    } as never,
     file,
     user: as.user as never,
     overrideAccess: as.overrideAccess ?? false,
@@ -86,6 +92,37 @@ describe('images: alt text, unless decorative (CLAUDE.md rule 7)', () => {
         }),
       ),
     ).toContain('Describe the image')
+  })
+})
+
+describe('every file is in a folder (Jason, 2026-12-07)', () => {
+  it('an upload with no folder is refused in words — access overridden too, so no route skips it', async () => {
+    const message = 'Choose a folder for this file.'
+    for (const folder of [undefined, null])
+      expect(await refusal(upload({ folder, alt: 'A bus' }, await tinyPng()))).toContain(message)
+    expect(
+      await refusal(
+        upload({ folder: null, alt: 'A bus' }, await tinyPng(), {
+          user: null,
+          overrideAccess: true,
+        }),
+      ),
+    ).toContain(message)
+  })
+
+  it('taking a file out of its folder later is refused too', async () => {
+    const image = await upload({ alt: 'A bus' }, await tinyPng())
+    expect(
+      await refusal(
+        payload.update({
+          collection: 'resources',
+          id: image.id,
+          data: { folder: null } as never,
+          user: f.districtAdmin,
+          overrideAccess: false,
+        }),
+      ),
+    ).toContain('Choose a folder for this file.')
   })
 })
 

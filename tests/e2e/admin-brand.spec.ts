@@ -4,6 +4,7 @@ import { expect, request as playwrightRequest, test, type Page } from '@playwrig
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { uniqueTitle } from './support/fixture-pages'
 import { SCHOOL_HOSTNAME, schoolTest, tenantIdFor } from './support/school-session'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * The platform's brand in the admin (Jason, 2026-11-18: white-label the platform, not per
@@ -85,7 +86,9 @@ adminTest.describe('the district’s start screen', () => {
       const made = await admin.post('/api/resources?depth=0', {
         multipart: {
           file: { name: `district-logo-${Date.now()}.png`, mimeType: 'image/png', buffer: PNG },
-          _payload: JSON.stringify({ tenant: district, title: 'District logo', alt }),
+          _payload: JSON.stringify(
+            await withFileFolder(admin, { tenant: district, title: 'District logo', alt }),
+          ),
         },
       })
       expect(made.ok(), await made.text()).toBe(true)
@@ -165,7 +168,9 @@ schoolTest.describe('a school manager’s start screen', () => {
       const made = await admin.post('/api/resources?depth=0', {
         multipart: {
           file: { name: `school-logo-${Date.now()}.png`, mimeType: 'image/png', buffer: PNG },
-          _payload: JSON.stringify({ tenant: school, title: 'School A logo', alt }),
+          _payload: JSON.stringify(
+            await withFileFolder(admin, { tenant: school, title: 'School A logo', alt }),
+          ),
         },
       })
       expect(made.ok(), await made.text()).toBe(true)

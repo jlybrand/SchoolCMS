@@ -103,7 +103,6 @@ describe('resolving', () => {
     const other = await folder(f.tenantA, 'Menus')
     await document(f.tenantA, forms, 'In this folder')
     await document(f.tenantA, other, 'In another folder')
-    await document(f.tenantA, null, 'In no folder')
     await payload.create({
       collection: 'resources',
       data: { tenant: f.tenantA, folder: forms, title: 'A photo', alt: 'Students' } as never,

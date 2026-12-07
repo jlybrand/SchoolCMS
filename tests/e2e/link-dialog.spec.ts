@@ -18,6 +18,7 @@ import {
 } from './support/fixture-pages'
 import { SCHOOL_HOSTNAME, tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * THE LINK DIALOG (Jason, 2026-11-19: it "should be much smaller and should offer linking to any
@@ -46,11 +47,13 @@ const uploadPdf = async (admin: APIRequestContext, hostname: string, title: stri
   const res = await admin.post('/api/resources?depth=0', {
     multipart: {
       file: { name: pdf.name, mimeType: pdf.mimetype, buffer: pdf.data },
-      _payload: JSON.stringify({
-        tenant: await tenantIdFor(admin, hostname),
-        title,
-        remediationStatus: 'attested',
-      }),
+      _payload: JSON.stringify(
+        await withFileFolder(admin, {
+          tenant: await tenantIdFor(admin, hostname),
+          title,
+          remediationStatus: 'attested',
+        }),
+      ),
     },
   })
   expect(res.ok(), await res.text()).toBe(true)

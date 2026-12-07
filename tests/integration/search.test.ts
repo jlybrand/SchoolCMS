@@ -145,6 +145,7 @@ describe('the index', () => {
       collection: 'resources',
       data: {
         tenant: f.tenantA,
+        folder: f.fileFolders[f.tenantA],
         title: 'Bus request',
         description: term,
         remediationStatus: 'attested',
@@ -163,7 +164,12 @@ describe('the index', () => {
 
     const image = await payload.create({
       collection: 'resources',
-      data: { tenant: f.tenantA, title: 'A photo', alt: 'Students' } as never,
+      data: {
+        tenant: f.tenantA,
+        folder: f.fileFolders[f.tenantA],
+        title: 'A photo',
+        alt: 'Students',
+      } as never,
       file: await tinyPng(),
       overrideAccess: true,
     })
@@ -209,7 +215,12 @@ describe('searchSite — this site, or every site', () => {
     await post(f.tenantA, f.boardA, 'Staff news', { visibility: 'staff', excerpt: term })
     await payload.create({
       collection: 'resources',
-      data: { tenant: f.tenantA, title: term, alt: 'A photo' } as never,
+      data: {
+        tenant: f.tenantA,
+        folder: f.fileFolders[f.tenantA],
+        title: term,
+        alt: 'A photo',
+      } as never,
       file: await tinyPng(),
       overrideAccess: true,
     })

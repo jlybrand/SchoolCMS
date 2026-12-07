@@ -135,3 +135,51 @@ export const folderMovesUnder = (
 
 /** A folder named with its path: "Forms › Enrollment › 2026". */
 export const folderLabel = (path: readonly string[]): string => path.join(' › ')
+
+/** An id from a relationship as stored (an id) or populated (`{ id }`); null when empty. */
+const refId = (ref: unknown): string | null => {
+  if (ref === null || ref === undefined || ref === '') return null
+  if (typeof ref === 'object') return refId((ref as { id?: unknown }).id)
+  return String(ref)
+}
+
+/**
+ * Every file is in a folder (Jason, 2026-12-07: "a folder must be selected before adding a
+ * file"). Checked with rule 7 in the collection's `beforeValidate`, so no route skips it.
+ */
+export const folderProblems = (file: { folder?: unknown }): Problem[] =>
+  refId(file.folder) === null ? [{ path: 'folder', message: 'Choose a folder for this file.' }] : []
+
+/** Where the files that had no folder go (Jason, 2026-12-07): one per site, at the top. */
+export const GENERAL_FOLDER = 'General'
+
+export type LoosePlan = { site: string; folder: string | null; files: string[] }[]
+
+/**
+ * The files with no folder, per site, and where they go: the site's top-level "General" folder
+ * (any case) when it has one, else a new one (`folder: null`). Sites in id order. PURE — the
+ * filing itself is `scripts/file-loose-files.ts`.
+ */
+export const planLooseFiles = (
+  files: readonly { id: unknown; tenant?: unknown; folder?: unknown }[],
+  folders: readonly { id: unknown; tenant?: unknown; name?: unknown; parent?: unknown }[],
+): LoosePlan => {
+  const loose = new Map<string, string[]>()
+  for (const file of files) {
+    const site = refId(file.tenant)
+    if (site === null || refId(file.folder) !== null) continue
+    loose.set(site, [...(loose.get(site) ?? []), String(file.id)])
+  }
+  return [...loose.entries()]
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([site, ids]) => {
+      const general = folders.find(
+        (f) =>
+          refId(f.tenant) === site &&
+          refId(f.parent) === null &&
+          typeof f.name === 'string' &&
+          f.name.trim().toLowerCase() === GENERAL_FOLDER.toLowerCase(),
+      )
+      return { site, folder: general ? String(general.id) : null, files: ids }
+    })
+}

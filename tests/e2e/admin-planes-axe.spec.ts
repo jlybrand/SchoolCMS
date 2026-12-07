@@ -6,6 +6,7 @@ import { dropPage, makePage, type FixturePage } from './support/fixture-pages'
 import { dropPost, makePost, type FixturePost } from './support/fixture-posts'
 import { followLink } from './support/follow-link'
 import { schoolTest } from './support/school-session'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * WHOLE-SCREEN axe over both admin planes (`04` §6, §9.6; CLAUDE.md rule 6).
@@ -319,12 +320,14 @@ adminTest.describe('district plane — whole screens', () => {
     const madeImage = await fixture.admin.post('/api/resources?depth=0', {
       multipart: {
         file: { name: `axe-${Date.now()}.png`, mimeType: 'image/png', buffer: png },
-        _payload: JSON.stringify({
-          tenant: (await (await fixture.admin.get(`/api/pages/${fixture.id}?depth=0`)).json())
-            .tenant,
-          title: 'Axe image',
-          alt: 'A blue square',
-        }),
+        _payload: JSON.stringify(
+          await withFileFolder(fixture.admin, {
+            tenant: (await (await fixture.admin.get(`/api/pages/${fixture.id}?depth=0`)).json())
+              .tenant,
+            title: 'Axe image',
+            alt: 'A blue square',
+          }),
+        ),
       },
     })
     expect(madeImage.ok(), await madeImage.text()).toBe(true)

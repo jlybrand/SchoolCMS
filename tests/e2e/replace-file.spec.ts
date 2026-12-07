@@ -13,6 +13,7 @@ import { uniqueTitle } from './support/fixture-pages'
 import { followLink } from './support/follow-link'
 import { schoolTest, tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * "Replace a file" on the school plane (Jason, 2026-11-16): a new version of a file in the old
@@ -54,7 +55,7 @@ const upload = async (
   data: Record<string, unknown>,
 ) => {
   const res = await admin.post('/api/resources?depth=0', {
-    multipart: { file, _payload: JSON.stringify({ tenant, ...data }) },
+    multipart: { file, _payload: JSON.stringify(await withFileFolder(admin, { tenant, ...data })) },
   })
   expect(res.ok(), await res.text()).toBe(true)
   return ((await res.json()).doc as { id: number }).id

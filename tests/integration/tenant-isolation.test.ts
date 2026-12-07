@@ -2845,7 +2845,7 @@ describe('the file library (Jason, 2026-11-13)', () => {
       (
         await payload.create({
           collection: 'resources',
-          data: { tenant, title, isDecorative: true } as never,
+          data: { tenant, folder: f.fileFolders[tenant], title, isDecorative: true } as never,
           file: await tinyPng(),
           overrideAccess: true,
         })
@@ -2895,7 +2895,12 @@ describe('the file library (Jason, 2026-11-13)', () => {
         await isDenied(async () =>
           payload.create({
             collection: 'resources',
-            data: { tenant: f.tenantB, title: 'Into B', isDecorative: true } as never,
+            data: {
+              tenant: f.tenantB,
+              folder: f.fileFolders[f.tenantB],
+              title: 'Into B',
+              isDecorative: true,
+            } as never,
             file: await tinyPng(),
             user: f.managerA,
             overrideAccess: false,

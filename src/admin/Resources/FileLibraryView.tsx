@@ -102,9 +102,8 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
         <p className={styles.muted}>
           {district ? null : `${site.name}. `}
           Choose a file to see and change it here.{' '}
-          <Link href={district ? '/admin/collections/resources/create' : '/admin/upload-file'}>
-            Upload a file
-          </Link>
+          {/* Both planes (Jason, 2026-12-07): it asks the folder first. */}
+          <Link href="/admin/upload-file">Upload a file</Link>
         </p>
         {picker}
         {deleted ? (

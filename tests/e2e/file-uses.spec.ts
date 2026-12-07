@@ -9,6 +9,7 @@ import {
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { uniqueTitle } from './support/fixture-pages'
 import { schoolTest, tenantIdFor } from './support/school-session'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * "Where it's used" in a file's sidebar (Jason, 2026-11-17), on both planes: the published pages
@@ -80,7 +81,9 @@ const setUp = async (baseURL: string | undefined): Promise<Fixture> => {
     await admin.post('/api/resources?depth=0', {
       multipart: {
         file: { name: `uses-${stamp}.png`, mimeType: 'image/png', buffer: PNG },
-        _payload: JSON.stringify({ tenant, title: uniqueTitle('Uses photo'), alt: 'The gym' }),
+        _payload: JSON.stringify(
+          await withFileFolder(admin, { tenant, title: uniqueTitle('Uses photo'), alt: 'The gym' }),
+        ),
       },
     }),
   )

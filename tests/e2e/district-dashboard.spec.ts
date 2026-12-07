@@ -6,6 +6,7 @@ import { tinyPdf } from '../helpers/files'
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { dropPage, makePage, schoolRequest, uniqueTitle } from './support/fixture-pages'
 import { tenantIdFor } from './support/school-session'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * The district dashboard (`04` §3.1; layout decided by Jason, 2026-11-04): approvals, what needs
@@ -254,11 +255,13 @@ adminTest.describe('the district dashboard', () => {
       const made = await admin.post('/api/resources?depth=0', {
         multipart: {
           file: { name: pdf.name, mimeType: pdf.mimetype, buffer: pdf.data },
-          _payload: JSON.stringify({
-            tenant: await tenantIdFor(admin, 'a.localhost'),
-            title,
-            remediationStatus: 'not-attested',
-          }),
+          _payload: JSON.stringify(
+            await withFileFolder(admin, {
+              tenant: await tenantIdFor(admin, 'a.localhost'),
+              title,
+              remediationStatus: 'not-attested',
+            }),
+          ),
         },
       })
       expect(made.ok(), await made.text()).toBe(true)

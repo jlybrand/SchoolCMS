@@ -1415,3 +1415,40 @@ the header (`send-for-approval.css`) — at 16px they had wrapped over Live Prev
 - Tests: `tests/e2e/support/write-post.ts` `sendForApproval(page, comment?)`; save-button lookups
   read `#save-controls`; `send-for-approval.spec.ts` asserts no Publish or Send in the header;
   `publish-comments.spec.ts` sends a comment through the dialog.
+
+## 24. Every file is in a folder (Jason, 2026-12-07)
+
+"A folder must be selected before adding a file." A file's `folder` is required on every route.
+
+- `folderProblems` (`src/lib/resources.ts`) runs in the collection's `beforeValidate` (`checkFile`)
+  with rule 7, so REST, GraphQL, the admin and the Local API with access overridden all refuse a
+  file with no folder: "Choose a folder for this file." The field is `required: true`, so the
+  admin marks it and the column is NOT NULL.
+- Loose files from before: `pnpm files:file-loose` (`scripts/file-loose-files.ts`) files them,
+  per site, in its top-level "General" folder, made when missing (`planLooseFiles`, pure).
+  Idempotent. **Run it before the NOT NULL schema reaches a database** (dev push or a production
+  migration), or the schema cannot be applied. Run on `dd2_dev` 2026-12-07 (4 files, 3 new
+  "General" folders).
+- Upload (`/admin/upload-file`) is now BOTH planes' (Payload's create screen asks the folder last,
+  in its sidebar; it still exists and keeps every rule). Order: the site (district: a `<select>`
+  of every site, `librarySites`), then **"Which folder?"** — the site's folders or "A new folder…",
+  named in the form and made (POST `resource-folders`, top level) before the file goes in it —
+  then the file and what its kind needs. `?site=` and `?folder=` start it on both.
+  `checkUpload` returns `newFolder`; the done message names the folder. The library's and the
+  Files list's "Upload a file" go here for the district too.
+
+| File                                                              | Holds                                                               |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `src/lib/resources.ts`                                            | `folderProblems`, `GENERAL_FOLDER`, `planLooseFiles`                |
+| `src/collections/Resources.ts`                                    | `checkFile` adds `folderProblems`; `folder` `required`              |
+| `scripts/file-loose-files.ts`                                     | the filing (`pnpm files:file-loose`)                                |
+| `src/admin/SchoolPlane/upload-file.ts`                            | `checkUpload`: folder required, `new` + `newFolder`, "site" wording |
+| `src/admin/SchoolPlane/UploadFileView.tsx`, `UploadFileForm.tsx`  | both planes; site → folder → file; `startSite` / `startFolder`      |
+| `src/admin/Resources/FileLibraryView.tsx`, `UploadFileButton.tsx` | "Upload a file" → `/admin/upload-file` on both planes               |
+
+Tests: `tests/unit/lib/resources.test.ts` (`folderProblems`, `planLooseFiles`),
+`tests/unit/admin/upload-file.test.ts`; `tests/integration/resources.test.ts` (refused on every
+route, and when taken out later). Fixtures: `Fixtures.fileFolders` (a "General" per site,
+`tests/helpers/payload.ts`); e2e `support/file-folder.ts` (`fileFolderFor`, `withFileFolder`).
+`school-upload.spec.ts` (folder first, a new folder, the district from `?site&folder`),
+`resources.spec.ts` (Payload's screen asks for the folder).
