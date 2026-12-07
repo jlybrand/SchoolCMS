@@ -47,6 +47,7 @@ export const UploadFileForm = ({
   folders: given,
   startSite = null,
   startFolder = null,
+  onUploaded,
 }: {
   schools: readonly SchoolOption[]
   folders: readonly FolderOption[]
@@ -54,6 +55,8 @@ export const UploadFileForm = ({
   startSite?: string | null
   /** `?folder=`: the folder to start on, when it is one of that site's. */
   startFolder?: string | null
+  /** A file went in (the library's pop-up refreshes the list behind it). */
+  onUploaded?: () => void
 }) => {
   const {
     config: {
@@ -175,6 +178,7 @@ export const UploadFileForm = ({
         setFile(null)
         setTitle('')
         setDecorative(false)
+        onUploaded?.()
       } else {
         const explained = explainUploadError(json)
         setErrors(explained.fields)

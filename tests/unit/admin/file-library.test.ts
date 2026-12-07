@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   checkDetails,
+  checkFileFolder,
   folderTree,
+  parentChoices,
   libraryHref,
   libraryParams,
   type LibraryParams,
@@ -196,5 +198,87 @@ describe('checkDetails — the details form', () => {
 
   it('a document never asks for a description of an image', () => {
     expect(checkDetails({ kind: 'document', title: 'Menu' })).toMatchObject({ ok: true })
+  })
+})
+
+/**
+ * The Files panel's folder dialogs (Jason, 2026-12-07): Add a folder (at the top of a site, or
+ * inside a folder) and a folder's Settings (its name, and where it sits). The server still
+ * decides (`ResourceFolders`); these answer first, in the dialog's words.
+ */
+const FOLDERS = [
+  { id: '1', name: 'Forms', parent: null, site: '7' },
+  { id: '2', name: 'Enrollment', parent: '1', site: '7' },
+  { id: '3', name: '2026', parent: '2', site: '7' },
+  { id: '4', name: 'Photos', parent: null, site: '7' },
+  { id: '5', name: 'Forms', parent: null, site: '8' },
+]
+
+describe('checkFileFolder — a new folder, or a folder’s settings', () => {
+  it('a new top-level folder: a site and a name', () => {
+    expect(checkFileFolder({ site: '7', name: '  Menus ', parent: null }, FOLDERS)).toEqual({
+      ok: true,
+      site: '7',
+      name: 'Menus',
+      parent: null,
+    })
+  })
+
+  it('no site, or no name, is asked for', () => {
+    expect(checkFileFolder({ site: '', name: 'Menus', parent: null }, FOLDERS)).toEqual({
+      ok: false,
+      error: 'Choose a site.',
+    })
+    expect(checkFileFolder({ site: '7', name: '   ', parent: null }, FOLDERS)).toEqual({
+      ok: false,
+      error: 'Give the folder a name.',
+    })
+  })
+
+  it('a name already beside it (any case) is refused; the same name elsewhere is fine', () => {
+    expect(checkFileFolder({ site: '7', name: 'forms', parent: null }, FOLDERS)).toEqual({
+      ok: false,
+      error: 'There is already a folder called that here.',
+    })
+    expect(checkFileFolder({ site: '7', name: 'Forms', parent: '4' }, FOLDERS)).toMatchObject({
+      ok: true,
+      parent: '4',
+    })
+  })
+
+  it('inside a folder of another site is refused', () => {
+    expect(checkFileFolder({ site: '7', name: 'Menus', parent: '5' }, FOLDERS)).toEqual({
+      ok: false,
+      error: 'Choose a folder of this site.',
+    })
+  })
+
+  it('settings: keeping its own name is fine; inside itself or its own folders is refused', () => {
+    expect(
+      checkFileFolder({ site: '7', name: 'Forms', parent: null, editing: '1' }, FOLDERS),
+    ).toMatchObject({ ok: true })
+    for (const parent of ['1', '3'])
+      expect(checkFileFolder({ site: '7', name: 'Forms', parent, editing: '1' }, FOLDERS)).toEqual({
+        ok: false,
+        error: 'A folder can’t go inside itself.',
+      })
+  })
+})
+
+describe('parentChoices — where a folder may sit', () => {
+  it('its site’s folders, by path, less itself and everything inside it', () => {
+    expect(parentChoices(FOLDERS, '7', '2')).toEqual([
+      { id: '1', label: 'Forms' },
+      { id: '4', label: 'Photos' },
+    ])
+  })
+
+  it('a new folder may sit anywhere on its site', () => {
+    expect(parentChoices(FOLDERS, '7', null).map((c) => c.label)).toEqual([
+      'Forms',
+      'Forms › Enrollment',
+      'Forms › Enrollment › 2026',
+      'Photos',
+    ])
   })
 })

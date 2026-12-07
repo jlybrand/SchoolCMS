@@ -8,6 +8,8 @@ import {
 } from '@/access/resources'
 import { folderLabel, folderMovesUnder } from '@/lib/resources'
 
+import { refuseDeletingFileFolderInUse, relabelFoldersInside } from './hooks/file-folder'
+
 /**
  * Folders in a site's file library (Jason, 2026-11-13; Finalsite's Resources): each school's own,
  * nested as deep as it likes. A folder sits in its school's library or inside another folder of
@@ -41,6 +43,9 @@ export const ResourceFolders: CollectionConfig = {
     delete: resourcesWriteAccess,
   },
   hooks: {
+    // Refused while it holds files or folders (Jason, 2026-12-07); paths follow a rename or move.
+    beforeDelete: [refuseDeletingFileFolderInUse],
+    afterChange: [relabelFoldersInside],
     beforeChange: [
       async ({ data, originalDoc, req }) => {
         const name = String(data?.name ?? originalDoc?.name ?? '').trim()

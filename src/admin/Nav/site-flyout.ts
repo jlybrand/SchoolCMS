@@ -1,6 +1,7 @@
 import {
   folderTree,
   libraryHref,
+  type FlatFolder,
   type FolderNode,
   type FolderRow,
 } from '@/admin/Resources/file-library'
@@ -13,9 +14,10 @@ import type { SiteChoice } from '@/admin/SitePages/site-pages'
  * before it in the panel: Pages goes sites → the site's pages; Posts opens on every board (a
  * board opens on the Posts screen, the panel beside it);
  * Events on every calendar;
- * Files opens on EVERY folder, under each site's name (Jason, 2026-11-18: no clicking through a
- * site first) → a folder's files. These say what each level asks the REST API for (read AS THE USER,
- * so access decides) and where a file leads. The panel itself is `SiteFlyout`.
+ * Files opens on All Files / Folders (Jason, 2026-12-07); Folders lists EVERY folder, under each
+ * site's name, and a folder opens its files on the library screen. These say what each level asks
+ * the REST API for (read AS THE USER, so access decides) and where a folder leads. The panel
+ * itself is `SiteFlyout`.
  */
 
 const query = (base: string, collection: string, entries: readonly [string, string][]): string =>
@@ -53,8 +55,8 @@ const idOf = (value: unknown): string | null => {
 
 /**
  * The folders under each site's name, in the sites' order (the district first, then A–Z), each
- * site's nested by `folderTree`. A site with no folders is left out, and so is a folder on a site
- * not in the list.
+ * site's nested by `folderTree`. EVERY site is listed, one with no folders too (Jason, 2026-12-07:
+ * a site's top-level folder is added under its name); a folder on a site not in the list is not.
  */
 export const foldersBySite = (
   rows: readonly (FolderRow & { tenant?: unknown })[],
@@ -66,10 +68,7 @@ export const foldersBySite = (
     if (site === null) continue
     bySite.set(site, [...(bySite.get(site) ?? []), row])
   }
-  return sites.flatMap((site) => {
-    const own = bySite.get(site.id)
-    return own ? [{ site, folders: folderTree(own) }] : []
-  })
+  return sites.map((site) => ({ site, folders: folderTree(bySite.get(site.id) ?? []) }))
 }
 
 /** Every announcement board folder, with its site (`post-folders`, not the file library's). */
@@ -165,17 +164,28 @@ export const calendarsBySite = (
 export const calendarEventsHref = (calendar: string): string =>
   `/admin/collections/events?${new URLSearchParams([['where[calendar][equals]', calendar]]).toString()}`
 
-/** One folder's files on one site, by title. */
-export const filesQuery = (api: string, site: string, folder: string): string =>
-  query(api, 'resources', [
-    ['where[and][0][tenant][equals]', site],
-    ['where[and][1][folder][equals]', folder],
-    ['depth', '0'],
-    ['pagination', 'false'],
-    ['sort', 'title'],
-    ...select('title', 'kind'),
-  ])
+/**
+ * A folder's files open on the library screen, the panel docked beside them (Jason, 2026-12-07:
+ * "when a folder is selected … files from that folder should be shown in the screen"). The
+ * folder brings its own site.
+ */
+export const folderFilesHref = (folder: string): string =>
+  libraryHref({ site: null, folder, q: '', kind: null, page: 1, file: null }, {})
 
-/** A file opens in the file library, in its folder, with its details showing. */
-export const fileHref = (site: string, folder: string, file: string): string =>
-  libraryHref({ site, folder, q: '', kind: null, page: 1, file }, {})
+/** Every folder, flat, with its site — what the folder dialogs check against. */
+export const flatFolders = (
+  rows: readonly { id: unknown; name?: unknown; parent?: unknown; tenant?: unknown }[],
+): FlatFolder[] =>
+  rows.flatMap((row) => {
+    const site = idOf(row.tenant)
+    if (site === null) return []
+    const id = String(row.id)
+    return [
+      {
+        id,
+        name: typeof row.name === 'string' && row.name.trim() !== '' ? row.name : id,
+        parent: idOf(row.parent),
+        site,
+      },
+    ]
+  })

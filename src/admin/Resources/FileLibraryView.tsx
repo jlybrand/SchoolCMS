@@ -12,30 +12,28 @@ import { fileSizeLabel, fileTypeLabel } from '@/content/document-item'
 import { usesSummary } from '@/lib/file-uses'
 
 import { getFileUses } from './file-uses-data'
-import {
-  folderTree,
-  libraryHref,
-  libraryParams,
-  LIBRARY_PATH,
-  type FolderNode,
-  type LibraryParams,
-} from './file-library'
+import { libraryHref, libraryParams, LIBRARY_PATH, type LibraryParams } from './file-library'
 import { FileDetails } from './FileDetails'
+import { UploadFileDialog } from './UploadFileDialog'
 import styles from './FileLibrary.module.css'
 import { getLibraryFile, librarySites, listLibraryFiles, listLibraryFolders } from './library-data'
 
 /**
  * The file library (Jason, 2026-11-17), at `/admin/file-library`, both planes, beside Payload's
- * own Files list. Three columns on a wide screen: the site's FOLDERS, the FILES in the chosen
- * one, and the open file's DETAILS (`FileDetails`). The district chooses a site first.
+ * own Files list: the FILES and the open file's DETAILS (`FileDetails`). The folders are in the
+ * Files panel beside the menu (Jason, 2026-12-07), docked beside this screen:
+ * - **All Files** — every file the user may read, across every folder (the district's: every
+ *   site's, with the site named), newest first: "n files … ordered by date created".
+ * - **a folder** — that folder's files, newest first.
  *
  * RENDERED FROM THE ADDRESS (`libraryParams`), so the back button, reloads and shared links
- * work. The site picker and the search are plain GET forms and every other control is a link,
- * so nothing navigates while someone is still choosing (WCAG 3.2.2). Reads are as the user AND
- * scoped to the site (`library-data.ts`).
+ * work. A folder in the address brings its own site; `?site=` alone narrows All Files to one
+ * site. The search is a plain GET form and every other control is a link, so nothing navigates
+ * while someone is still choosing (WCAG 3.2.2). Reads are as the user (`library-data.ts`) — a
+ * school manager reads only their own school's.
  *
  * IN PAYLOAD'S FRAME — the side menu and top bar — unlike the other task screens (Jason,
- * 2026-11-17: the library only, to see it before deciding on every task screen): `inPayloadFrame`.
+ * 2026-11-17): `inPayloadFrame`.
  *
  * Built, then locked with Playwright + axe (CLAUDE.md's exception for admin views):
  * `tests/e2e/file-library.spec.ts`.
@@ -48,64 +46,66 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
   if (!isDistrictAdmin(user) && !isSchoolManager(user)) redirect('/admin')
 
   const params = libraryParams((searchParams ?? {}) as Record<string, string | string[]>)
-  const { sites, site, district } = await librarySites(req, params.site)
-  const at: LibraryParams = { ...params, site: site?.id ?? null }
+  const { sites, site: asked, district } = await librarySites(req, params.site)
   const deleted = searchParams?.done === 'deleted'
 
-  // The district chooses a folder, on any site, from the list beside the menu (Jason, 2026-11-18:
-  // no select, no clicking through a site);
-  // a school manager has one school (Jason, 2026-11-18), so there is nothing to choose.
-  const picker = district ? (
-    <p className={styles.picker}>
-      {site ? <strong id="library-site">{site.name}</strong> : null}
-      <OpenPanelButton className={styles.button} id="library-change-site" kind="files">
-        Choose a folder
-      </OpenPanelButton>
-    </p>
-  ) : null
-
-  if (site === null) {
+  // A school manager has one school (Jason, 2026-11-18); without it there is nothing to show.
+  if (!district && asked === null) {
     return framed(
       <Gutter>
         <div className={styles.library} id="file-library">
           <h1 className={styles.title}>File library</h1>
-          {picker}
           <p className={styles.muted}>
-            {district
-              ? 'Choose a folder to see its files.'
-              : 'Your account is not linked to a school yet. Ask the district web team to add it.'}
+            Your account is not linked to a school yet. Ask the district web team to add it.
           </p>
         </div>
       </Gutter>,
     )
   }
 
-  const folders = await listLibraryFolders(req, site.id)
-  const folderIds = new Set(folders.map((f) => String(f.id)))
-  if (at.folder !== 'all' && !folderIds.has(at.folder)) at.folder = 'all'
+  const folders = await listLibraryFolders(req, district ? null : asked!.id)
+  const chosen =
+    params.folder === 'all' ? null : folders.find((f) => String(f.id) === params.folder)
+  const siteId = chosen ? chosen.site : (asked?.id ?? null)
+  const at: LibraryParams = { ...params, folder: chosen ? String(chosen.id) : 'all', site: siteId }
+  const siteName = new Map(sites.map((s) => [s.id, s.name]))
   const [list, file] = await Promise.all([
-    listLibraryFiles(req, site.id, at, folders),
-    at.file === null ? null : getLibraryFile(req, site.id, at.file, folders),
+    listLibraryFiles(req, siteId, at, folders),
+    at.file === null ? null : getLibraryFile(req, siteId, at.file, folders),
   ])
   const uses = file === null ? null : await getFileUses(req, file.id)
-  const tree = folderTree(folders)
+  // The upload pop-up's folder choices: the same folders, as its form takes them.
+  const uploadFolders = folders.flatMap((f) =>
+    f.site === null ? [] : [{ id: f.id, tenant: f.site, label: f.label }],
+  )
   const closeHref = libraryHref(at, { file: null })
-  const folderName =
-    at.folder === 'all'
-      ? 'All files'
-      : (folders.find((f) => String(f.id) === at.folder)?.label ?? 'All files')
+  const title = chosen ? chosen.label : 'All Files'
+  // The district's All Files spans sites: each file says which; a folder's are all one site's.
+  const showSite = district && !chosen && siteId === null
+  const where = siteId === null ? null : (siteName.get(siteId) ?? null)
 
   return framed(
     <Gutter>
       <div className={styles.library} data-file-open={file !== null} id="file-library">
         <h1 className={styles.title}>File library</h1>
-        <p className={styles.muted}>
-          {district ? null : `${site.name}. `}
-          Choose a file to see and change it here.{' '}
-          {/* Both planes (Jason, 2026-12-07): it asks the folder first. */}
-          <Link href="/admin/upload-file">Upload a file</Link>
+        <p className={styles.muted}>Choose a file to see and change it here.</p>
+        <p className={styles.picker}>
+          {/* A pop-up, not a page (Jason, 2026-12-07); it starts on the folder showing. */}
+          <UploadFileDialog
+            folders={uploadFolders}
+            sites={sites}
+            startFolder={chosen ? String(chosen.id) : null}
+            startSite={chosen ? chosen.site : (asked?.id ?? null)}
+          />
+          <OpenPanelButton
+            atFolders
+            className={styles.button}
+            id="library-change-site"
+            kind="files"
+          >
+            Choose a folder
+          </OpenPanelButton>
         </p>
-        {picker}
         {deleted ? (
           <p className={styles.done} role="status">
             File deleted.
@@ -113,29 +113,17 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
         ) : null}
 
         <div className={styles.columns}>
-          <nav aria-label="Folders" className={styles.folders}>
-            <h2 className={styles.columnTitle}>Folders</h2>
-            <ul className={styles.tree}>
-              <li>
-                <Link
-                  aria-current={at.folder === 'all' ? 'page' : undefined}
-                  href={libraryHref(at, { folder: 'all' })}
-                >
-                  All files
-                </Link>
-              </li>
-              {tree.map((node) => (
-                <FolderItem at={at} key={node.id} node={node} />
-              ))}
-            </ul>
-          </nav>
-
           <section aria-labelledby="files-heading" className={styles.files}>
             <h2 className={styles.columnTitle} id="files-heading">
-              {folderName}
+              {title}
             </h2>
+            {where ? (
+              <p className={styles.muted} id="library-site">
+                {where}
+              </p>
+            ) : null}
             <form action={LIBRARY_PATH} className={styles.search} method="get" role="search">
-              <input name="site" type="hidden" value={site.id} />
+              {at.site !== null ? <input name="site" type="hidden" value={at.site} /> : null}
               {at.folder !== 'all' ? <input name="folder" type="hidden" value={at.folder} /> : null}
               <label className={styles.label} htmlFor="library-q">
                 Search by title
@@ -195,6 +183,7 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
                             f.kind === 'image' ? 'Image' : fileTypeLabel(f.mimeType),
                             fileSizeLabel(f.filesize),
                             at.folder === 'all' ? f.folder : null,
+                            showSite && f.site !== null ? (siteName.get(f.site) ?? null) : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -224,7 +213,9 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
             <FileDetails
               closeHref={closeHref}
               file={file}
-              folders={folders.map((f) => ({ id: f.id, label: f.label }))}
+              folders={folders
+                .filter((f) => f.site === file.site)
+                .map((f) => ({ id: f.id, label: f.label }))}
               key={String(file.id)}
               usedOn={uses === null ? null : usesSummary(uses)}
               uses={uses}
@@ -234,7 +225,7 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
               <h2 className={styles.fileTitle} id="file-heading">
                 File not found
               </h2>
-              <p>That file isn’t in this site’s library.</p>
+              <p>That file isn’t in this library.</p>
             </section>
           ) : null}
         </div>
@@ -242,21 +233,3 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
     </Gutter>,
   )
 }
-
-const FolderItem = ({ node, at }: { node: FolderNode; at: LibraryParams }) => (
-  <li>
-    <Link
-      aria-current={at.folder === node.id ? 'page' : undefined}
-      href={libraryHref(at, { folder: node.id })}
-    >
-      {node.name}
-    </Link>
-    {node.children.length > 0 ? (
-      <ul className={styles.tree}>
-        {node.children.map((child) => (
-          <FolderItem at={at} key={child.id} node={child} />
-        ))}
-      </ul>
-    ) : null}
-  </li>
-)

@@ -1,4 +1,4 @@
-import { resourceProblems, type ResourceKind } from '@/lib/resources'
+import { folderLabel, folderMovesUnder, resourceProblems, type ResourceKind } from '@/lib/resources'
 
 /**
  * The file library screen's rules (Jason, 2026-11-17) — PURE. The screen
@@ -164,4 +164,69 @@ export const checkDetails = (input: DetailsInput): DetailsCheck => {
     if (!decorative) data.alt = text(input.alt)
   }
   return { ok: true, data }
+}
+
+/** A folder as the Files panel holds it: flat, with its site. */
+export type FlatFolder = { id: string; name: string; parent: string | null; site: string }
+
+const sameName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' }) === 0
+
+/**
+ * Where a folder of `site` may sit, by path ("Forms › Enrollment"), A–Z: any of the site's
+ * folders except, when one is being moved (`editing`), itself and everything inside it.
+ */
+export const parentChoices = (
+  folders: readonly FlatFolder[],
+  site: string,
+  editing: string | null,
+): { id: string; label: string }[] => {
+  const own = folders.filter((f) => f.site === site)
+  const byId = new Map(own.map((f) => [f.id, f]))
+  const parentOf = (id: string) => byId.get(id)?.parent ?? null
+  const path = (f: FlatFolder): string[] => {
+    const names: string[] = []
+    let at: FlatFolder | undefined = f
+    for (let steps = 0; at && steps < 100; steps += 1) {
+      names.unshift(at.name)
+      at = at.parent === null ? undefined : byId.get(at.parent)
+    }
+    return names
+  }
+  return own
+    .filter((f) => editing === null || folderMovesUnder(editing, f.id, parentOf))
+    .map((f) => ({ id: f.id, label: folderLabel(path(f)) }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base' }))
+}
+
+export type FolderCheck =
+  { ok: true; site: string; name: string; parent: string | null } | { ok: false; error: string }
+
+/**
+ * The Files panel's folder dialogs (Jason, 2026-12-07) — Add a folder, at the top of a site or
+ * inside a folder, and a folder's Settings (`editing`: its name and where it sits) — in the
+ * dialog's words. A name is needed and must differ (any case) from the folders beside it; a
+ * folder sits in its own site, never inside itself. The server still decides (`ResourceFolders`).
+ */
+export const checkFileFolder = (
+  input: { site: unknown; name: unknown; parent: unknown; editing?: string },
+  folders: readonly FlatFolder[],
+): FolderCheck => {
+  const site = text(input.site)
+  if (site === '') return { ok: false, error: 'Choose a site.' }
+  const name = text(input.name)
+  if (name === '') return { ok: false, error: 'Give the folder a name.' }
+  const parent = text(input.parent) || null
+  const editing = input.editing ?? null
+  if (parent !== null) {
+    const inside = folders.find((f) => f.id === parent)
+    if (!inside || inside.site !== site)
+      return { ok: false, error: 'Choose a folder of this site.' }
+    if (editing !== null && !parentChoices(folders, site, editing).some((c) => c.id === parent))
+      return { ok: false, error: 'A folder can’t go inside itself.' }
+  }
+  const beside = folders.some(
+    (f) => f.site === site && f.parent === parent && f.id !== editing && sameName(f.name, name),
+  )
+  if (beside) return { ok: false, error: 'There is already a folder called that here.' }
+  return { ok: true, site, name, parent }
 }
