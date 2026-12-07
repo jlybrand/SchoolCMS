@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 
 import { adminCredentials, adminTest } from './support/admin-session'
 import { uniqueTitle } from './support/fixture-pages'
+import { tenantIdFor } from './support/school-session'
 
 /**
  * The file library in the district's admin (Jason, 2026-11-13): "Upload a file", never "Create
@@ -28,14 +29,29 @@ adminTest.describe('uploading to the file library', () => {
     async ({ page }) => {
       const title = uniqueTitle('Science fair')
       let id: number | null = null
+      // A folder only School A has, so the folder picker offers exactly one of that name.
+      const folderName = uniqueTitle('Fair photos')
+      const folder = (
+        (await (
+          await page.request.post('/api/resource-folders?depth=0', {
+            data: { tenant: await tenantIdFor(page.request, 'a.localhost'), name: folderName },
+          })
+        ).json()) as { doc: { id: number } }
+      ).doc.id
       try {
-        // Files are uploaded, not "created" (Jason, 2026-11-13) — on the list and the new file.
+        // Files are uploaded, not "created" (Jason, 2026-11-13). The list's "Upload a file" is
+        // the upload task, which asks the folder first (Jason, 2026-12-07).
         await page.goto('/admin/collections/resources')
         await expect(page.getByRole('link', { name: 'Upload a file' })).toBeVisible({
           timeout: 20_000,
         })
         await expect(page.getByRole('link', { name: /create new/i })).toBeHidden()
-        await page.getByRole('link', { name: 'Upload a file' }).click()
+        await expect(page.getByRole('link', { name: 'Upload a file' })).toHaveAttribute(
+          'href',
+          '/admin/upload-file',
+        )
+        // Payload's own screen is still there, and keeps every rule.
+        await page.goto('/admin/collections/resources/create')
         await expect(page).toHaveURL(/\/resources\/create/)
         await expect(page.getByText('Uploading a file', { exact: true })).toBeVisible()
         await expect(page.getByText(/creating new/i)).toBeHidden()
@@ -63,7 +79,11 @@ adminTest.describe('uploading to the file library', () => {
         await expect(
           page.getByText('Describe the image for people who can’t see it, or mark it decorative.'),
         ).toBeVisible({ timeout: 20_000 })
+        await expect(page.getByText('Choose a folder for this file.')).toBeVisible()
         await expect(page).toHaveURL(/\/resources\/create/)
+
+        await page.locator('#field-folder .rs__control').click()
+        await page.locator('#field-folder .rs__option', { hasText: folderName }).click()
 
         await page.locator('#field-alt').fill('Students showing their volcano at the science fair')
         await page.locator('#action-save').click()
@@ -73,13 +93,16 @@ adminTest.describe('uploading to the file library', () => {
         const saved = (await (await page.request.get(`/api/resources/${id}?depth=0`)).json()) as {
           kind: string
           alt: string
+          folder: number
         }
         expect(saved).toMatchObject({
+          folder,
           kind: 'image',
           alt: 'Students showing their volcano at the science fair',
         })
       } finally {
         if (id !== null) await page.request.delete(`/api/resources/${id}`)
+        await page.request.delete(`/api/resource-folders/${folder}`)
       }
     },
   )

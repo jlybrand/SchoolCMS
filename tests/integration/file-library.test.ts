@@ -41,7 +41,12 @@ beforeAll(async () => {
   imageA = (
     await payload.create({
       collection: 'resources',
-      data: { tenant: f.tenantA, title: `Gym photo ${stamp}`, alt: 'The gym' } as never,
+      data: {
+        tenant: f.tenantA,
+        folder: f.fileFolders[f.tenantA],
+        title: `Gym photo ${stamp}`,
+        alt: 'The gym',
+      } as never,
       file: await tinyPng(40, 40),
       overrideAccess: true,
     })
@@ -64,7 +69,12 @@ beforeAll(async () => {
   imageB = (
     await payload.create({
       collection: 'resources',
-      data: { tenant: f.tenantB, title: `B photo ${stamp}`, alt: 'B' } as never,
+      data: {
+        tenant: f.tenantB,
+        folder: f.fileFolders[f.tenantB],
+        title: `B photo ${stamp}`,
+        alt: 'B',
+      } as never,
       file: await tinyPng(40, 40),
       overrideAccess: true,
     })

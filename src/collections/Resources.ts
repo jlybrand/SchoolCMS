@@ -21,6 +21,7 @@ import {
   kindOf,
   parseTags,
   replacementProblems,
+  folderProblems,
   resourceProblems,
 } from '@/lib/resources'
 
@@ -53,8 +54,9 @@ const replacing = (operation: string, req: { file?: unknown }) =>
   operation === 'update' && req.file !== undefined && req.file !== null
 
 /**
- * Rule 7, and the attestation — on every route, before anything is stored. A replacement keeps
- * its kind (Jason, 2026-11-16): an image for an image, a document for a document.
+ * Rule 7, the attestation, and a folder (Jason, 2026-12-07: every file is in one) — on every
+ * route, before anything is stored. A replacement keeps its kind (Jason, 2026-11-16): an image
+ * for an image, a document for a document.
  */
 const checkFile: CollectionBeforeValidateHook = ({ data, operation, originalDoc, req }) => {
   const all = merged(data as Data, originalDoc as Data)
@@ -64,6 +66,7 @@ const checkFile: CollectionBeforeValidateHook = ({ data, operation, originalDoc,
       ? replacementProblems(originalDoc?.mimeType as string | undefined, req.file?.mimetype)
       : []),
     ...resourceProblems({ ...all, mimeType }),
+    ...folderProblems(all),
   ]
   if (problems.length > 0) throw new ValidationError({ errors: problems })
   return data
@@ -232,6 +235,8 @@ export const Resources: CollectionConfig = {
       type: 'relationship',
       relationTo: 'resource-folders',
       label: 'Folder',
+      // Every file is in a folder (Jason, 2026-12-07); the words are `checkFile`'s.
+      required: true,
       admin: { position: 'sidebar' },
     },
     {

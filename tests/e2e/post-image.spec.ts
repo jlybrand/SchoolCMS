@@ -10,6 +10,7 @@ import {
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * An announcement's image (Jason, 2026-11-13; Phase 6 B2), on the public site: under the headline
@@ -64,11 +65,13 @@ const setUp = async (baseURL: string | undefined): Promise<Fixture> => {
   const uploaded = await admin.post('/api/resources?depth=0', {
     multipart: {
       file: { name: `post-${Date.now()}-${Math.random()}.png`, mimeType: 'image/png', buffer: PNG },
-      _payload: JSON.stringify({
-        tenant,
-        title: 'Picture day',
-        alt: 'Students lined up for photos',
-      }),
+      _payload: JSON.stringify(
+        await withFileFolder(admin, {
+          tenant,
+          title: 'Picture day',
+          alt: 'Students lined up for photos',
+        }),
+      ),
     },
   })
   expect(uploaded.ok(), await uploaded.text()).toBe(true)

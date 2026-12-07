@@ -96,7 +96,12 @@ describe('deleting a site', () => {
     })
     const file = await payload.create({
       collection: 'resources',
-      data: { tenant: site, title: 'Enrollment form', remediationStatus: 'attested' },
+      data: {
+        tenant: site,
+        folder: folder.id,
+        title: 'Enrollment form',
+        remediationStatus: 'attested',
+      },
       file: tinyPdf(),
       overrideAccess: true,
     })

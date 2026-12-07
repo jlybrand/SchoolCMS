@@ -36,7 +36,13 @@ const ctx = (): ContentContext => ({
 const image = async (tenant: number, data: Record<string, unknown> = {}) =>
   payload.create({
     collection: 'resources',
-    data: { tenant, title: 'An image', alt: 'Students in the gym', ...data } as never,
+    data: {
+      tenant,
+      folder: f.fileFolders[tenant],
+      title: 'An image',
+      alt: 'Students in the gym',
+      ...data,
+    } as never,
     file: await tinyPng(1200, 800),
     overrideAccess: true,
   })
@@ -97,7 +103,12 @@ describe('resolving', () => {
   it('a missing file, or a document, drops the block', async () => {
     const doc = await payload.create({
       collection: 'resources',
-      data: { tenant: f.tenantA, title: 'A form', remediationStatus: 'attested' } as never,
+      data: {
+        tenant: f.tenantA,
+        folder: f.fileFolders[f.tenantA],
+        title: 'A form',
+        remediationStatus: 'attested',
+      } as never,
       file: tinyPdf(),
       overrideAccess: true,
     })

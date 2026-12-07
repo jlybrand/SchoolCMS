@@ -5,6 +5,7 @@ import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admi
 import { dropPage, makePage, openPage, uniqueTitle } from './support/fixture-pages'
 import { SCHOOL_HOSTNAME, tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * The Text editor's added features (Jason, 2026-11-19, "a more robust text editor"): aligned
@@ -73,7 +74,9 @@ test.describe('the added text features on the public page', () => {
     const uploaded = await admin.post('/api/resources?depth=0', {
       multipart: {
         file: { name: `text-${Date.now()}.png`, mimeType: 'image/png', buffer: PNG },
-        _payload: JSON.stringify({ tenant, title: 'Playground', alt: 'The new playground' }),
+        _payload: JSON.stringify(
+          await withFileFolder(admin, { tenant, title: 'Playground', alt: 'The new playground' }),
+        ),
       },
     })
     expect(uploaded.ok(), await uploaded.text()).toBe(true)

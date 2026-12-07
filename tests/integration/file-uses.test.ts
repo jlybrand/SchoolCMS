@@ -30,7 +30,12 @@ const next = () => {
 const image = async (tenant: number) =>
   payload.create({
     collection: 'resources',
-    data: { tenant, title: `Photo ${next()}`, alt: 'Students in the gym' } as never,
+    data: {
+      tenant,
+      folder: f.fileFolders[tenant],
+      title: `Photo ${next()}`,
+      alt: 'Students in the gym',
+    } as never,
     file: await tinyPng(1200, 800),
     overrideAccess: true,
   })

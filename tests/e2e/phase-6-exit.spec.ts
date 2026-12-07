@@ -11,6 +11,7 @@ import { ADMIN_STORAGE_STATE, adminCredentials } from './support/admin-session'
 import { schoolRequest } from './support/fixture-pages'
 import { tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * The Phase 6 exit check (`05`), over real HTTP — the two clauses this phase owns:
@@ -44,11 +45,11 @@ const PNG = Buffer.from(
   'base64',
 )
 
-const upload = (request: APIRequestContext, data: Record<string, unknown>) =>
+const upload = async (request: APIRequestContext, data: Record<string, unknown>) =>
   request.post('/api/resources?depth=0', {
     multipart: {
       file: { name: `exit-${Date.now()}-${Math.random()}.png`, mimeType: 'image/png', buffer: PNG },
-      _payload: JSON.stringify(data),
+      _payload: JSON.stringify(await withFileFolder(request, data)),
     },
   })
 

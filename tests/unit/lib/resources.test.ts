@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   ACCEPTED_MIME_TYPES,
   folderLabel,
+  folderProblems,
+  GENERAL_FOLDER,
   folderMovesUnder,
   kindOf,
   parseTags,
+  planLooseFiles,
   replacementProblems,
   resourceProblems,
 } from '@/lib/resources'
@@ -162,5 +165,49 @@ describe('replacementProblems', () => {
 
   it('a type the library doesn’t take is left to the usual refusal', () => {
     expect(replacementProblems('image/png', 'video/mp4')).toEqual([])
+  })
+})
+
+describe('folderProblems — every file is in a folder (Jason, 2026-12-07)', () => {
+  it('refused with no folder, in words', () => {
+    for (const folder of [undefined, null, ''])
+      expect(folderProblems({ folder })).toEqual([
+        { path: 'folder', message: 'Choose a folder for this file.' },
+      ])
+  })
+
+  it('kept with one, as an id or a populated folder', () => {
+    expect(folderProblems({ folder: 4 })).toEqual([])
+    expect(folderProblems({ folder: '4' })).toEqual([])
+    expect(folderProblems({ folder: { id: 4 } })).toEqual([])
+  })
+})
+
+describe('planLooseFiles — the files with no folder, filed in "General" (Jason, 2026-12-07)', () => {
+  it('per site with loose files: its top-level General (any case) if it has one, else a new one', () => {
+    const plan = planLooseFiles(
+      [
+        { id: 1, tenant: 1, folder: null },
+        { id: 2, tenant: 1, folder: null },
+        { id: 3, tenant: 3, folder: null },
+        { id: 4, tenant: 4, folder: 3 },
+        { id: 5, tenant: 4, folder: { id: 3 } },
+      ],
+      [
+        { id: 3, tenant: 4, name: 'SHS', parent: null },
+        { id: 8, tenant: 1, name: 'general', parent: null },
+        // A "General" INSIDE another folder is not the one.
+        { id: 9, tenant: 3, name: 'General', parent: 2 },
+      ],
+    )
+    expect(plan).toEqual([
+      { site: '1', folder: '8', files: ['1', '2'] },
+      { site: '3', folder: null, files: ['3'] },
+    ])
+    expect(GENERAL_FOLDER).toBe('General')
+  })
+
+  it('nothing to do when every file has a folder', () => {
+    expect(planLooseFiles([{ id: 4, tenant: 4, folder: 3 }], [])).toEqual([])
   })
 })

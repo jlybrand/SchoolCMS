@@ -757,7 +757,7 @@ export interface Resource {
     | number
     | boolean
     | null;
-  folder?: (number | null) | ResourceFolder;
+  folder: number | ResourceFolder;
   kind?: string | null;
   attestedBy?: (number | null) | User;
   attestedAt?: string | null;

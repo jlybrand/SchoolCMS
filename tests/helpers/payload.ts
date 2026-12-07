@@ -52,6 +52,11 @@ export type Fixtures = {
   boardB: number
   tenantA: number
   tenantB: number
+  /**
+   * Each site's "General" file folder, by tenant id: every file is in a folder (Jason,
+   * 2026-12-07), so a test's upload names one — `folder: f.fileFolders[tenant]`.
+   */
+  fileFolders: Record<number, number>
   /** Page fixtures for the content-collection invariants (`03` §6.4 invariants 3–5). */
   publishedPageA: number
   draftPageA: number
@@ -273,8 +278,20 @@ export async function seed(payload: Payload): Promise<Fixtures> {
     ).id as number
   }
 
+  const fileFolders: Record<number, number> = {}
+  for (const tenant of [district, tenantA, tenantB]) {
+    fileFolders[tenant] = (
+      await payload.create({
+        collection: 'resource-folders',
+        data: { tenant, name: 'General' },
+        overrideAccess: true,
+      })
+    ).id as number
+  }
+
   return {
     districtTenant: district,
+    fileFolders,
     boardDistrict: await mkBoard(district, 'District'),
     boardA: await mkBoard(tenantA, 'School A'),
     boardB: await mkBoard(tenantB, 'School B'),

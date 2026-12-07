@@ -36,7 +36,7 @@ const ctx = (): ContentContext => ({
 const image = async (tenant: number, alt = 'Students in the gym') =>
   payload.create({
     collection: 'resources',
-    data: { tenant, title: 'An image', alt } as never,
+    data: { tenant, folder: f.fileFolders[tenant], title: 'An image', alt } as never,
     file: await tinyPng(1200, 800),
     overrideAccess: true,
   })
@@ -102,7 +102,12 @@ describe('an image in the words', () => {
   it('a file that is gone, or is not an image, stays empty — the page renders without it', async () => {
     const doc = await payload.create({
       collection: 'resources',
-      data: { tenant: f.tenantA, title: 'A form', remediationStatus: 'attested' } as never,
+      data: {
+        tenant: f.tenantA,
+        folder: f.fileFolders[f.tenantA],
+        title: 'A form',
+        remediationStatus: 'attested',
+      } as never,
       file: tinyPdf(),
       overrideAccess: true,
     })
@@ -140,7 +145,12 @@ describe('images only', () => {
   it('a document (a PDF) placed as an image in the words is refused on save, in words', async () => {
     const doc = await payload.create({
       collection: 'resources',
-      data: { tenant: f.tenantA, title: 'A form', remediationStatus: 'attested' } as never,
+      data: {
+        tenant: f.tenantA,
+        folder: f.fileFolders[f.tenantA],
+        title: 'A form',
+        remediationStatus: 'attested',
+      } as never,
       file: tinyPdf(),
       overrideAccess: true,
     })
@@ -184,7 +194,12 @@ const textWithFileLink = (id: number | string) => ({
 const pdf = (tenant: number) =>
   payload.create({
     collection: 'resources',
-    data: { tenant, title: 'A form', remediationStatus: 'attested' } as never,
+    data: {
+      tenant,
+      folder: f.fileFolders[tenant],
+      title: 'A form',
+      remediationStatus: 'attested',
+    } as never,
     file: tinyPdf(),
     overrideAccess: true,
   })

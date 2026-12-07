@@ -11,6 +11,7 @@ import { ADMIN_STORAGE_STATE, adminCredentials } from './support/admin-session'
 import { uniqueTitle } from './support/fixture-pages'
 import { tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * The Image and Hero blocks on a public page (Jason, 2026-11-13): each image is a library file,
@@ -43,7 +44,9 @@ const upload = async (admin: APIRequestContext, tenant: number, data: Record<str
   const res = await admin.post('/api/resources?depth=0', {
     multipart: {
       file: { name: `pic-${Date.now()}-${Math.random()}.png`, mimeType: 'image/png', buffer: PNG },
-      _payload: JSON.stringify({ tenant, title: 'A picture', ...data }),
+      _payload: JSON.stringify(
+        await withFileFolder(admin, { tenant, title: 'A picture', ...data }),
+      ),
     },
   })
   expect(res.ok(), await res.text()).toBe(true)

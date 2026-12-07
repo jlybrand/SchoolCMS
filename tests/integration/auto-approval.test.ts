@@ -260,7 +260,12 @@ describe('posts.routine', () => {
     (
       await payload.create({
         collection: 'resources',
-        data: { tenant: f.tenantA, title: 'Picture day', alt: 'Students in line' } as never,
+        data: {
+          tenant: f.tenantA,
+          folder: f.fileFolders[f.tenantA],
+          title: 'Picture day',
+          alt: 'Students in line',
+        } as never,
         file: await tinyPng(800, 600),
         overrideAccess: true,
       })

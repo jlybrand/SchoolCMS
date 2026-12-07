@@ -12,6 +12,7 @@ import { tinyPdf } from '../helpers/files'
 import { ADMIN_STORAGE_STATE, adminCredentials } from './support/admin-session'
 import { tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { withFileFolder } from './support/file-folder'
 
 /**
  * Site search on the public site (Jason, 2026-11-16; Phase 6 D): the header's box on every page,
@@ -90,12 +91,14 @@ const setUp = async (baseURL: string | undefined): Promise<Fixture> => {
   const uploaded = await admin.post('/api/resources?depth=0', {
     multipart: {
       file: { name: pdf.name, mimeType: pdf.mimetype, buffer: pdf.data },
-      _payload: JSON.stringify({
-        tenant: await tenantIdFor(admin, 'b.localhost'),
-        title: 'Bus request form',
-        description: `Return it to the office. ${word}`,
-        remediationStatus: 'attested',
-      }),
+      _payload: JSON.stringify(
+        await withFileFolder(admin, {
+          tenant: await tenantIdFor(admin, 'b.localhost'),
+          title: 'Bus request form',
+          description: `Return it to the office. ${word}`,
+          remediationStatus: 'attested',
+        }),
+      ),
     },
   })
   expect(uploaded.ok(), await uploaded.text()).toBe(true)

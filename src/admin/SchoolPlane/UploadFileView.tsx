@@ -3,38 +3,53 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 
+import { isDistrictAdmin, isSchoolManager } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import { sendsForApproval } from '@/admin/SendForApproval/review-status'
+import { LIBRARY_PATH } from '@/admin/Resources/file-library'
+import { librarySites } from '@/admin/Resources/library-data'
 
-import { listMyFolders, listMySchools } from './school-data'
+import { listMyFolders } from './school-data'
 import styles from './SchoolPlane.module.css'
 import { UploadFileForm } from './UploadFileForm'
 
-/**
- * "Upload a file" (Jason, 2026-11-13) — a school's upload to its own library. Payload's own upload
- * screen refuses a school manager (its access check runs before a school is known), so the school
- * plane has this one. No approval: a file isn't on the site until an approved page uses it.
- *
- * School plane only; the district uploads through Payload's screen.
- */
-export const UploadFileView = async ({ initPageResult }: AdminViewServerProps) => {
-  const { req } = initPageResult
-  if (!sendsForApproval(req.user as AuthUser | null))
-    redirect('/admin/collections/resources/create')
+const one = (value: string | string[] | undefined): string | null => {
+  const raw = Array.isArray(value) ? value[0] : value
+  return typeof raw === 'string' && /^\d+$/.test(raw) ? raw : null
+}
 
-  const [schools, folders] = await Promise.all([listMySchools(req), listMyFolders(req)])
+/**
+ * "Upload a file" (Jason, 2026-11-13) — a file into a site's library. Payload's own upload
+ * screen refuses a school manager (its access check runs before a school is known), so this one
+ * was theirs; since every file is in a folder, chosen FIRST (Jason, 2026-12-07), the district
+ * uploads here too: Payload's screen asks for the folder last, in its sidebar.
+ *
+ * `?site=` and `?folder=` start it on a site and folder. No approval: a file isn't on the site
+ * until an approved page uses it.
+ */
+export const UploadFileView = async ({ initPageResult, searchParams }: AdminViewServerProps) => {
+  const { req } = initPageResult
+  const user = req.user as AuthUser | null
+  if (!isDistrictAdmin(user) && !isSchoolManager(user)) redirect('/admin')
+
+  const [{ sites, district }, folders] = await Promise.all([
+    librarySites(req, null),
+    listMyFolders(req),
+  ])
+  const site = one(searchParams?.site)
+  const folder = one(searchParams?.folder)
 
   return (
     <Gutter>
       <div className={styles.view} id="upload-file">
         <p className={styles.back}>
-          <Link href="/admin">Back to start</Link>
+          <Link href={LIBRARY_PATH}>Back to the file library</Link>
         </p>
         <h1 className={styles.title}>Upload a file</h1>
         <p className={styles.intro}>
-          An image or a document for your school’s website. Video goes on YouTube.
+          An image or a document for {district ? 'a' : 'your school’s'} website. Video goes on
+          YouTube.
         </p>
-        <UploadFileForm folders={folders} schools={schools} />
+        <UploadFileForm folders={folders} schools={sites} startFolder={folder} startSite={site} />
       </div>
     </Gutter>
   )
