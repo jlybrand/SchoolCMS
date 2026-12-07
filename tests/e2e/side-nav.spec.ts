@@ -254,7 +254,7 @@ adminTest.describe('the district’s side navigation', () => {
   })
 
   adminTest(
-    `@a11y Posts opens on every board, by site; a board, on its posts`,
+    `@a11y Posts opens on All Posts and Boards; Boards lists every board, by site; a board, on its posts`,
     async ({ page, baseURL }) => {
       const title = uniqueTitle('Picture day')
       const post = await makePost(baseURL, { title })
@@ -266,6 +266,13 @@ adminTest.describe('the district’s side navigation', () => {
         await expect(button).toHaveAttribute('aria-expanded', 'true')
         const panel = page.locator('#site-flyout')
         await expect(panel.getByRole('heading', { level: 2, name: 'Posts' })).toBeFocused()
+        // Two ways in (Jason, 2026-12-07): All Posts, and Boards.
+        await expect(panel.getByRole('link', { name: 'All Posts', exact: true })).toHaveAttribute(
+          'href',
+          '/admin/collections/posts',
+        )
+        await panel.getByRole('button', { name: 'Boards', exact: true }).click()
+        await expect(panel.getByRole('heading', { level: 2, name: 'Boards' })).toBeFocused()
         // Every site's boards, the district first (Jason, 2026-11-18: "a drawer with all boards").
         await expect(panel.locator('h3').first()).toHaveText('DD2 District', {
           timeout: 20_000,
@@ -279,15 +286,13 @@ adminTest.describe('the district’s side navigation', () => {
         expect(await blockingViolations(page)).toEqual([])
         expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
 
-        // The two ways to begin, above the boards.
-        await expect(panel.getByRole('link', { name: 'New post', exact: true })).toHaveAttribute(
-          'href',
-          '/admin/new-post',
-        )
-        await expect(panel.getByRole('link', { name: 'New board', exact: true })).toHaveAttribute(
-          'href',
-          '/admin/new-board',
-        )
+        // Folders and boards are managed here: Add a folder, and a ⋯ on each folder and board.
+        await expect(panel.getByRole('button', { name: 'Add a folder', exact: true })).toBeVisible()
+        await expect(
+          panel
+            .getByRole('region', { name: 'School A', exact: true })
+            .getByRole('button', { name: 'Board News: actions' }),
+        ).toBeVisible()
 
         // A board: its posts on the Posts screen, and the panel STAYS beside them with the board
         // marked (Jason, 2026-12-03: "keep the folders and boards visible").
@@ -439,14 +444,16 @@ schoolTest.describe('a school manager’s side navigation — the same workflow'
       // Their boards, and only theirs.
       await page.locator('#nav-menu-posts').click()
       await expect(panel.getByRole('heading', { level: 2, name: 'Posts' })).toBeFocused()
+      await panel.getByRole('button', { name: 'Boards', exact: true }).click()
       const news = panel
         .getByRole('region', { name: 'School A', exact: true })
         .getByRole('link', { name: 'News', exact: true })
       await expect(news).toBeVisible({ timeout: 20_000 })
       await expect(panel.getByRole('region', { name: 'School B', exact: true })).toHaveCount(0)
       expect(await blockingViolations(page)).toEqual([])
-      // New board is the district's.
-      await expect(panel.getByRole('link', { name: 'New board' })).toHaveCount(0)
+      // Folders and boards are the district's: no Add a folder, no folder ⋯.
+      await expect(panel.getByRole('button', { name: 'Add a folder' })).toHaveCount(0)
+      await expect(panel.getByRole('button', { name: /^Folder .*: actions$/ })).toHaveCount(0)
       // A board: its posts on the Posts screen, the panel beside them.
       await news.click()
       await expect(page).toHaveURL(/\/admin\/collections\/posts\?board=\d+(&|$)/, {

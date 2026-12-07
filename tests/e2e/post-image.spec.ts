@@ -7,7 +7,7 @@ import {
   type Page,
 } from '@playwright/test'
 
-import { ADMIN_STORAGE_STATE, adminCredentials } from './support/admin-session'
+import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
 import { tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
 
@@ -141,4 +141,42 @@ test.describe('a post’s image', () => {
       await tearDown(fixture)
     }
   })
+})
+
+adminTest.describe('a post’s thumbnail on the Posts screen', () => {
+  adminTest.skip(credentials === null, SKIP)
+
+  adminTest(
+    '@a11y before its title, in All Posts and on its board (Jason, 2026-12-07)',
+    async ({ page, baseURL }) => {
+      const fixture = await setUp(baseURL)
+      try {
+        const stored = await fixture.admin.get(`/api/posts/${fixture.post}?depth=0`)
+        const { board } = (await stored.json()) as { board: number }
+        for (const address of [
+          '/admin/collections/posts',
+          `/admin/collections/posts?board=${board}`,
+        ]) {
+          await page.goto(address)
+          const row = page.getByRole('row', { name: new RegExp(fixture.title) })
+          await expect(row).toBeVisible({ timeout: 20_000 })
+          // Empty alt: the title beside it names the row.
+          const thumb = row.locator('img')
+          await expect(thumb).toHaveAttribute('alt', '')
+          await expect
+            .poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth))
+            .toBeGreaterThan(0)
+          // Before the title, in reading order.
+          const [imgBox, linkBox] = [
+            await thumb.boundingBox(),
+            await row.getByRole('link', { name: fixture.title }).boundingBox(),
+          ]
+          expect(imgBox!.x + imgBox!.width).toBeLessThanOrEqual(linkBox!.x)
+          expect(await blockingViolations(page)).toEqual([])
+        }
+      } finally {
+        await tearDown(fixture)
+      }
+    },
+  )
 })

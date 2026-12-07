@@ -100,7 +100,7 @@ describe('everythingElse — the fold lists only what the menu does not', () => 
   })
   const groups = [
     group('Administration', 'tenants', 'users', 'audit-events'),
-    group('Content', 'pages', 'posts', 'post-folders', 'calendars', 'events'),
+    group('Content', 'pages', 'posts', 'post-boards', 'post-folders', 'calendars', 'events'),
     group('Site', 'navigation', 'alerts', 'resources', 'resource-folders'),
     group('Staff directory', 'people'),
   ]
@@ -110,10 +110,15 @@ describe('everythingElse — the fold lists only what the menu does not', () => 
   it('drops each collection the district’s menu already opens (Jason, 2026-12-01)', () => {
     expect(slugs(everythingElse(groups, DISTRICT_MENU))).toEqual([
       ['Administration', ['tenants', 'audit-events']],
-      ['Content', ['post-folders', 'calendars']],
+      ['Content', ['calendars']],
       ['Site', ['navigation', 'resource-folders']],
       ['Staff directory', ['people']],
     ])
+  })
+
+  /** Boards and folders are managed on the Posts screen (Jason, 2026-12-03): Posts covers them. */
+  it('Posts covers boards and folders — they are not listed apart', () => {
+    expect(item(DISTRICT_MENU, 'Posts').covers).toEqual(['post-boards', 'post-folders'])
   })
 
   it('drops a group the menu empties', () => {

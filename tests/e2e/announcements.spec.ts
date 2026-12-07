@@ -120,15 +120,19 @@ schoolTest.describe('post a post — school manager', () => {
     async ({ page, baseURL }) => {
       const district = await asDistrict(baseURL)
       const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
+      // Named for this run: a board left by a run that failed must not answer for this one.
+      const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+      const athletics = `Athletics ${stamp}`
+      const scores = `Scores ${stamp}`
       const folder = (
         await (
-          await district.post('/api/post-folders', { data: { tenant, name: 'Athletics' } })
+          await district.post('/api/post-folders', { data: { tenant, name: athletics } })
         ).json()
       ).doc as { id: number }
       const board = (
         await (
           await district.post('/api/post-boards', {
-            data: { tenant, folder: folder.id, name: 'Scores' },
+            data: { tenant, folder: folder.id, name: scores },
           })
         ).json()
       ).doc as { id: number }
@@ -142,7 +146,7 @@ schoolTest.describe('post a post — school manager', () => {
         await expect(page.locator('#field-title')).toHaveCount(0)
         // Their own boards, by folder — named, not counted: another spec may add one — and no
         // other school.
-        await expect(question.getByRole('radio', { name: /^Scores/ })).toBeVisible()
+        await expect(question.getByRole('radio', { name: new RegExp(`^${scores}`) })).toBeVisible()
         await expect(question.getByRole('radio', { name: /^News/ })).toBeVisible()
         await expect(view).not.toContainText('School B')
 
@@ -151,17 +155,21 @@ schoolTest.describe('post a post — school manager', () => {
         await expect(view.getByText('Choose a board.')).toBeVisible({ timeout: 20_000 })
         await expectNoBlockingViolations(page, '#new-post')
 
-        await question.getByRole('radio', { name: /^Scores/ }).check()
+        await question.getByRole('radio', { name: new RegExp(`^${scores}`) }).check()
         await view.getByRole('button', { name: 'Next' }).click()
         await expect(page).toHaveURL(new RegExp(`/posts/create\\?board=${board.id}$`), {
           timeout: 20_000,
         })
-        await expect(page.locator('#field-board')).toContainText('School A · Athletics → Scores')
+        await expect(page.locator('#field-board')).toContainText(
+          `School A · ${athletics} → ${scores}`,
+        )
         postId = await writeNewPost(page, { title: 'Final score', words: '3–1.', save: SEND.name })
         const stored = await district.get(`/api/posts/${postId}?draft=true&depth=0`)
         expect(((await stored.json()) as { board: number }).board).toBe(board.id)
       } finally {
         if (postId) await district.delete(`/api/posts/${postId}`)
+        // Any post a failed run left on it too: a board with posts cannot be deleted.
+        await district.delete(`/api/posts?where[board][equals]=${board.id}`)
         await district.delete(`/api/post-boards/${board.id}`)
         await district.delete(`/api/post-folders/${folder.id}`)
         await district.dispose()
@@ -355,23 +363,45 @@ adminTest.describe('the posts screen — district admin', () => {
   )
 
   adminTest(
-    '@smoke Choose a board opens the boards beside the screen; a board lists its posts; New post starts one there',
+    '@smoke All Posts lists every post; Boards opens a board beside the screen; New post starts one there',
     async ({ page, baseURL }) => {
       const title = uniqueTitle('Science fair')
       const post = await makePost(baseURL, { title })
       try {
+        // All Posts (Jason, 2026-12-07): every post, newest change first, with its site and board.
         await page.goto('/admin/collections/posts')
-        await expect(page.locator('#board-heading')).toHaveText('Choose a board', {
+        await expect(page.locator('#board-heading')).toHaveText('All Posts', {
           timeout: 20_000,
         })
-        // One list of boards — the panel beside the menu — not a second copy on the screen
-        // (Jason, 2026-12-03).
-        await expect(page.getByRole('navigation', { name: 'Folders and boards' })).toHaveCount(0)
+        const listed = page.getByRole('row', { name: new RegExp(title) })
+        await expect(listed).toContainText('School A')
+        await expect(listed.getByRole('link', { name: 'News', exact: true })).toHaveAttribute(
+          'href',
+          /\/admin\/collections\/posts\?board=\d+$/,
+        )
+        // Posts only: no board or folder buttons on the screen.
+        await expect(
+          page.locator('#announcements').getByRole('button', { name: /board|folder/i }),
+        ).toHaveCount(0)
+
+        // Posts → Boards, beside the screen.
         const panel = page.locator('#site-flyout')
+        const posts = page.locator('#nav-menu-posts')
         await expect(async () => {
-          await page.locator('#choose-board').click({ timeout: 5_000 })
+          // The menu may be shut at this window size: open it first.
+          const usable = await posts
+            .click({ trial: true, timeout: 1_000 })
+            .then(() => true)
+            .catch(() => false)
+          if (!usable)
+            await page
+              .getByRole('button', { name: /^(Open|Close) Menu$/ })
+              .first()
+              .click()
+          await posts.click({ timeout: 2_000 })
           await expect(panel).toBeVisible({ timeout: 2_000 })
         }).toPass({ timeout: 20_000 })
+        await panel.getByRole('button', { name: 'Boards', exact: true }).click()
         const news = panel
           .getByRole('region', { name: 'School A', exact: true })
           .getByRole('link', { name: 'News', exact: true })
@@ -382,9 +412,10 @@ adminTest.describe('the posts screen — district admin', () => {
         await expect(news).toHaveAttribute('aria-current', 'page')
         await page.keyboard.press('Escape')
         await expect(panel).toBeHidden()
+        // Posts only (Jason, 2026-12-07): the board's actions are in the panel, not here.
         await expect(
-          page.locator('#announcements').getByRole('link', { name: 'Manage folders and boards' }),
-        ).toBeVisible()
+          page.locator('#announcements').getByRole('button', { name: /board|folder/i }),
+        ).toHaveCount(0)
         const row = page.getByRole('row', { name: new RegExp(title) })
         await expect(row).toContainText('Draft')
         await expect(row.getByRole('link', { name: title })).toHaveAttribute(
@@ -425,9 +456,6 @@ schoolTest.describe('the posts screen — school manager', () => {
         await expect(page.locator('#board-heading')).toHaveText('School A → News', {
           timeout: 20_000,
         })
-        await expect(
-          page.locator('#announcements').getByRole('link', { name: 'Manage folders and boards' }),
-        ).toHaveCount(0)
         // `04` §2.1: no "draft", no "publish".
         await expect(page.getByRole('row', { name: new RegExp(title) })).toContainText(
           'Not sent yet',

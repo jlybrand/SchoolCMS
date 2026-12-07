@@ -134,7 +134,7 @@ describe('the boards — Announcements opens on every board (Jason, 2026-11-18)'
     expect(boardsQuery('/api').startsWith('/api/post-boards?')).toBe(true)
   })
 
-  it('site → folder → board, in the sites’ order, a site with no boards left out', () => {
+  it('site → folder → board, in the sites’ order; an empty folder kept, a site with none left out', () => {
     const sites = [
       { id: '9', name: 'DD2 District' },
       { id: '1', name: 'Adams Middle' },
@@ -157,6 +157,8 @@ describe('the boards — Announcements opens on every board (Jason, 2026-11-18)'
       tree.map((s) => [s.name, s.folders.map((f) => [f.name, f.boards.map((b) => b.name)])]),
     ).toEqual([
       ['DD2 District', [['District news', ['Superintendent']]]],
+      // Kept (Jason, 2026-12-07): its ⋯ menu is where an empty folder is given a board or deleted.
+      ['Adams Middle', [['Empty folder', []]]],
       ['Washington Elementary', [['Washington Elementary', ['News', 'PTA']]]],
     ])
   })

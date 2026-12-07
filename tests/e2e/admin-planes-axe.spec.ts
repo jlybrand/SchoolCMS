@@ -389,10 +389,6 @@ adminTest.describe('district plane — whole screens', () => {
     await page.goto('/admin/new-post')
     await auditScreen(page, '#new-post fieldset')
   })
-  adminTest(`@a11y new board — which site`, async ({ page }) => {
-    await page.goto('/admin/new-board')
-    await auditScreen(page, '#new-board fieldset')
-  })
   adminTest(`@a11y approval queue`, async ({ page }) => {
     await page.goto('/admin/approvals')
     await auditScreen(page, 'h1')
@@ -504,27 +500,6 @@ adminTest.describe('district plane — whole screens', () => {
       '.collapsible__drag[aria-label="Reorder"]',
     )
   })
-  adminTest(`@a11y post boards, folders open`, async ({ page }) => {
-    await page.goto('/admin/collections/post-boards')
-    await expect(page.locator('#boards details').first()).toBeAttached({ timeout: 20_000 })
-    // Every folder open, so every board link is audited.
-    await page
-      .locator('#boards details')
-      .evaluateAll((all) => all.forEach((d) => d.setAttribute('open', '')))
-    await auditScreen(page, '#boards h1', '#boards details[open] li a')
-  })
-  adminTest(`@a11y a board`, async ({ page }) => {
-    await page.goto('/admin/collections/post-boards')
-    await page.locator('#boards summary').first().click()
-    await page.locator('#boards details[open] li a').first().click()
-    await auditScreen(
-      page,
-      '#field-name',
-      '#field-folder input[aria-label="Folder"]',
-      // The chosen folder's clear button, taken out of the tab order by the patch.
-      '#field-folder .clear-indicator[aria-hidden="true"][tabindex="-1"]',
-    )
-  })
   adminTest(`@a11y post a post on a board`, async ({ page }) => {
     const boards = await page.request.get('/api/post-boards?limit=1&depth=0')
     const [board] = (await boards.json()).docs as { id: number }[]
@@ -624,10 +599,6 @@ adminTest.describe('district plane — whole screens', () => {
       '#field-start .date-time-picker__clear-button[aria-label="Clear Starts"]',
     )
   })
-  adminTest(`@a11y post folders list`, async ({ page }) => {
-    await page.goto('/admin/collections/post-folders')
-    await auditScreen(page, ...LIST_REPAIRED)
-  })
   adminTest(`@a11y post tags list`, async ({ page }) => {
     await page.goto('/admin/collections/post-tags')
     await auditScreen(page, ...LIST_REPAIRED)
@@ -636,7 +607,7 @@ adminTest.describe('district plane — whole screens', () => {
     const stored = await page.request.get(`/api/posts/${post.id}?draft=true&depth=0`)
     const { board } = (await stored.json()) as { board: number }
     await page.goto(`/admin/collections/posts?board=${board}`)
-    await auditScreen(page, '#announcements #choose-board', '#announcements tbody tr')
+    await auditScreen(page, '#announcements #create-post', '#announcements tbody tr')
   })
   adminTest(`@a11y news and posts, no board chosen`, async ({ page }) => {
     await page.goto('/admin/collections/posts')

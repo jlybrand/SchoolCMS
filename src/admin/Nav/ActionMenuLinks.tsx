@@ -195,6 +195,7 @@ export const ActionMenuLinks = ({
               <SiteFlyout
                 current={current}
                 currentBoard={currentBoard}
+                onPostsScreen={onPostsScreen}
                 key={kind}
                 kind={kind}
                 onClose={() => close(true)}

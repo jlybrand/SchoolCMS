@@ -85,8 +85,9 @@ export const boardsQuery = (api: string): string =>
   ])
 
 /**
- * Site → folder → board (`boardTree`, as the boards screen), in the sites' order — the district
- * first, then A–Z — with a site that has no boards, and a folder with none, left out.
+ * Site → folder → board (`boardTree`), in the sites' order — the district first, then A–Z. An
+ * EMPTY folder is kept (Jason, 2026-12-07: its ⋯ menu is where it is given a board or deleted); a
+ * site with no folders is left out.
  */
 export const boardsBySite = (
   folders: readonly { id: unknown; name?: unknown; tenant?: unknown }[],
@@ -96,8 +97,7 @@ export const boardsBySite = (
   const tree = new Map(boardTree(sites, folders, boards).map((site) => [site.id, site]))
   return sites.flatMap((site) => {
     const node = tree.get(site.id)
-    const folders = node?.folders.filter((f) => f.boards.length > 0) ?? []
-    return folders.length > 0 ? [{ ...node!, folders }] : []
+    return node && node.folders.length > 0 ? [node] : []
   })
 }
 

@@ -363,13 +363,13 @@ board in boards?, tags in tags?]`. Empty lists are no filter.
 
 ### List order (Jason, 2026-12-03)
 
-| File                                            | Holds                                                                                                                                                                            |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/list-order.ts`                         | `inListOrder(posts, orders)`, `moveInList(ids, id, 'up'\|'down')`, `savedPostOrder(value)` — pure                                                                                |
-| `src/collections/PostBoards.ts`                 | hidden `postOrder` (json, post ids, top first); `revalidateOnReorder` (afterChange → `revalidateAllSites`); endpoint                                                             |
-| `src/collections/endpoints/board-order.ts`      | `POST /api/post-boards/:id/move` `{ post, direction }` → `movePostInList(req, board, post, direction)`; `boardPostsInListOrder(payload, board, saved, req?)`                     |
-| `src/admin/Announcements/AnnouncementsView.tsx` | a board's posts in list order (ids sliced 25 a page, then read as the viewer); "Order" column for the district; no board tree of its own — "Choose a board" opens the side panel |
-| `src/admin/Announcements/MoveInList.tsx`        | Move up / Move down (`aria-disabled` at the ends); focus returns to the pressed button after `router.refresh()`                                                                  |
+| File                                            | Holds                                                                                                                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/list-order.ts`                         | `inListOrder(posts, orders)`, `moveInList(ids, id, 'up'\|'down')`, `savedPostOrder(value)` — pure                                                            |
+| `src/collections/PostBoards.ts`                 | hidden `postOrder` (json, post ids, top first); `revalidateOnReorder` (afterChange → `revalidateAllSites`); endpoint                                         |
+| `src/collections/endpoints/board-order.ts`      | `POST /api/post-boards/:id/move` `{ post, direction }` → `movePostInList(req, board, post, direction)`; `boardPostsInListOrder(payload, board, saved, req?)` |
+| `src/admin/Announcements/AnnouncementsView.tsx` | a board's posts in list order (ids sliced 25 a page, then read as the viewer); "Order" column for the district; All Posts with no board (§8)                 |
+| `src/admin/Announcements/MoveInList.tsx`        | Move up / Move down (`aria-disabled` at the ends); focus returns to the pressed button after `router.refresh()`                                              |
 
 - The order is the BOARD's, never a post's: posts are versioned and reviewed, a board is not.
 - `inListOrder`: posts the board's order does not name (new, moved in) first, newest first; then
@@ -580,20 +580,43 @@ hook, the gate exception, or `visibility` from the never list each fails it); `p
 
 ---
 
-## 8. The district's boards screen (Jason, 2026-10-28)
+## 8. Posts, boards and folders — the Posts panel (Jason, 2026-12-03; reworked 2026-12-07)
 
-`/admin/collections/post-boards` renders `BoardsListView` (`src/admin/Boards/`) instead of Payload's
-flat list — `admin.components.views.list.Component` on `PostBoards`.
+The Posts screen is POSTS ONLY (Jason, 2026-12-07). Menu → Posts opens the side panel on two
+entries: **All Posts** (a link: the Posts screen with no board) and **Boards** (a button: the panel
+becomes every folder and its boards, by site, empty folders included — `boardsBySite`). Either way
+the panel docks beside the Posts screen (`onStay`). Opened while a board is on the screen, it starts
+on Boards.
 
-| File                                                                   | Holds                                                                                                                                                                                                                                                                                                                         |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/admin/Boards/board-tree.ts`                                       | `boardTree(sites, folders, boards)` → `SiteNode[]` (pure): sites, folders, boards each by name; boards whose folder is unknown under "Boards with no folder"                                                                                                                                                                  |
-| `src/admin/Boards/BoardsListView.tsx`                                  | district only (else redirect `/admin`); tenants read as the platform, folders and boards as the viewer; `h1` "Announcement boards"; "Add a folder", "Add a board"; per site a `section` named by its `h2`; per folder a `<details>`/`<summary>` "{folder} ({n} boards)" holding board links and "Rename or remove the folder" |
-| `src/admin/Boards/Boards.module.css`                                   | Payload theme variables; logical properties                                                                                                                                                                                                                                                                                   |
-| `tests/unit/admin/board-tree.test.ts`, `tests/e2e/boards-view.spec.ts` | grouping; open a folder → pick a board; keyboard open/close; add links                                                                                                                                                                                                                                                        |
+The old boards screen (`BoardsListView`, 2026-10-28) and folders list are gone: their list views
+and both document views (`views.edit.root`) are `ToPostsScreen` (`src/admin/Boards/`), which
+redirects to `/admin/collections/posts` — a board's own address to `?board=<id>`. Not
+`admin.hidden`, which would 404 an old link. `post-boards` and `post-folders` are `covers` of the
+Posts menu item, so "Everything else" does not list them (`everythingElse`).
 
-`admin-planes-axe.spec.ts`: "announcement boards, folders open" (every `<details>` opened before the
-audit) and "a board" (reached by opening a folder).
+| File                                            | Holds                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/admin/Nav/SiteFlyout.tsx`                  | levels `posts` (All Posts / Boards) and `boards` (→ `BoardsPanel`; "Posts" back button); `onChanged` clears the read lists so they are read again                                                                                                                                                                                                                                    |
+| `src/admin/Nav/BoardsPanel.tsx`                 | district: "Add a folder" (site `<select>` + name → POST `post-folders`); a ⋯ per folder → dialog: Add a board (POST `post-boards`), Settings (name → PATCH), Delete; a ⋯ per board → Move to a new folder, Add a post (link to New post on it), Settings (name), Delete. School manager: board ⋯ = Add a post only; no folder ⋯. Native `<dialog>`s inside the panel (not portalled) |
+| `src/admin/Announcements/AnnouncementsView.tsx` | no board: All Posts (`find` posts as the viewer, `-updatedAt`, 25 a page; Site (district), Board link, Status, Last changed, Delete). `?board=`: the board's posts in list order with Order (district). A board the viewer cannot read: "That board can't be opened". A post's `heroImage` thumbnail (library `thumbnail` size, `thumbnailSrc`) before its title, `alt=""`           |
+| `src/admin/Announcements/announcements.ts`      | `checkNewFolder`, `checkBoardInFolder`, `checkBoardRename`, `checkBoardMove`, `checkFolderRename`, `thumbnailSrc` (pure)                                                                                                                                                                                                                                                             |
+| `src/collections/hooks/board-delete.ts`         | `refuseDeletingBoardWithPosts`, `refuseDeletingFolderWithBoards` (beforeDelete; public `APIError` 409 "This board has N posts. Move or delete them first.")                                                                                                                                                                                                                          |
+| `src/admin/Boards/ToPostsScreen.tsx`            | `ListToPostsScreen`, `DocumentToPostsScreen`                                                                                                                                                                                                                                                                                                                                         |
+| `src/admin/Nav/action-menu.ts`                  | `MenuItem.covers`                                                                                                                                                                                                                                                                                                                                                                    |
+
+- Delete a board: its posts are counted (REST, `limit=1`, `totalDocs`) when its Delete opens; with
+  any, the dialog says it cannot be deleted and offers only Close. Delete a folder: refused the same
+  way while it has boards (known from the list). The hooks refuse both on every route, access
+  overridden or not. Deleting the board on the screen goes back to All Posts.
+- Focus returns to the ⋯ that opened the dialog once it has closed; after a delete, to the panel's
+  heading.
+- Folder Settings changes the NAME only for now; changing its site (moving the folder, its boards
+  and their posts — Jason chose "move everything") is a separate PR.
+
+Tests: `tests/unit/admin/announcements.test.ts` (the checks, `thumbnailSrc`),
+`site-flyout.test.ts` (empty folders kept), `action-menu.test.ts` (`covers`);
+`tests/integration/board-delete.test.ts`; `tests/e2e/board-actions.spec.ts`,
+`announcements.spec.ts`, `side-nav.spec.ts`, `post-image.spec.ts` (the thumbnail).
 
 ## 9. Page permalinks and menu links to a page (Jason, 2026-10-29)
 
@@ -820,12 +843,12 @@ Finalsite is board-first: open a board, then create a post on it. The boards scr
 board a "New announcement" link to `/admin/new-post?board=<id>`; the school's new-post screen (§3)
 serves the district with the board fixed.
 
-| File                                      | Holds                                                                                                                                                                                                 |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/admin/SchoolPlane/new-post-route.ts` | `newPostRoute(user, board)` (pure): school manager → `school`; district admin with one numeric `board` → `district`; district admin without → redirect `BOARDS_PATH`; anyone else → redirect `/admin` |
-| `src/admin/SchoolPlane/school-data.ts`    | `boardById(req, id)` — the board read as the user; `label` "Site · Folder → Board"                                                                                                                    |
-| `src/admin/SchoolPlane/NewPostView.tsx`   | district: board unreadable → `BOARDS_PATH`; "Back to announcement boards"; `#new-post-board` "On the board {label}"; `NewPostForm` with that one board (no choice shown)                              |
-| `src/admin/Boards/BoardsListView.tsx`     | per board: its link, and "New announcement" — accessible name "New announcement on {site} · {folder} → {board}" (visually hidden tail)                                                                |
+| File                                                           | Holds                                                                                                                                                                                                 |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/admin/SchoolPlane/new-post-route.ts`                      | `newPostRoute(user, board)` (pure): school manager → `school`; district admin with one numeric `board` → `district`; district admin without → redirect `BOARDS_PATH`; anyone else → redirect `/admin` |
+| `src/admin/SchoolPlane/school-data.ts`                         | `boardById(req, id)` — the board read as the user; `label` "Site · Folder → Board"                                                                                                                    |
+| `src/admin/SchoolPlane/NewPostView.tsx`                        | district: board unreadable → `BOARDS_PATH`; "Back to announcement boards"; `#new-post-board` "On the board {label}"; `NewPostForm` with that one board (no choice shown)                              |
+| `src/admin/Boards/BoardsListView.tsx` (removed 2026-12-03, §8) | per board: its link, and "New announcement" — accessible name "New announcement on {site} · {folder} → {board}" (visually hidden tail)                                                                |
 
 ### Flow
 
@@ -879,15 +902,15 @@ Finalsite's Posts module, at "News and announcements" (`/admin/collections/posts
 planes: each site's folders, a folder's boards, a board's posts newest first, and "Create post" at
 the top right. Payload's flat posts list is replaced (`views.list.Component`).
 
-| File                                               | Holds                                                                                                                                                                                                                                                                                                                |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/admin/Announcements/announcements.ts`         | pure: `boardFromQuery` (one numeric `board` or null), `boardHref` `…/posts?board=<id>`, `createPostHref` `…/posts?board=<id>&new=1`, `wantsNewPost` (`new=1`), `findBoard(tree, id)` → site/folder/board, `soleBoard(tree)`, `announcementStatus(doc, 'district' \| 'school')`                                       |
-| `src/admin/Announcements/AnnouncementsView.tsx`    | reads tenants, folders, boards and the board's posts AS THE VIEWER (`overrideAccess: false`; posts `draft: true`, 25 a page, `page`); `boardTree`; selected = `?board` or the viewer's sole board; `#board-heading`, `#create-post`; `new=1` → `#new-post` with `NewPostForm` on that board (`boardById`) and Cancel |
-| `src/admin/Announcements/Announcements.module.css` | tree beside the board ≥60rem, stacked below; Payload theme variables                                                                                                                                                                                                                                                 |
-| `src/admin/SchoolPlane/NewPostView.tsx`            | `/admin/new-post[?board]` → `createPostHref(board)` or `/admin/collections/posts?new=1`                                                                                                                                                                                                                              |
-| `src/admin/SchoolPlane/NewPostForm.tsx`            | `focusOnOpen` puts the cursor in the headline                                                                                                                                                                                                                                                                        |
-| `src/admin/SchoolPlane/school-data.ts`             | `boardById(payload, user, id)`; `listMyBoards` removed                                                                                                                                                                                                                                                               |
-| `src/admin/Boards/BoardsListView.tsx`              | "New announcement" → `createPostHref(board)`                                                                                                                                                                                                                                                                         |
+| File                                                           | Holds                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/admin/Announcements/announcements.ts`                     | pure: `boardFromQuery` (one numeric `board` or null), `boardHref` `…/posts?board=<id>`, `createPostHref` `…/posts?board=<id>&new=1`, `wantsNewPost` (`new=1`), `findBoard(tree, id)` → site/folder/board, `soleBoard(tree)`, `announcementStatus(doc, 'district' \| 'school')`                                       |
+| `src/admin/Announcements/AnnouncementsView.tsx`                | reads tenants, folders, boards and the board's posts AS THE VIEWER (`overrideAccess: false`; posts `draft: true`, 25 a page, `page`); `boardTree`; selected = `?board` or the viewer's sole board; `#board-heading`, `#create-post`; `new=1` → `#new-post` with `NewPostForm` on that board (`boardById`) and Cancel |
+| `src/admin/Announcements/Announcements.module.css`             | tree beside the board ≥60rem, stacked below; Payload theme variables                                                                                                                                                                                                                                                 |
+| `src/admin/SchoolPlane/NewPostView.tsx`                        | `/admin/new-post[?board]` → `createPostHref(board)` or `/admin/collections/posts?new=1`                                                                                                                                                                                                                              |
+| `src/admin/SchoolPlane/NewPostForm.tsx`                        | `focusOnOpen` puts the cursor in the headline                                                                                                                                                                                                                                                                        |
+| `src/admin/SchoolPlane/school-data.ts`                         | `boardById(payload, user, id)`; `listMyBoards` removed                                                                                                                                                                                                                                                               |
+| `src/admin/Boards/BoardsListView.tsx` (removed 2026-12-03, §8) | "New announcement" → `createPostHref(board)`                                                                                                                                                                                                                                                                         |
 
 ### Rules
 

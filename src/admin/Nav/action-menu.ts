@@ -23,6 +23,8 @@ export type MenuItem = {
   panel?: PanelKind
   /** The collection this item stands for, so "Everything else" does not list it again. */
   collection?: string
+  /** Other collections managed from this item's screens — not listed in "Everything else" either. */
+  covers?: readonly string[]
 }
 
 /**
@@ -46,6 +48,8 @@ const ANNOUNCEMENTS: MenuItem = {
   also: ['/admin/new-post'],
   panel: 'boards',
   collection: 'posts',
+  // Boards and folders are managed on the Posts screen (Jason, 2026-12-03).
+  covers: ['post-boards', 'post-folders'],
 }
 const EVENTS: MenuItem = {
   id: 'nav-menu-events',
@@ -97,7 +101,9 @@ export const everythingElse = <E extends { slug: string }, G extends NavGroup<E>
   groups: readonly G[],
   menu: readonly MenuItem[],
 ): G[] => {
-  const inMenu = new Set(menu.flatMap((item) => (item.collection ? [item.collection] : [])))
+  const inMenu = new Set(
+    menu.flatMap((item) => [...(item.collection ? [item.collection] : []), ...(item.covers ?? [])]),
+  )
   return groups
     .map((group) => ({ ...group, entities: group.entities.filter((e) => !inMenu.has(e.slug)) }))
     .filter((group) => group.entities.length > 0)

@@ -43,7 +43,8 @@ import { FieldLabelWithTip as FieldLabelWithTip_119f69908054c2ccb9e31783bc9be9e4
 import { GroupLabelWithTip as GroupLabelWithTip_119f69908054c2ccb9e31783bc9be9e4 } from '../../../admin/HelpTip/LabelsWithTip'
 import { PostToolbar as PostToolbar_085d1624c20884ed1840b7107f798014 } from '../../../admin/Announcements/PostToolbar'
 import { AnnouncementsView as AnnouncementsView_424d1d2ce7b62f2a20ccd2961f5c622f } from '../../../admin/Announcements/AnnouncementsView'
-import { BoardsListView as BoardsListView_a022c7e66bfcc000431bd70c768a08d6 } from '../../../admin/Boards/BoardsListView'
+import { DocumentToPostsScreen as DocumentToPostsScreen_33a31ab53220d544372d23b33ffe3432 } from '../../../admin/Boards/ToPostsScreen'
+import { ListToPostsScreen as ListToPostsScreen_33a31ab53220d544372d23b33ffe3432 } from '../../../admin/Boards/ToPostsScreen'
 import { EventsListHeading as EventsListHeading_0be958da59294990c1097559b7c98b6f } from '../../../admin/SiteName/EventsListHeading'
 import { EventSaveButton as EventSaveButton_9d8ff44ca1c1d15e1c244354a4498e4a } from '../../../admin/Events/EventSaveButton'
 import { SchoolSaveDraftButton as SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1 } from '../../../admin/SendForApproval/SchoolSaveDraftButton'
@@ -73,7 +74,6 @@ import { SchoolHome as SchoolHome_3f48be60e82e2641c0b863afd982fe58 } from '../..
 import { UpdatePageView as UpdatePageView_0f1d98940f2489de43ebc550e3e4a561 } from '../../../admin/SchoolPlane/UpdatePageView'
 import { NewPageView as NewPageView_75d5b0676850069cc52fd8659e0483db } from '../../../admin/SchoolPlane/NewPageView'
 import { NewPostView as NewPostView_77e93fa34962fc9debb861b64f9a1c69 } from '../../../admin/SchoolPlane/NewPostView'
-import { NewBoardView as NewBoardView_912aa99bd87f2716e582ededf462bb2c } from '../../../admin/Boards/NewBoardView'
 import { NewEventView as NewEventView_2bf2c031e47ebf55ba21b803e08fdd96 } from '../../../admin/SchoolPlane/NewEventView'
 import { UploadFileView as UploadFileView_b874b44d70a837a4c4c39977426847f4 } from '../../../admin/SchoolPlane/UploadFileView'
 import { ReplaceFileView as ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2 } from '../../../admin/SchoolPlane/ReplaceFileView'
@@ -129,7 +129,8 @@ export const importMap = {
   "/admin/HelpTip/LabelsWithTip#GroupLabelWithTip": GroupLabelWithTip_119f69908054c2ccb9e31783bc9be9e4,
   "/admin/Announcements/PostToolbar#PostToolbar": PostToolbar_085d1624c20884ed1840b7107f798014,
   "/admin/Announcements/AnnouncementsView#AnnouncementsView": AnnouncementsView_424d1d2ce7b62f2a20ccd2961f5c622f,
-  "/admin/Boards/BoardsListView#BoardsListView": BoardsListView_a022c7e66bfcc000431bd70c768a08d6,
+  "/admin/Boards/ToPostsScreen#DocumentToPostsScreen": DocumentToPostsScreen_33a31ab53220d544372d23b33ffe3432,
+  "/admin/Boards/ToPostsScreen#ListToPostsScreen": ListToPostsScreen_33a31ab53220d544372d23b33ffe3432,
   "/admin/SiteName/EventsListHeading#EventsListHeading": EventsListHeading_0be958da59294990c1097559b7c98b6f,
   "/admin/Events/EventSaveButton#EventSaveButton": EventSaveButton_9d8ff44ca1c1d15e1c244354a4498e4a,
   "/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton": SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1,
@@ -159,7 +160,6 @@ export const importMap = {
   "/admin/SchoolPlane/UpdatePageView#UpdatePageView": UpdatePageView_0f1d98940f2489de43ebc550e3e4a561,
   "/admin/SchoolPlane/NewPageView#NewPageView": NewPageView_75d5b0676850069cc52fd8659e0483db,
   "/admin/SchoolPlane/NewPostView#NewPostView": NewPostView_77e93fa34962fc9debb861b64f9a1c69,
-  "/admin/Boards/NewBoardView#NewBoardView": NewBoardView_912aa99bd87f2716e582ededf462bb2c,
   "/admin/SchoolPlane/NewEventView#NewEventView": NewEventView_2bf2c031e47ebf55ba21b803e08fdd96,
   "/admin/SchoolPlane/UploadFileView#UploadFileView": UploadFileView_b874b44d70a837a4c4c39977426847f4,
   "/admin/SchoolPlane/ReplaceFileView#ReplaceFileView": ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2,

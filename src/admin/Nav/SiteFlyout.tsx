@@ -4,8 +4,7 @@ import { useConfig } from '@payloadcms/ui'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { boardHref, newPostHref } from '@/admin/Announcements/announcements'
-import { newBoardHref } from '@/admin/Boards/new-board'
+import { boardTree } from '@/admin/Boards/board-tree'
 import type { FolderNode } from '@/admin/Resources/file-library'
 import { schoolEditPath } from '@/admin/SchoolPlane/school-plane'
 import {
@@ -17,6 +16,7 @@ import {
 } from '@/admin/SitePages/site-pages'
 
 import type { PanelKind } from './action-menu'
+import { BoardsPanel } from './BoardsPanel'
 import { FeedCalendarDialog } from './FeedCalendarDialog'
 import styles from './Nav.module.css'
 import {
@@ -40,6 +40,7 @@ type Named = { id: string; name: string }
 type Step =
   | { level: 'sites' }
   | { level: 'pages'; site: Named }
+  | { level: 'posts' }
   | { level: 'boards' }
   | { level: 'calendars' }
   | { level: 'folders' }
@@ -59,8 +60,10 @@ const headingOf = (step: Step): { title: string; subtitle: string | null } => {
       return { title: 'Choose a site', subtitle: 'for Pages' }
     case 'pages':
       return { title: `Pages — ${step.site.name}`, subtitle: null }
+    case 'posts':
+      return { title: 'Posts', subtitle: null }
     case 'boards':
-      return { title: 'Posts', subtitle: 'Choose a board' }
+      return { title: 'Boards', subtitle: 'Folders and their boards' }
     case 'calendars':
       return { title: 'Events', subtitle: 'Choose a calendar' }
     case 'folders':
@@ -77,9 +80,16 @@ const calendarLabel = (calendar: CalendarChoice): ReactNode => (
   </>
 )
 
-/** Where each panel starts. One site — a school manager's — and Pages opens on its pages. */
-const firstStep = (kind: PanelKind, sites: readonly SiteChoice[]): Step => {
-  if (kind === 'boards') return { level: 'boards' }
+/**
+ * Where each panel starts. One site — a school manager's — and Pages opens on its pages. Posts
+ * opens on All Posts / Boards, or on the boards when a board's posts are on the screen already.
+ */
+const firstStep = (
+  kind: PanelKind,
+  sites: readonly SiteChoice[],
+  currentBoard: string | null,
+): Step => {
+  if (kind === 'boards') return currentBoard ? { level: 'boards' } : { level: 'posts' }
   if (kind === 'calendars') return { level: 'calendars' }
   if (kind === 'files') return { level: 'folders' }
   return sites.length === 1 ? { level: 'pages', site: sites[0]! } : { level: 'sites' }
@@ -91,10 +101,11 @@ const firstStep = (kind: PanelKind, sites: readonly SiteChoice[]): Step => {
  * - Pages: the sites → a site's pages, each opening its form. The district's "Add or move pages"
  *   opens the site's page tree; a school manager, on their one school from the start, gets "Add a
  *   page" (the new-page task — where a page sits is the district's).
- * - Posts: every board, site → folder → board (Jason: "a drawer with all boards"). A board is a
- *   LINK to its posts on the Posts screen, and the panel STAYS, beside the screen, with the chosen
- *   board marked (Jason, 2026-12-03: "keep the folders and boards visible") — `onStay`. "New post"
- *   and the district's "New board" above them.
+ * - Posts (Jason, 2026-12-07): "All Posts" — every post, newest first, on the Posts screen — and
+ *   "Boards", which replaces the panel with every folder and its boards (`BoardsPanel`), where
+ *   folders and boards are added, renamed, moved and deleted from their ⋯ buttons. A board is a
+ *   LINK to its posts on the Posts screen. Either way the panel STAYS, docked beside the screen
+ *   (Jason, 2026-12-03: "keep the folders and boards visible") — `onStay`.
  * - Events: every calendar, under its site's name, the main one first (Jason: "a drawer with all
  *   calendars too"), each opening its events; "Add an event" above them. An imported calendar
  *   opens a dialog instead, "This calendar is a feed from …" (`FeedCalendarDialog`; Jason,
@@ -113,6 +124,7 @@ export const SiteFlyout = ({
   sites,
   current,
   currentBoard,
+  onPostsScreen = false,
   onLeave,
   onStay,
   resumed = false,
@@ -124,6 +136,8 @@ export const SiteFlyout = ({
   current: string | null
   /** The board whose posts are on the screen now, marked in the list. */
   currentBoard: string | null
+  /** The Posts screen is showing (All Posts when no board is chosen). */
+  onPostsScreen?: boolean
   /** A board was chosen: its posts open on the screen and the panel stays beside them. */
   onStay: () => void
   /**
@@ -140,7 +154,7 @@ export const SiteFlyout = ({
       routes: { api },
     },
   } = useConfig()
-  const [step, setStep] = useState<Step>(() => firstStep(kind, sites))
+  const [step, setStep] = useState<Step>(() => firstStep(kind, sites, currentBoard))
   const [loaded, setLoaded] = useState<Loaded>({})
   /** The imported calendar whose dialog is open. */
   const [feed, setFeed] = useState<CalendarChoice | null>(null)
@@ -217,6 +231,14 @@ export const SiteFlyout = ({
       >
         All sites
       </button>
+    ) : step.level === 'boards' ? (
+      <button
+        className={styles.flyoutBack}
+        onClick={() => setStep({ level: 'posts' })}
+        type="button"
+      >
+        Posts
+      </button>
     ) : step.level === 'files' ? (
       <button
         className={styles.flyoutBack}
@@ -234,6 +256,34 @@ export const SiteFlyout = ({
   )
 
   const rows = (): ReactNode => {
+    if (step.level === 'posts') {
+      return (
+        <ul className={styles.sites}>
+          <li>
+            <Link
+              aria-current={onPostsScreen && currentBoard === null ? 'page' : undefined}
+              className={styles.site}
+              href="/admin/collections/posts"
+              id="flyout-all-posts"
+              onClick={onStay}
+              prefetch={false}
+            >
+              All Posts
+            </Link>
+          </li>
+          <li>
+            <button
+              className={`${styles.site} ${styles.siteButton}`}
+              id="flyout-boards"
+              onClick={() => setStep({ level: 'boards' })}
+              type="button"
+            >
+              Boards
+            </button>
+          </li>
+        </ul>
+      )
+    }
     if (step.level === 'sites') {
       if (sites.length === 0) return <p className={styles.flyoutFor}>There are no sites yet.</p>
       return (
@@ -301,62 +351,16 @@ export const SiteFlyout = ({
     }
 
     if (step.level === 'boards') {
-      const tree = boardsBySite(docs(0), docs(1), sites)
-      // Board first (Jason, 2026-12-02): New announcement asks which board; New board is the
-      // district's, on the chosen site when there is one.
-      const actions = (
-        <div className={styles.flyoutActions}>
-          {tree.length > 0 ? leave(newPostHref(), 'New post', styles.flyoutAction) : null}
-          {plane === 'district'
-            ? leave(
-                newBoardHref(sites.length === 1 ? sites[0]!.id : null),
-                'New board',
-                styles.flyoutAction,
-              )
-            : null}
-        </div>
-      )
-      return tree.length === 0 ? (
-        <>
-          {actions}
-          <p className={styles.flyoutFor}>There are no boards yet.</p>
-        </>
-      ) : (
-        <>
-          {actions}
-          {tree.map((site) => (
-            <section
-              aria-labelledby={`flyout-site-${site.id}`}
-              className={styles.group}
-              key={site.id}
-            >
-              <h3 className={styles.groupTitle} id={`flyout-site-${site.id}`}>
-                {site.name}
-              </h3>
-              {site.folders.map((folder) => (
-                <div key={folder.id}>
-                  <p className={styles.groupFolder}>{folder.name}</p>
-                  <ul className={`${styles.sites} ${styles.nested}`}>
-                    {folder.boards.map((board) => (
-                      <li key={board.id}>
-                        {/* Its posts on the screen; the panel stays (`onStay`). */}
-                        <Link
-                          aria-current={board.id === currentBoard ? 'page' : undefined}
-                          className={styles.site}
-                          href={boardHref(board.id)}
-                          onClick={onStay}
-                          prefetch={false}
-                        >
-                          {board.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </section>
-          ))}
-        </>
+      return (
+        <BoardsPanel
+          allSites={boardTree(sites, docs(0), docs(1))}
+          currentBoard={currentBoard}
+          district={plane === 'district'}
+          onChanged={() => setLoaded({})}
+          onLeave={onLeave}
+          onStay={onStay}
+          tree={boardsBySite(docs(0), docs(1), sites)}
+        />
       )
     }
 
