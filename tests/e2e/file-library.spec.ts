@@ -7,15 +7,16 @@ import {
 } from '@playwright/test'
 
 import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
-import { followLink } from './support/follow-link'
 import { uniqueTitle } from './support/fixture-pages'
 import { schoolTest, tenantIdFor } from './support/school-session'
 import { withFileFolder } from './support/file-folder'
 
 /**
- * The file library (Jason, 2026-11-17): a site's folders, its files, and a file's details in
- * place — edit, move, replace, where it's used, and delete behind a pop-up that lists where it's
- * used. Both planes; the district chooses a site first. Built, then locked here (CLAUDE.md: admin
+ * The file library (Jason, 2026-11-17): files, and a file's details in place — edit, move,
+ * replace, where it's used, and delete behind a pop-up that lists where it's used. Both planes.
+ * The folders are in the Files panel (Jason, 2026-12-07): All Files — every folder's, newest
+ * first — or one folder's files on the screen, the panel docked beside them
+ * (`file-folders.spec.ts` drives the panel's ⋯). Built, then locked here (CLAUDE.md: admin
  * views are not test-first); the rules are `tests/unit/admin/file-library.test.ts` and
  * `tests/integration/file-library.test.ts`.
  */
@@ -129,14 +130,12 @@ const stored = async (admin: APIRequestContext, id: number) => {
   return res.ok() ? ((await res.json()) as Record<string, unknown>) : null
 }
 
-/** From the folder tree to the file's details; focus lands on its heading. */
+/** A folder's files, then the file's details; focus lands on its heading. */
 const openFile = async (page: Page, fixture: Fixture) => {
-  const tree = page.getByRole('navigation', { name: 'Folders' })
-  await followLink(
-    page,
-    tree.getByRole('link', { name: fixture.menus.name }),
-    /\/admin\/file-library$/,
-  )
+  await page.goto(`/admin/file-library?folder=${fixture.menus.id}`)
+  await expect(page.getByRole('heading', { level: 2, name: fixture.menus.name })).toBeVisible({
+    timeout: 20_000,
+  })
   await page.getByRole('link', { name: fixture.imageTitle }).click()
   const heading = page.getByRole('heading', { level: 2, name: fixture.imageTitle })
   await expect(heading).toBeVisible({ timeout: 20_000 })
@@ -252,13 +251,62 @@ schoolTest.describe('a school’s file library', () => {
     },
   )
 
+  schoolTest(
+    '@a11y Upload a file is a pop-up on the folder showing; the list behind it refreshes',
+    async ({ page, baseURL }) => {
+      const fixture = await setUp(baseURL)
+      const title = uniqueTitle('Menu photo')
+      try {
+        await page.goto(`/admin/file-library?folder=${fixture.menus.id}`)
+        await expect(page.locator('#library-count')).toHaveText('1 file', { timeout: 20_000 })
+        const upload = page.getByRole('button', { name: 'Upload a file' })
+        await upload.click()
+        // A pop-up, not a page (Jason, 2026-12-07): the address stays.
+        const dialog = page.getByRole('dialog', { name: 'Upload a file' })
+        await expect(dialog).toBeVisible()
+        await expect(page).toHaveURL(new RegExp(`folder=${fixture.menus.id}$`))
+        // Started on the folder showing.
+        await expect(dialog.getByLabel('Which folder?')).toHaveValue(String(fixture.menus.id))
+        expect(await blockingViolations(page)).toEqual([])
+
+        await dialog.getByLabel('The file').setInputFiles({
+          name: 'menu.png',
+          mimeType: 'image/png',
+          buffer: PNG,
+        })
+        await dialog.getByLabel('Title').fill(title)
+        await dialog.getByLabel('Describe the image').fill('The lunch line')
+        await dialog.getByRole('button', { name: 'Upload', exact: true }).click()
+        await expect(dialog.getByRole('status')).toContainText(`Uploaded “${title}”`, {
+          timeout: 20_000,
+        })
+        // The list behind it has the new file already.
+        await expect(page.locator('#library-count')).toHaveText('2 files', { timeout: 20_000 })
+        expect(await blockingViolations(page)).toEqual([])
+
+        await dialog.getByRole('button', { name: 'Close' }).click()
+        await expect(dialog).toBeHidden()
+        await expect(upload).toBeFocused()
+        await expect(page.getByRole('link', { name: title })).toBeVisible()
+      } finally {
+        const found = (await (
+          await fixture.admin.get(
+            `/api/resources?where[title][equals]=${encodeURIComponent(title)}&depth=0`,
+          )
+        ).json()) as { docs: { id: number }[] }
+        for (const doc of found.docs) await fixture.admin.delete(`/api/resources/${doc.id}`)
+        await tearDown(fixture)
+      }
+    },
+  )
+
   schoolTest('on a narrow screen the details take the screen', async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const fixture = await setUp(baseURL)
     try {
       await page.goto(`/admin/file-library?folder=${fixture.menus.id}&file=${fixture.image}`)
       await expect(page.locator('#file-details')).toBeVisible({ timeout: 20_000 })
-      await expect(page.getByRole('navigation', { name: 'Folders' })).toBeHidden()
+      await expect(page.locator('#library-count')).toBeHidden()
       await page.getByRole('link', { name: 'Back to the files' }).click()
       await expect(page.getByRole('link', { name: fixture.imageTitle })).toBeVisible()
       const overflow = await page.evaluate(
@@ -274,52 +322,72 @@ schoolTest.describe('a school’s file library', () => {
 adminTest.describe('the district’s file library', () => {
   adminTest.skip(credentials === null, SKIP)
 
-  adminTest(`@a11y chooses a site first, then a file`, async ({ page, baseURL }) => {
-    const fixture = await setUp(baseURL)
-    try {
-      await page.goto('/admin/file-library')
-      await expect(page.getByText('Choose a folder to see its files.')).toBeVisible({
-        timeout: 20_000,
-      })
-      expect(await blockingViolations(page)).toEqual([])
+  adminTest(
+    `@a11y All Files: every site’s, newest first; a folder from the panel shows its files beside it`,
+    async ({ page, baseURL }) => {
+      adminTest.slow()
+      const fixture = await setUp(baseURL)
+      try {
+        // All Files (Jason, 2026-12-07): every folder's, by date created — the newest first.
+        await page.goto('/admin/file-library')
+        const files = page.locator('#file-library')
+        await expect(files.getByRole('heading', { level: 2, name: 'All Files' })).toBeVisible({
+          timeout: 20_000,
+        })
+        await expect(page.locator('#library-count')).toHaveText(/^\d+ files?$/)
+        // Across sites, so each file says which site and folder it is in. (The order — newest
+        // first — is `tests/integration/file-library.test.ts`: other specs upload meanwhile.)
+        const row = files.locator('li').filter({ hasText: fixture.imageTitle })
+        await expect(row).toContainText(fixture.menus.name)
+        await expect(row).toContainText('School A')
+        // No folder column: the folders are in the panel.
+        await expect(page.getByRole('navigation', { name: 'Folders' })).toHaveCount(0)
+        expect(await blockingViolations(page)).toEqual([])
 
-      // The list that slides out of the menu (Jason, 2026-11-18), not a select: EVERY folder,
-      // under its site's name, then the folder's files in their place.
-      await page.locator('#library-change-site').click()
-      const panel = page.locator('#site-flyout')
-      await expect(panel.getByRole('heading', { level: 2, name: 'Files' })).toBeFocused()
-      await expect(panel).toContainText('Choose a folder')
-      const schoolA = panel.getByRole('region', { name: 'School A', exact: true })
-      const folder = schoolA.getByRole('button', { name: fixture.menus.name, exact: true })
-      await expect(folder).toBeVisible({ timeout: 20_000 })
-      expect(await blockingViolations(page)).toEqual([])
-      await folder.click()
-      await expect(panel.getByRole('heading', { name: fixture.menus.name })).toBeFocused()
-      await expect(panel).toContainText('School A')
-      const file = panel.getByRole('link', { name: new RegExp(`^${fixture.imageTitle}`) })
-      await expect(file).toContainText('Image', { timeout: 20_000 })
-      expect(await blockingViolations(page)).toEqual([])
-      // Back a level: the folders again.
-      await panel.getByRole('button', { name: 'All folders' }).click()
-      await expect(panel.getByRole('heading', { level: 2, name: 'Files' })).toBeFocused()
-      await schoolA.getByRole('button', { name: fixture.menus.name, exact: true }).click()
+        // "Choose a folder" opens the panel on its folders, under each site's name.
+        await page.locator('#library-change-site').click()
+        const panel = page.locator('#site-flyout')
+        await expect(panel.getByRole('heading', { level: 2, name: 'Folders' })).toBeFocused()
+        const schoolA = panel.getByRole('region', { name: 'School A', exact: true })
+        const folder = schoolA.getByRole('link', { name: fixture.menus.name, exact: true })
+        await expect(folder).toBeVisible({ timeout: 20_000 })
+        expect(await blockingViolations(page)).toEqual([])
 
-      // A file opens in the library, in its folder, its details showing.
-      await file.click()
-      await expect(page).toHaveURL(
-        new RegExp(
-          `/admin/file-library\\?site=${fixture.tenant}&folder=${fixture.menus.id}&file=${fixture.image}$`,
-        ),
-      )
-      await expect(panel).toBeHidden()
-      await expect(page.getByRole('heading', { level: 2, name: fixture.imageTitle })).toBeVisible({
-        timeout: 20_000,
-      })
-      await expect(page.locator('#library-site')).toHaveText('School A')
-      expect(await blockingViolations(page)).toEqual([])
-      expect(await smallestText(page)).toBeGreaterThanOrEqual(16)
-    } finally {
-      await tearDown(fixture)
-    }
-  })
+        // A folder: its files on the screen, the panel STAYS docked beside them, the folder marked.
+        await folder.click()
+        await expect(page).toHaveURL(
+          new RegExp(`/admin/file-library\\?folder=${fixture.menus.id}$`),
+        )
+        await expect(
+          files.getByRole('heading', { level: 2, name: fixture.menus.name }),
+        ).toBeVisible({ timeout: 20_000 })
+        await expect(page.locator('#library-count')).toHaveText('1 file')
+        await expect(page.locator('#library-site')).toHaveText('School A')
+        await expect(panel).toBeVisible()
+        await expect(page.locator('html')).toHaveAttribute('data-dd2-panel-docked', 'true')
+        await expect(
+          schoolA.getByRole('link', { name: fixture.menus.name, exact: true }),
+        ).toHaveAttribute('aria-current', 'page')
+
+        // A click on the screen leaves it docked; opening a file keeps it there too.
+        await page.getByRole('link', { name: fixture.imageTitle }).click()
+        await expect(page.getByRole('heading', { level: 2, name: fixture.imageTitle })).toBeVisible(
+          { timeout: 20_000 },
+        )
+        await expect(panel).toBeVisible()
+        expect(await blockingViolations(page)).toEqual([])
+        expect(await smallestText(page)).toBeGreaterThanOrEqual(16)
+
+        // Back a level, then All Files: every file again, the panel still beside it.
+        await panel.getByRole('button', { name: /Files$/ }).click()
+        await panel.getByRole('link', { name: 'All Files', exact: true }).click()
+        await expect(files.getByRole('heading', { level: 2, name: 'All Files' })).toBeVisible({
+          timeout: 20_000,
+        })
+        await expect(panel).toBeVisible()
+      } finally {
+        await tearDown(fixture)
+      }
+    },
+  )
 })

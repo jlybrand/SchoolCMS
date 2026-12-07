@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { LIBRARY_PATH } from '@/admin/Resources/file-library'
 import type { SiteChoice } from '@/admin/SitePages/site-pages'
 
 import {
@@ -34,8 +35,9 @@ const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
  * DOCKED (Jason, 2026-12-03): choosing a board opens its posts on the Posts screen and the panel
  * STAYS, beside the screen rather than over it — the screen moves over by the panel's width
  * (`html[data-dd2-panel-docked]`, Nav.module.css) — so the boards stay in view while the posts
- * are worked on. Docked, a click on the screen does not shut it (nothing is covered); Escape,
- * Close and the menu button still do, and leaving the Posts screen does.
+ * are worked on. Files the same (Jason, 2026-12-07): All Files or a folder opens on the library
+ * screen, the folders beside it. Docked, a click on the screen does not shut it (nothing is
+ * covered); Escape, Close and the menu button still do, and leaving that screen does.
  *
  * The panel is PORTALLED to `<body>`: inside Payload's nav it would share the nav's stacking
  * context (and its `opacity: 0` while closed) and sit under the page. It starts at the nav's
@@ -46,6 +48,13 @@ const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
  */
 /** The Posts screen — where a chosen board's posts open, the panel docked beside them. */
 const POSTS_SCREEN = '/admin/collections/posts'
+/** The screen each panel docks beside: Posts beside the Posts screen, Files beside the library. */
+const DOCKS_BESIDE: Partial<Record<PanelKind, string>> = {
+  boards: POSTS_SCREEN,
+  files: LIBRARY_PATH,
+}
+const docksHere = (kind: PanelKind | null, pathname: string): boolean =>
+  kind !== null && DOCKS_BESIDE[kind] === pathname
 
 /**
  * The docked panel, carried across a remount: Payload builds a new menu when the screen's template
@@ -66,18 +75,25 @@ export const ActionMenuLinks = ({
   const params = useSearchParams()
   const current = params.get('site')
   const onPostsScreen = pathname === POSTS_SCREEN
+  const onLibraryScreen = pathname === LIBRARY_PATH
   const currentBoard = onPostsScreen ? params.get('board') : null
-  const [kind, setKind] = useState<PanelKind | null>(() => (onPostsScreen ? carried : null))
-  const [docked, setDocked] = useState(() => onPostsScreen && carried !== null)
-  /** Mounted already docked: the panel puts focus back on the chosen board, not its heading. */
-  const [resumed] = useState(() => onPostsScreen && carried !== null)
+  const currentFolder = onLibraryScreen ? params.get('folder') : null
+  const [kind, setKind] = useState<PanelKind | null>(() =>
+    docksHere(carried, pathname) ? carried : null,
+  )
+  const [docked, setDocked] = useState(() => docksHere(carried, pathname))
+  /** Mounted already docked: the panel puts focus back on the chosen item, not its heading. */
+  const [resumed] = useState(() => docksHere(carried, pathname))
+  /** Files opened on its folders ("Choose a folder" on the library). */
+  const [atFolders, setAtFolders] = useState(false)
   const opener = useRef<HTMLElement | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   const { navOpen } = useNav()
   const menu = plane === 'district' ? DISTRICT_MENU : SCHOOL_MENU
 
-  const open = useCallback((next: PanelKind) => {
+  const open = useCallback((next: PanelKind, folders = false) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setAtFolders(folders)
     setKind(next)
   }, [])
   const close = useCallback((giveFocusBack: boolean) => {
@@ -87,18 +103,18 @@ export const ActionMenuLinks = ({
     if (giveFocusBack) opener.current?.focus()
   }, [])
 
-  // Docked beside the Posts screen; leaving that screen (a post's form, another menu item) shuts it.
+  // Docked beside its screen; leaving that screen (a post's form, another menu item) shuts it.
   // Adjusted as the address changes, while rendering — React's pattern for state that follows a
   // prop — not in an effect, which would paint the docked panel over the next screen first.
   const [seenPath, setSeenPath] = useState(pathname)
   if (seenPath !== pathname) {
     setSeenPath(pathname)
-    if (docked && !onPostsScreen) {
+    if (docked && !docksHere(kind, pathname)) {
       setKind(null)
       setDocked(false)
     }
   }
-  const isDocked = docked && kind !== null && onPostsScreen
+  const isDocked = docked && docksHere(kind, pathname)
   // Shut, however it shut: nothing to carry to the next menu.
   useEffect(() => {
     if (kind === null) carried = null
@@ -115,8 +131,12 @@ export const ActionMenuLinks = ({
   // A "Change site" / "Choose a folder" button elsewhere on the screen.
   useEffect(() => {
     const onAsk = (event: Event) => {
-      const asked = (event as CustomEvent<unknown>).detail
-      if (KINDS.includes(asked as PanelKind)) open(asked as PanelKind)
+      const detail = (event as CustomEvent<unknown>).detail
+      const asked =
+        typeof detail === 'object' && detail !== null ? (detail as { kind?: unknown }) : null
+      const named = asked ? asked.kind : detail
+      if (KINDS.includes(named as PanelKind))
+        open(named as PanelKind, (asked as { atFolders?: unknown } | null)?.atFolders === true)
     }
     window.addEventListener(OPEN_PANEL_EVENT, onAsk)
     return () => window.removeEventListener(OPEN_PANEL_EVENT, onAsk)
@@ -195,9 +215,12 @@ export const ActionMenuLinks = ({
               <SiteFlyout
                 current={current}
                 currentBoard={currentBoard}
+                currentFolder={currentFolder}
+                onLibraryScreen={onLibraryScreen}
                 onPostsScreen={onPostsScreen}
-                key={kind}
+                key={`${kind}${atFolders ? '-folders' : ''}`}
                 kind={kind}
+                startAtFolders={atFolders}
                 onClose={() => close(true)}
                 onLeave={() => close(false)}
                 onStay={() => {

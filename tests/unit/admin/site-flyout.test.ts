@@ -8,8 +8,8 @@ import {
   boardFoldersQuery,
   boardsBySite,
   boardsQuery,
-  fileHref,
-  filesQuery,
+  flatFolders,
+  folderFilesHref,
   foldersBySite,
   pagesQuery,
 } from '@/admin/Nav/site-flyout'
@@ -61,7 +61,7 @@ describe('foldersBySite — the folders under each site’s name', () => {
     { id: '3', name: 'Washington Elementary' },
   ]
 
-  it('in the sites’ order, each nested, a site with none left out', () => {
+  it('in the sites’ order, each nested — EVERY site, one with none too (Jason, 2026-12-07: a top-level folder is added under its site)', () => {
     const groups = foldersBySite(
       [
         { id: 20, name: 'Menus', tenant: 3, parent: null },
@@ -84,34 +84,38 @@ describe('foldersBySite — the folders under each site’s name', () => {
           ['Forms', []],
         ],
       ],
+      ['Adams Middle', []],
       ['Washington Elementary', [['Menus', ['Lunch']]]],
     ])
   })
 
   it('a folder on a site not in the list is not shown', () => {
-    expect(foldersBySite([{ id: 1, name: 'Stray', tenant: 77, parent: null }], sites)).toEqual([])
+    expect(
+      foldersBySite([{ id: 1, name: 'Stray', tenant: 77, parent: null }], sites).flatMap(
+        (g) => g.folders,
+      ),
+    ).toEqual([])
   })
 })
 
-describe('filesQuery', () => {
-  it('one folder’s files on one site, by title', () => {
-    const q = filesQuery('/api', '3', '12')
-    expect(q.startsWith('/api/resources?')).toBe(true)
-    expect(params(q)).toEqual({
-      'where[and][0][tenant][equals]': '3',
-      'where[and][1][folder][equals]': '12',
-      depth: '0',
-      pagination: 'false',
-      sort: 'title',
-      'select[title]': 'true',
-      'select[kind]': 'true',
-    })
+describe('folderFilesHref — a folder’s files on the library screen (Jason, 2026-12-07)', () => {
+  it('the folder alone: it brings its own site', () => {
+    expect(folderFilesHref('12')).toBe('/admin/file-library?folder=12')
   })
 })
 
-describe('fileHref — a file opens in the library, in its folder, its details showing', () => {
-  it('site, folder and file', () => {
-    expect(fileHref('3', '12', '40')).toBe('/admin/file-library?site=3&folder=12&file=40')
+describe('flatFolders — every folder, flat, with its site, for the folder dialogs', () => {
+  it('ids as text; a folder with no site, or no name, is named by its id or left out', () => {
+    expect(
+      flatFolders([
+        { id: 1, name: 'Forms', parent: null, tenant: 3 },
+        { id: 2, name: 'Enrollment', parent: { id: 1 }, tenant: { id: 3 } },
+        { id: 9, name: 'Stray', parent: null, tenant: null },
+      ]),
+    ).toEqual([
+      { id: '1', name: 'Forms', parent: null, site: '3' },
+      { id: '2', name: 'Enrollment', parent: '1', site: '3' },
+    ])
   })
 })
 

@@ -19,6 +19,7 @@ import type { BoardNode, FolderNode, SiteNode } from '@/admin/Boards/board-tree'
 
 import styles from './BoardsPanel.module.css'
 import nav from './Nav.module.css'
+import { asId, Dialog, messageOf } from './PanelDialog'
 
 /**
  * The Boards level of the Posts panel (Jason, 2026-12-07: "The Posts screen should be limited to
@@ -50,60 +51,11 @@ type Open =
   | { view: 'addFolder' }
   | { view: 'menu' | 'addBoard' | 'settings' | 'delete' | 'move'; target: Target }
 
-/** An id as Payload stores it: a numeric relationship given a string is refused. */
-const asId = (id: string): number | string => (/^\d+$/.test(id) ? Number(id) : id)
-
-/** The server's own sentence — a field's, else the error's — or a plain one. */
-const messageOf = (body: unknown, fallback: string): string => {
-  const first = (
-    body as { errors?: { message?: unknown; data?: { errors?: { message?: unknown }[] } }[] } | null
-  )?.errors?.[0]
-  const field = first?.data?.errors?.[0]?.message
-  if (typeof field === 'string' && field.trim() !== '') return field
-  return typeof first?.message === 'string' && first.message.trim() !== ''
-    ? first.message
-    : fallback
-}
-
 const moreId = (target: Target): string =>
   target.kind === 'folder' ? `more-folder-${target.folder.id}` : `more-board-${target.board.id}`
 
 const ADD_FOLDER_ID = 'boards-add-folder'
 const TITLE_ID = 'site-flyout-title'
-
-const Dialog = ({
-  id,
-  heading,
-  children,
-  onClose,
-}: {
-  id: string
-  heading: string
-  children: ReactNode
-  onClose: () => void
-}) => {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
-  return (
-    <dialog
-      aria-labelledby={`${id}-heading`}
-      className={dialogs.dialog}
-      id={id}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      ref={ref}
-    >
-      <h2 className={dialogs.heading} id={`${id}-heading`}>
-        {heading}
-      </h2>
-      {children}
-    </dialog>
-  )
-}
 
 export const BoardsPanel = ({
   tree,

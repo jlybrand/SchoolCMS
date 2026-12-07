@@ -892,6 +892,9 @@ the replace form's line). Whole-screen axe already opens a file's page.
 
 ## 13. The file library (Jason, 2026-11-17)
 
+_Since §25 (2026-12-07): no folders column — the folders are in the Files panel; the list is All
+Files or one folder's, newest first; the reads take `site: null` for every site._
+
 A screen at **`/admin/file-library`**, "File library", for both planes, **beside** Payload's own
 Files list, which stays. It has three columns on a wide screen: the site's **folders**, the
 **files** in the chosen folder, and the open file's **details**, where the file is seen and
@@ -1019,14 +1022,13 @@ school managers too the same day (Jason: "school should get a similar workflow")
     token). The school's new-event form does not offer it as a choice (`listMyCalendars`) but
     names it with the same line (`listImportedCalendars`); the event hook already refused an event
     added to one by hand.
-  - **Files:** opens straight on **every folder**, under each site's name (no clicking through a
-    site) — `foldersBySite`: the sites' order, each nested by `folderTree`, a site with none left
-    out. A folder → its files, each opening `/admin/file-library?site&folder&file` (`fileHref`)
-    with its details.
+  - **Files:** since §25, **All Files** / **Folders**, as Posts; Folders lists **every folder**,
+    under each site's name (no clicking through a site) — `foldersBySite`: the sites' order, each
+    nested by `folderTree`, a site with none left out — each a link to its files on the library
+    screen, the panel docked beside it, with a ⋯ (`FilesPanel`).
   - "All sites" / "All folders" go back a level. Each level is read over REST as the user when it
-    opens (`pagesQuery`, `boardFoldersQuery` + `boardsQuery`, `calendarsQuery`, `allFoldersQuery`,
-    `filesQuery` in
-    `site-flyout.ts`, pure), with "Loading…" in a status until it arrives and an alert if it
+    opens (`pagesQuery`, `boardFoldersQuery` + `boardsQuery`, `calendarsQuery`, `allFoldersQuery`
+    in `site-flyout.ts`, pure), with "Loading…" in a status until it arrives and an alert if it
     fails; a level already read is kept, so going back is instant.
 - `EverythingElse` (`afterNavLinks`, server), district only (2026-12-01; a school manager has no
   fold): Payload's groups, built by its exported `getVisibleEntities` + `getNavGroups`, less every
@@ -1069,12 +1071,11 @@ School A → that site's pages in the panel (back a level and in again) → a pa
 "Add or move pages" → the tree; add a page under a fixture, checked over REST for
 its title, parent and site; the 16px minimum; axe in both themes with the list open, on the
 tree and on the open form; `/admin/site-pages` sending a school manager home. `admin-planes-axe.spec.ts` audits the screen in both themes, and opens the fold before its
-open-sidebar contrast check. `file-library.spec.ts` drills the district from the list: every folder → School A's folder → its
-files (back a level and in again) → the file open in the library; `side-nav.spec.ts` checks
-Files opens on the folders, by site, and Announcements on every board (opening one), with axe
+open-sidebar contrast check. `file-library.spec.ts` and `file-folders.spec.ts` drive the Files panel (§25); `side-nav.spec.ts` checks
+Files opens on All Files and Folders, the folders by site, and Announcements on every board (opening one), with axe
 and the 16px minimum; and a school manager's menu, their Pages opening straight on their
 school's pages, and their Announcements on their own boards only. `site-flyout.test.ts` pins
-the REST queries, the grouping of folders and boards by site, and where a file leads.
+the REST queries, the grouping of folders and boards by site, and where a folder leads.
 
 ## 15. The admin's brand (Jason, 2026-11-18)
 
@@ -1452,3 +1453,85 @@ route, and when taken out later). Fixtures: `Fixtures.fileFolders` (a "General" 
 `tests/helpers/payload.ts`); e2e `support/file-folder.ts` (`fileFolderFor`, `withFileFolder`).
 `school-upload.spec.ts` (folder first, a new folder, the district from `?site&folder`),
 `resources.spec.ts` (Payload's screen asks for the folder).
+
+## 25. Files works like Posts: the Files panel (Jason, 2026-12-07)
+
+"When files are selected the screen should show n files across all folders ordered by date
+created. When a folder is selected from the drawer menu n files from that folder should be shown
+in the screen."
+
+**The panel** (`SiteFlyout`, kind `files`):
+
+- Opens on **All Files** (a link to `/admin/file-library`) and **Folders** (a button). Opened while
+  a folder's files are on the screen, or by the library's "Choose a folder" (`OpenPanelButton`
+  `atFolders` → `OPEN_PANEL_EVENT` detail `{ kind: 'files', atFolders: true }`), it opens on
+  Folders. "Files" goes back a level.
+- **Folders** (`FilesPanel`): **every** site under its name — one with no folders too, "No
+  folders yet." (`foldersBySite`) — each site with its own **⋯** (Jason, 2026-12-07: "each top
+  level Add a folder should be within a ⋯ menu for that tenant") offering **Add a folder**, at the
+  top of that site, with no site to choose. Then its folders, nested. A folder is a link to
+  `/admin/file-library?folder=<id>` (`folderFilesHref`); the current one is `aria-current`.
+- Each folder's **⋯** opens a native `<dialog>` (`PanelDialog`, shared with the Boards panel):
+  **Add a folder** (inside it) · **Settings** (name, and "Where it sits": the top of the site or
+  inside any of its folders but itself and those inside it, `parentChoices`) · **Delete**. No
+  "Upload a file here". School managers get the same ⋯ on their own school's folders.
+- **Delete** counts the folder's files over REST when it opens; with files or folders inside it
+  says so and offers only Close; empty, it asks, then `DELETE /api/resource-folders/<id>`. Deleting
+  the folder on screen goes to All Files.
+- Writes go over REST as the user; `checkFileFolder` (pure) answers first in the dialog's words:
+  a site, a name, not the same name (any case) as a folder beside it, inside a folder of the
+  same site, never inside itself. After a write the panel reads its list again and the screen
+  refreshes.
+- After a write the panel reads its level again **keeping the list on screen** (`reload` in
+  `SiteFlyout`, the Boards panel's too), so focus can go back to the ⋯ that opened the dialog.
+- **Docked:** All Files or a folder keeps the panel beside the library (`onStay`), as a board
+  beside the Posts screen: `ActionMenuLinks` docks each panel beside its own screen
+  (`DOCKS_BESIDE`: `boards` → the Posts screen, `files` → the library).
+
+**The library screen** (`FileLibraryView`):
+
+- No folders column. The heading is **All Files** or the folder's path, then the count
+  (`#library-count`, "1 file" / "n files"), then the files, **newest first** (`-createdAt`), 50 a
+  page. Search and kind still narrow either.
+- **All Files:** the district's spans every site (`site: null` in `listLibraryFolders`,
+  `listLibraryFiles`, `getLibraryFile`; access still decides), each row naming its folder and
+  site; a school manager's is their school's. `?site=` alone narrows it to one site.
+- **A folder** brings its own site (`LibraryFolder.site`); the site is named under the heading
+  (`#library-site`).
+- **Upload a file** is a button that opens a **pop-up** (Jason, 2026-12-07: "a modal instead of a
+  page"): `UploadFileDialog`, a native `<dialog>` holding `UploadFileForm` (site, folder, file),
+  started on the folder showing. Each upload calls `onUploaded` → `router.refresh()`, so the list
+  behind it shows the file; Close returns focus to the button. `/admin/upload-file` stays for the
+  start screen's card and Payload's Files list.
+- An open file's "Move to" offers only its own site's folders.
+
+**The server** (`src/collections/hooks/file-folder.ts`, on `ResourceFolders`):
+
+- `refuseDeletingFileFolderInUse` (`beforeDelete`): a folder holding files or folders is refused
+  on every route, access overridden included — 409, "This folder has 1 file and 2 folders inside
+  it. Move or delete them first." Skipped while a site is deleted (`isDeletingSite`), when its
+  folders go in no particular order.
+- `relabelFoldersInside` (`afterChange`): a folder renamed or moved saves the folders inside it
+  again, so their stored `label` paths follow, all the way down.
+
+| File                                                         | Holds                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------- |
+| `src/admin/Nav/FilesPanel.tsx`                               | the Folders level: list, ⋯ dialogs                            |
+| `src/admin/Nav/PanelDialog.tsx`                              | `Dialog`, `messageOf`, `asId` (Boards and Files panels)       |
+| `src/admin/Nav/SiteFlyout.tsx`, `site-flyout.ts`             | All Files / Folders; `folderFilesHref`, `flatFolders`         |
+| `src/admin/Nav/ActionMenuLinks.tsx`, `OpenPanelButton.tsx`   | `DOCKS_BESIDE`; `atFolders`                                   |
+| `src/admin/Resources/file-library.ts`                        | `checkFileFolder`, `parentChoices`, `FlatFolder`              |
+| `src/admin/Resources/library-data.ts`, `FileLibraryView.tsx` | `site: null` reads, `-createdAt`, `LibraryRow.site`; the view |
+| `src/admin/Resources/UploadFileDialog.tsx`                   | the upload pop-up (`UploadFileForm` gains `onUploaded`)       |
+| `src/collections/hooks/file-folder.ts`, `ResourceFolders.ts` | delete refusal; paths follow                                  |
+
+Tests: `tests/unit/admin/file-library.test.ts` (`checkFileFolder`, `parentChoices`),
+`tests/unit/admin/site-flyout.test.ts` (`folderFilesHref`, `flatFolders`);
+`tests/integration/file-folder-delete.test.ts` (refused with a file, a folder or both, for a school
+manager too, access overridden too; an empty one goes; paths follow a rename and a move),
+`tests/integration/file-library.test.ts` (All Files: every site's newest first with its site; a
+school manager asking for every site gets their own), `tests/integration/tenant-delete.test.ts`
+(a site with a folder inside a folder still goes); `tests/e2e/file-folders.spec.ts` (the ⋯ menus
+and every dialog, district and school manager, a new site's first folder from its ⋯, axe),
+`tests/e2e/file-library.spec.ts` (All Files across sites, Choose a folder, a folder's files with
+the panel docked, the upload pop-up refreshing the list), `tests/e2e/side-nav.spec.ts`.

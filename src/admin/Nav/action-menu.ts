@@ -29,7 +29,8 @@ export type MenuItem = {
 
 /**
  * The event a "Change site" / "Choose a folder" button on a screen sends, so it opens the same
- * panel the menu does: `new CustomEvent(OPEN_PANEL_EVENT, { detail: kind })` on `window`.
+ * panel the menu does: `new CustomEvent(OPEN_PANEL_EVENT, { detail: kind })` on `window` — or
+ * `{ kind: 'files', atFolders: true }` to open Files on its folders.
  */
 export const OPEN_PANEL_EVENT = 'dd2:open-panel'
 

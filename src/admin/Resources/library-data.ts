@@ -1,8 +1,8 @@
 import type { PayloadRequest, Where } from 'payload'
 
-import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { schoolsOf, toMyFile, type MyFile } from '@/admin/SchoolPlane/school-data'
+import { isDistrictAdmin, relationshipIdOf } from '@/access/predicates'
 
 import { PAGE_SIZE, type FolderRow, type LibraryParams } from './file-library'
 
@@ -47,12 +47,12 @@ export const librarySites = async (
   return { sites, site, district }
 }
 
-export type LibraryFolder = FolderRow & { label: string }
+export type LibraryFolder = FolderRow & { label: string; site: string | null }
 
-/** The site's folders, read as the user. */
+/** A site's folders — or, `null`, every folder the user may read (Jason, 2026-12-07) — as the user. */
 export const listLibraryFolders = async (
   req: PayloadRequest,
-  site: string,
+  site: string | null,
 ): Promise<LibraryFolder[]> => {
   const { docs } = await req.payload.find({
     collection: 'resource-folders',
@@ -62,28 +62,40 @@ export const listLibraryFolders = async (
     depth: 0,
     pagination: false,
     sort: 'label',
-    where: { tenant: { equals: site } },
-    select: { name: true, parent: true, label: true },
+    ...(site === null ? {} : { where: { tenant: { equals: site } } }),
+    select: { name: true, parent: true, label: true, tenant: true },
   })
   return docs.map((d) => ({
     id: d.id,
     name: d.name,
     parent: d.parent ?? null,
     label: typeof d.label === 'string' && d.label !== '' ? d.label : String(d.name ?? d.id),
+    site: relationshipIdOf(d.tenant as never),
   }))
 }
 
 const labelsOf = (folders: readonly LibraryFolder[]) =>
   new Map(folders.map((f) => [String(f.id), f.label]))
 
-/** One page of the site's files, by title, narrowed by folder, search and kind. */
+/** A file as the library lists it: with the site it is on (All Files spans sites). */
+export type LibraryRow = MyFile & { site: string | null }
+
+const toRow = (doc: Record<string, unknown>, labels: ReadonlyMap<string, string>) => {
+  const file = toMyFile(doc, labels)
+  return file === null ? null : { ...file, site: relationshipIdOf(doc.tenant as never) }
+}
+
+/**
+ * One page of a site's files — or, `null`, of every file the user may read ("All Files") —
+ * newest first (Jason, 2026-12-07: "ordered by date created"), narrowed by folder, search and kind.
+ */
 export const listLibraryFiles = async (
   req: PayloadRequest,
-  site: string,
+  site: string | null,
   params: Pick<LibraryParams, 'folder' | 'q' | 'kind' | 'page'>,
   folders: readonly LibraryFolder[],
-): Promise<{ files: MyFile[]; totalPages: number; totalDocs: number }> => {
-  const and: Where[] = [{ tenant: { equals: site } }]
+): Promise<{ files: LibraryRow[]; totalPages: number; totalDocs: number }> => {
+  const and: Where[] = site === null ? [] : [{ tenant: { equals: site } }]
   if (params.folder !== 'all') and.push({ folder: { equals: params.folder } })
   if (params.q !== '') and.push({ title: { like: params.q } })
   if (params.kind !== null) and.push({ kind: { equals: params.kind } })
@@ -95,30 +107,30 @@ export const listLibraryFiles = async (
     depth: 0,
     limit: PAGE_SIZE,
     page: params.page,
-    sort: 'title',
+    sort: '-createdAt',
     where: { and },
   })
   const labels = labelsOf(folders)
   return {
     files: result.docs
-      .map((doc) => toMyFile(doc as unknown as Record<string, unknown>, labels))
-      .filter((f): f is MyFile => f !== null),
+      .map((doc) => toRow(doc as unknown as Record<string, unknown>, labels))
+      .filter((f): f is LibraryRow => f !== null),
     totalPages: result.totalPages,
     totalDocs: result.totalDocs,
   }
 }
 
-export type LibraryFile = MyFile & {
+export type LibraryFile = LibraryRow & {
   description: string
   tagsText: string
   folderId: string | null
   filename: string
 }
 
-/** The open file, if it's on this site and the user may read it; otherwise null. */
+/** The open file, if it's on this site (any, `null`) and the user may read it; otherwise null. */
 export const getLibraryFile = async (
   req: PayloadRequest,
-  site: string,
+  site: string | null,
   id: string,
   folders: readonly LibraryFolder[],
 ): Promise<LibraryFile | null> => {
@@ -129,11 +141,13 @@ export const getLibraryFile = async (
     overrideAccess: false,
     depth: 0,
     limit: 1,
-    where: { and: [{ id: { equals: id } }, { tenant: { equals: site } }] },
+    where: {
+      and: [{ id: { equals: id } }, ...(site === null ? [] : [{ tenant: { equals: site } }])],
+    },
   })
   const doc = docs[0] as unknown as Record<string, unknown> | undefined
   if (!doc) return null
-  const file = toMyFile(doc, labelsOf(folders))
+  const file = toRow(doc, labelsOf(folders))
   if (!file) return null
   const folder = doc.folder
   return {

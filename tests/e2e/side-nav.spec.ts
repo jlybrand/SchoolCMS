@@ -221,37 +221,52 @@ adminTest.describe('the district’s side navigation', () => {
     },
   )
 
-  adminTest(`@a11y Files opens on every folder, by site`, async ({ page }) => {
-    const tenant = await tenantIdFor(page.request, SCHOOL_HOSTNAME)
-    const name = uniqueTitle('Menus')
-    const made = await page.request.post('/api/resource-folders?depth=0', {
-      data: { tenant, name },
-    })
-    expect(made.ok(), await made.text()).toBe(true)
-    const folderId = ((await made.json()) as { doc: { id: number } }).doc.id
-    try {
-      await page.goto('/admin')
-      await showNav(page)
-      const files = page.locator('#nav-file-library')
-      await files.click()
-      await expect(files).toHaveAttribute('aria-expanded', 'true')
-      const panel = page.locator('#site-flyout')
-      await expect(panel.getByRole('heading', { level: 2, name: 'Files' })).toBeFocused()
-      // No site to click through first (Jason, 2026-11-18): the folders, under their sites.
-      await expect(panel.getByRole('button', { name: 'School A', exact: true })).toHaveCount(0)
-      await expect(
-        panel
-          .getByRole('region', { name: 'School A', exact: true })
-          .getByRole('button', { name, exact: true }),
-      ).toBeVisible({ timeout: 20_000 })
-      expect(await blockingViolations(page)).toEqual([])
-      expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
-      await page.keyboard.press('Escape')
-      await expect(files).toBeFocused()
-    } finally {
-      await page.request.delete(`/api/resource-folders/${folderId}`)
-    }
-  })
+  adminTest(
+    `@a11y Files opens on All Files and Folders; Folders lists every folder, by site`,
+    async ({ page }) => {
+      const tenant = await tenantIdFor(page.request, SCHOOL_HOSTNAME)
+      const name = uniqueTitle('Menus')
+      const made = await page.request.post('/api/resource-folders?depth=0', {
+        data: { tenant, name },
+      })
+      expect(made.ok(), await made.text()).toBe(true)
+      const folderId = ((await made.json()) as { doc: { id: number } }).doc.id
+      try {
+        await page.goto('/admin')
+        await showNav(page)
+        const files = page.locator('#nav-file-library')
+        await files.click()
+        await expect(files).toHaveAttribute('aria-expanded', 'true')
+        const panel = page.locator('#site-flyout')
+        await expect(panel.getByRole('heading', { level: 2, name: 'Files' })).toBeFocused()
+        // Two ways in (Jason, 2026-12-07, as Posts): All Files, and Folders.
+        await expect(panel.getByRole('link', { name: 'All Files', exact: true })).toHaveAttribute(
+          'href',
+          '/admin/file-library',
+        )
+        await panel.getByRole('button', { name: 'Folders', exact: true }).click()
+        await expect(panel.getByRole('heading', { level: 2, name: 'Folders' })).toBeFocused()
+        // No site to click through first (Jason, 2026-11-18): the folders, under their sites, each
+        // a link to its files with a ⋯ beside it.
+        await expect(panel.getByRole('button', { name: 'School A', exact: true })).toHaveCount(0)
+        const schoolA = panel.getByRole('region', { name: 'School A', exact: true })
+        await expect(schoolA.getByRole('link', { name, exact: true })).toHaveAttribute(
+          'href',
+          `/admin/file-library?folder=${folderId}`,
+          { timeout: 20_000 },
+        )
+        await expect(schoolA.getByRole('button', { name: `Folder ${name}: actions` })).toBeVisible()
+        // Each site its own ⋯, whose Add a folder puts one at its top (Jason, 2026-12-07).
+        await expect(schoolA.getByRole('button', { name: 'Site School A: actions' })).toBeVisible()
+        expect(await blockingViolations(page)).toEqual([])
+        expect(await smallestText(page, '#site-flyout')).toBeGreaterThanOrEqual(16)
+        await page.keyboard.press('Escape')
+        await expect(files).toBeFocused()
+      } finally {
+        await page.request.delete(`/api/resource-folders/${folderId}`)
+      }
+    },
+  )
 
   adminTest(
     `@a11y Posts opens on All Posts and Boards; Boards lists every board, by site; a board, on its posts`,

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { boardTree } from '@/admin/Boards/board-tree'
-import type { FolderNode } from '@/admin/Resources/file-library'
+import { LIBRARY_PATH } from '@/admin/Resources/file-library'
 import { schoolEditPath } from '@/admin/SchoolPlane/school-plane'
 import {
   pageStatusLabels,
@@ -18,6 +18,7 @@ import {
 import type { PanelKind } from './action-menu'
 import { BoardsPanel } from './BoardsPanel'
 import { FeedCalendarDialog } from './FeedCalendarDialog'
+import { FilesPanel } from './FilesPanel'
 import styles from './Nav.module.css'
 import {
   allFoldersQuery,
@@ -28,8 +29,7 @@ import {
   calendarsBySite,
   calendarsQuery,
   type CalendarChoice,
-  fileHref,
-  filesQuery,
+  flatFolders,
   foldersBySite,
   pagesQuery,
 } from './site-flyout'
@@ -43,11 +43,10 @@ type Step =
   | { level: 'posts' }
   | { level: 'boards' }
   | { level: 'calendars' }
+  | { level: 'files' }
   | { level: 'folders' }
-  | { level: 'files'; site: Named; folder: Named }
 
 type Row = { id: unknown; name?: unknown; tenant?: unknown; folder?: unknown; parent?: unknown }
-type FileRow = { id: string | number; title?: string | null; kind?: string | null }
 /** Each address's rows; null when it failed. A level already read is kept, so Back is instant. */
 type Loaded = Readonly<Record<string, unknown[] | null>>
 
@@ -66,10 +65,10 @@ const headingOf = (step: Step): { title: string; subtitle: string | null } => {
       return { title: 'Boards', subtitle: 'Folders and their boards' }
     case 'calendars':
       return { title: 'Events', subtitle: 'Choose a calendar' }
-    case 'folders':
-      return { title: 'Files', subtitle: 'Choose a folder' }
     case 'files':
-      return { title: step.folder.name, subtitle: step.site.name }
+      return { title: 'Files', subtitle: null }
+    case 'folders':
+      return { title: 'Folders', subtitle: 'Choose a folder' }
   }
 }
 
@@ -82,16 +81,19 @@ const calendarLabel = (calendar: CalendarChoice): ReactNode => (
 
 /**
  * Where each panel starts. One site — a school manager's — and Pages opens on its pages. Posts
- * opens on All Posts / Boards, or on the boards when a board's posts are on the screen already.
+ * opens on All Posts / Boards, or on the boards when a board's posts are on the screen already;
+ * Files the same, on All Files / Folders, or on the folders when a folder's files are showing.
  */
 const firstStep = (
   kind: PanelKind,
   sites: readonly SiteChoice[],
   currentBoard: string | null,
+  /** A folder's files are showing, or the library asked for the folders. */
+  atFolders: boolean,
 ): Step => {
   if (kind === 'boards') return currentBoard ? { level: 'boards' } : { level: 'posts' }
   if (kind === 'calendars') return { level: 'calendars' }
-  if (kind === 'files') return { level: 'folders' }
+  if (kind === 'files') return atFolders ? { level: 'folders' } : { level: 'files' }
   return sites.length === 1 ? { level: 'pages', site: sites[0]! } : { level: 'sites' }
 }
 
@@ -110,8 +112,10 @@ const firstStep = (
  *   calendars too"), each opening its events; "Add an event" above them. An imported calendar
  *   opens a dialog instead, "This calendar is a feed from …" (`FeedCalendarDialog`; Jason,
  *   2026-11-18: not in the list itself), with its events a link away.
- * - Files: every folder, under its site's name (no clicking through a site) → a folder's files,
- *   each opening in the file library with its details showing.
+ * - Files (Jason, 2026-12-07, as Posts): "All Files" — every file, newest first, on the library
+ *   screen — and "Folders", which replaces the panel with every folder under its site's name
+ *   (`FilesPanel`), where folders are added, changed and deleted from their ⋯ buttons. A folder
+ *   is a LINK to its files on the library screen. Either way the panel stays, docked — `onStay`.
  *
  * Drilling in is a BUTTON (it changes the panel); leaving is a LINK (it changes the address, so
  * Back works). The heading names the level and takes focus on each change. Each level is read
@@ -124,7 +128,10 @@ export const SiteFlyout = ({
   sites,
   current,
   currentBoard,
+  currentFolder = null,
+  startAtFolders = false,
   onPostsScreen = false,
+  onLibraryScreen = false,
   onLeave,
   onStay,
   resumed = false,
@@ -136,8 +143,14 @@ export const SiteFlyout = ({
   current: string | null
   /** The board whose posts are on the screen now, marked in the list. */
   currentBoard: string | null
+  /** The folder whose files are on the library screen now, marked in the list. */
+  currentFolder?: string | null
+  /** Files: start on the folders ("Choose a folder" on the library). */
+  startAtFolders?: boolean
   /** The Posts screen is showing (All Posts when no board is chosen). */
   onPostsScreen?: boolean
+  /** The file library is showing (All Files when no folder is chosen). */
+  onLibraryScreen?: boolean
   /** A board was chosen: its posts open on the screen and the panel stays beside them. */
   onStay: () => void
   /**
@@ -154,7 +167,9 @@ export const SiteFlyout = ({
       routes: { api },
     },
   } = useConfig()
-  const [step, setStep] = useState<Step>(() => firstStep(kind, sites, currentBoard))
+  const [step, setStep] = useState<Step>(() =>
+    firstStep(kind, sites, currentBoard, startAtFolders || currentFolder !== null),
+  )
   const [loaded, setLoaded] = useState<Loaded>({})
   /** The imported calendar whose dialog is open. */
   const [feed, setFeed] = useState<CalendarChoice | null>(null)
@@ -175,9 +190,7 @@ export const SiteFlyout = ({
           ? [calendarsQuery(api)]
           : step.level === 'folders'
             ? [allFoldersQuery(api)]
-            : step.level === 'files'
-              ? [filesQuery(api, step.site.id, step.folder.id)]
-              : []
+            : []
   const wanted = urls.join(' ')
 
   useEffect(() => {
@@ -197,6 +210,22 @@ export const SiteFlyout = ({
       live = false
     }
   }, [wanted, loaded])
+
+  /**
+   * Something in the list changed (a ⋯ dialog wrote): read this level again, KEEPING what is
+   * shown until the new rows arrive — clearing it would swap the list for "Loading…" and lose the
+   * button focus goes back to. A level not read again is dropped, so it is fresh when opened.
+   */
+  const reload = () => {
+    const now = wanted === '' ? [] : wanted.split(' ')
+    setLoaded((l) => Object.fromEntries(Object.entries(l).filter(([url]) => now.includes(url))))
+    for (const url of now) {
+      fetch(url, { credentials: 'include' })
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+        .then((body: { docs?: unknown[] }) => setLoaded((l) => ({ ...l, [url]: body.docs ?? [] })))
+        .catch(() => setLoaded((l) => ({ ...l, [url]: null })))
+    }
+  }
 
   // Each level: focus its heading, so where the panel now is is what is read next.
   const key = JSON.stringify(step)
@@ -239,13 +268,13 @@ export const SiteFlyout = ({
       >
         Posts
       </button>
-    ) : step.level === 'files' ? (
+    ) : step.level === 'folders' ? (
       <button
         className={styles.flyoutBack}
-        onClick={() => setStep({ level: 'folders' })}
+        onClick={() => setStep({ level: 'files' })}
         type="button"
       >
-        All folders
+        Files
       </button>
     ) : null
 
@@ -279,6 +308,34 @@ export const SiteFlyout = ({
               type="button"
             >
               Boards
+            </button>
+          </li>
+        </ul>
+      )
+    }
+    if (step.level === 'files') {
+      return (
+        <ul className={styles.sites}>
+          <li>
+            <Link
+              aria-current={onLibraryScreen && currentFolder === null ? 'page' : undefined}
+              className={styles.site}
+              href={LIBRARY_PATH}
+              id="flyout-all-files"
+              onClick={onStay}
+              prefetch={false}
+            >
+              All Files
+            </Link>
+          </li>
+          <li>
+            <button
+              className={`${styles.site} ${styles.siteButton}`}
+              id="flyout-folders"
+              onClick={() => setStep({ level: 'folders' })}
+              type="button"
+            >
+              Folders
             </button>
           </li>
         </ul>
@@ -356,7 +413,7 @@ export const SiteFlyout = ({
           allSites={boardTree(sites, docs(0), docs(1))}
           currentBoard={currentBoard}
           district={plane === 'district'}
-          onChanged={() => setLoaded({})}
+          onChanged={reload}
           onLeave={onLeave}
           onStay={onStay}
           tree={boardsBySite(docs(0), docs(1), sites)}
@@ -410,68 +467,16 @@ export const SiteFlyout = ({
       )
     }
 
-    if (step.level === 'folders') {
-      const groups = foldersBySite(docs() as Parameters<typeof foldersBySite>[0], sites)
-      const list = (site: Named, nodes: readonly FolderNode[]): ReactNode => (
-        <ul className={styles.sites}>
-          {nodes.map((node) => (
-            <li key={node.id}>
-              <button
-                className={`${styles.site} ${styles.siteButton}`}
-                onClick={() =>
-                  setStep({ level: 'files', site, folder: { id: node.id, name: node.name } })
-                }
-                type="button"
-              >
-                {node.name}
-              </button>
-              {node.children.length > 0 ? (
-                <div className={styles.nested}>{list(site, node.children)}</div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )
-      return groups.length === 0 ? (
-        <p className={styles.flyoutFor}>There are no folders yet.</p>
-      ) : (
-        groups.map(({ site, folders }) => (
-          <section
-            aria-labelledby={`flyout-site-${site.id}`}
-            className={styles.group}
-            key={site.id}
-          >
-            <h3 className={styles.groupTitle} id={`flyout-site-${site.id}`}>
-              {site.name}
-            </h3>
-            {list(site, folders)}
-          </section>
-        ))
-      )
-    }
-
-    const files = docs() as FileRow[]
-    return files.length === 0 ? (
-      <p className={styles.flyoutFor}>There are no files in this folder.</p>
-    ) : (
-      <ul className={styles.sites}>
-        {files.map((file) => (
-          <li key={String(file.id)}>
-            {leave(
-              fileHref(step.site.id, step.folder.id, String(file.id)),
-              <>
-                {file.title?.trim() || 'Untitled file'}
-                {file.kind ? (
-                  <span className={styles.siteNote}>
-                    {' '}
-                    {file.kind === 'image' ? 'Image' : 'Document'}
-                  </span>
-                ) : null}
-              </>,
-            )}
-          </li>
-        ))}
-      </ul>
+    // Folders (the last level).
+    const rows = docs() as Parameters<typeof foldersBySite>[0]
+    return (
+      <FilesPanel
+        currentFolder={currentFolder}
+        flat={flatFolders(rows)}
+        onChanged={reload}
+        onStay={onStay}
+        tree={foldersBySite(rows, sites)}
+      />
     )
   }
 

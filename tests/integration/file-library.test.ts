@@ -146,3 +146,44 @@ describe('listing', () => {
     })
   })
 })
+
+describe('All Files (Jason, 2026-12-07: every folder, by date created)', () => {
+  it('the district’s lists every site’s files, newest first, each with its site', async () => {
+    const req = await asReq(f.districtAdmin)
+    const folders = await listLibraryFolders(req, null)
+    const { files } = await listLibraryFiles(req, null, { ...all, q: stamp }, folders)
+    expect(files.map((x) => x.id)).toEqual([imageB, docA, imageA])
+    expect(files.map((x) => x.site)).toEqual([
+      String(f.tenantB),
+      String(f.tenantA),
+      String(f.tenantA),
+    ])
+    expect(files[1]?.folder).toBe(`Menus ${stamp}`)
+  })
+
+  it('every folder the district can see, each with its site', async () => {
+    const folders = await listLibraryFolders(await asReq(f.districtAdmin), null)
+    const menus = folders.find((x) => String(x.id) === String(folderA))
+    expect(menus?.site).toBe(String(f.tenantA))
+    expect(folders.some((x) => x.site === String(f.tenantB))).toBe(true)
+  })
+
+  it('a school manager asking for every site still gets only their own (`03` §6.4)', async () => {
+    const req = await asReq(f.managerA)
+    const folders = await listLibraryFolders(req, null)
+    expect(folders.length).toBeGreaterThan(0)
+    expect(folders.every((x) => x.site === String(f.tenantA))).toBe(true)
+    const { files } = await listLibraryFiles(req, null, { ...all, q: stamp }, folders)
+    expect(files.map((x) => x.id)).toEqual([docA, imageA])
+    expect(await getLibraryFile(req, null, String(imageB), folders)).toBeNull()
+  })
+
+  it('the district opens any site’s file from All Files', async () => {
+    const req = await asReq(f.districtAdmin)
+    const folders = await listLibraryFolders(req, null)
+    expect(await getLibraryFile(req, null, String(imageB), folders)).toMatchObject({
+      id: imageB,
+      site: String(f.tenantB),
+    })
+  })
+})

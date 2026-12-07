@@ -9,11 +9,14 @@ import { OPEN_PANEL_EVENT, type PanelKind } from './action-menu'
  */
 export const OpenPanelButton = ({
   kind,
+  atFolders = false,
   className,
   id,
   children,
 }: {
   kind: PanelKind
+  /** Files: open straight on the folders, not on All Files / Folders. */
+  atFolders?: boolean
   className?: string | undefined
   id?: string
   children: string
@@ -23,7 +26,11 @@ export const OpenPanelButton = ({
   <button
     className={className}
     id={id}
-    onClick={() => window.dispatchEvent(new CustomEvent(OPEN_PANEL_EVENT, { detail: kind }))}
+    onClick={() =>
+      window.dispatchEvent(
+        new CustomEvent(OPEN_PANEL_EVENT, { detail: atFolders ? { kind, atFolders } : kind }),
+      )
+    }
     type="button"
   >
     {children}

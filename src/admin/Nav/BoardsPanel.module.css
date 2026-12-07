@@ -101,3 +101,12 @@
   color: var(--theme-error-750, var(--theme-text));
   font-weight: 600;
 }
+
+/* A site's name with its ⋯ (the Files panel): the row holds the heading's space, so the two line up. */
+.siteRow {
+  margin-block: 12px 4px;
+}
+
+.siteRow > h3 {
+  margin-block: 0;
+}

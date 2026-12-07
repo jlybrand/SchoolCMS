@@ -94,6 +94,12 @@ describe('deleting a site', () => {
       data: { tenant: site, name: 'Forms' },
       overrideAccess: true,
     })
+    // A folder inside it: folders holding folders refuse a delete — but not the site's (2026-12-07).
+    const inner = await payload.create({
+      collection: 'resource-folders',
+      data: { tenant: site, name: 'Enrollment', parent: folder.id },
+      overrideAccess: true,
+    })
     const file = await payload.create({
       collection: 'resources',
       data: {
@@ -118,14 +124,16 @@ describe('deleting a site', () => {
 
     await payload.delete({ collection: 'resources', id: file.id, overrideAccess: true })
     await remove(site)
-    expect(
-      await payload.findByID({
-        collection: 'resource-folders',
-        id: folder.id,
-        overrideAccess: true,
-        disableErrors: true,
-      }),
-    ).toBeNull()
+    for (const id of [folder.id, inner.id]) {
+      expect(
+        await payload.findByID({
+          collection: 'resource-folders',
+          id,
+          overrideAccess: true,
+          disableErrors: true,
+        }),
+      ).toBeNull()
+    }
   })
 
   it('is refused while staff accounts are assigned to it', async () => {
