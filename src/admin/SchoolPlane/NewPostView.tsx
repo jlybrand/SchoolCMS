@@ -11,7 +11,6 @@ import {
   newPostStep,
 } from '@/admin/Announcements/announcements'
 import { viewerBoardTree } from '@/admin/Announcements/announcements-data'
-import { newBoardHref } from '@/admin/Boards/new-board'
 
 import { OpenPostForm } from './OpenPostForm'
 import styles from './SchoolPlane.module.css'
@@ -65,9 +64,8 @@ export const NewPostView = async ({ initPageResult, searchParams }: AdminViewSer
           <>
             <p className={styles.empty}>There are no boards to post on yet.</p>
             {district ? (
-              <p>
-                <Link href={newBoardHref()}>New board</Link>
-              </p>
+              // Boards are added from a folder's ⋯ in the Posts panel (Jason, 2026-12-07).
+              <p>Add one from Posts → Boards in the menu: a folder’s ⋯ has “Add a board”.</p>
             ) : (
               <p>Ask the district team to make a board for your school.</p>
             )}

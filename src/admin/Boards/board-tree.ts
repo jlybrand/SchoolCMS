@@ -2,7 +2,7 @@ import { relationshipIdOf } from '@/access/predicates'
 
 /**
  * Site → Folder → Board, for the district's boards screen (Jason, 2026-10-28: boards belong to
- * folders; a list of folders opened to pick a board). Pure; `BoardsListView` renders it.
+ * folders; a list of folders opened to pick a board). Pure.
  *
  * Everything by name, so a site's folders and a folder's boards read like a table of contents.
  * A board whose folder cannot be found is listed apart rather than dropped — `placeInFolder`

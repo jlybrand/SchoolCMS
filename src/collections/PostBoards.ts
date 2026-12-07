@@ -11,6 +11,7 @@ import { isDistrictAdmin } from '@/access/predicates'
 import { districtOnly } from '@/access/tenant-scoped'
 import type { AuthUser } from '@/access/types'
 import { moveInListEndpoint } from '@/collections/endpoints/board-order'
+import { refuseDeletingBoardWithPosts } from '@/collections/hooks/board-delete'
 import { boardLabel, boardTitle } from '@/collections/hooks/post-hooks'
 import { revalidateAllSites } from '@/collections/hooks/revalidate-on-publish'
 
@@ -83,11 +84,14 @@ export const PostBoards: CollectionConfig = {
     group: 'Content',
     hidden: ({ user }) => !isDistrictAdmin(user as AuthUser | null),
     /**
-     * Site → Folder → Board instead of Payload's flat list (Jason, 2026-10-28): boards belong to
-     * folders, so the district opens a folder to pick a board. See src/admin/Boards/.
+     * Managed on the Posts screen (Jason, 2026-12-03) — choosing, renaming, moving, deleting — so
+     * these addresses send the district there (`ToPostsScreen`).
      */
     components: {
-      views: { list: { Component: '/admin/Boards/BoardsListView#BoardsListView' } },
+      views: {
+        list: { Component: '/admin/Boards/ToPostsScreen#ListToPostsScreen' },
+        edit: { root: { Component: '/admin/Boards/ToPostsScreen#DocumentToPostsScreen' } },
+      },
     },
   },
   access: {
@@ -96,7 +100,11 @@ export const PostBoards: CollectionConfig = {
     update: districtOnly,
     delete: districtOnly,
   },
-  hooks: { beforeChange: [placeInFolder], afterChange: [revalidateOnReorder] },
+  hooks: {
+    beforeChange: [placeInFolder],
+    afterChange: [revalidateOnReorder],
+    beforeDelete: [refuseDeletingBoardWithPosts],
+  },
   endpoints: [moveInListEndpoint],
   fields: [
     {

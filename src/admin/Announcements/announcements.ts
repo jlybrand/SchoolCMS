@@ -110,57 +110,106 @@ export const newPostStep = (tree: readonly SiteNode[], asked: string | null): Ne
   return { step: 'choose', tree: choices, refused: asked !== null }
 }
 
-export type NewBoardInput = {
-  site: unknown
-  /** A folder id of the site, or `new`. */
-  folder: unknown
-  newFolder: unknown
-  name: unknown
-}
-
-type NewBoardField = 'site' | 'folder' | 'newFolder' | 'name'
-
-export type NewBoardCheck =
-  | { ok: true; site: string; folder: { id: string } | { name: string }; name: string }
-  | { ok: false; errors: Partial<Record<NewBoardField, string>> }
-
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
 
+/** A check's answer: the value to save, or the one sentence the dialog shows. */
+export type Checked<T> = ({ ok: true } & T) | { ok: false; error: string }
+
+const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase()
+
 /**
- * What a new board needs (Jason, 2026-12-02): a site the viewer has, one of THAT site's folders
- * or a new one named, and a name not already used in the folder. Every problem at once, in the
- * words the form shows. The collection's own hook still refuses a folder of another site — this
- * is the editor's answer, not the guarantee.
+ * Renaming a board (Jason, 2026-12-03): a name, not another board's in its folder (any case).
+ * Its own name in another case is a rename.
  */
-export const checkNewBoard = (input: NewBoardInput, tree: readonly SiteNode[]): NewBoardCheck => {
+export const checkBoardRename = (
+  value: unknown,
+  board: string,
+  site: SiteNode,
+): Checked<{ name: string }> => {
+  const name = text(value)
+  if (name === '') return { ok: false, error: 'Give the board a name.' }
+  const folder = site.folders.find((f) => f.boards.some((b) => b.id === board))
+  if (folder?.boards.some((b) => b.id !== board && same(b.name, name))) {
+    return { ok: false, error: 'This folder already has a board called that.' }
+  }
+  return { ok: true, name }
+}
+
+/**
+ * Add a folder (Jason, 2026-12-07: the Boards panel's "Add a folder"): one of the viewer's sites,
+ * and a name not already one of its folders' (any case).
+ */
+export const checkNewFolder = (
+  input: { site: unknown; name: unknown },
+  tree: readonly SiteNode[],
+): Checked<{ site: string; name: string }> => {
   const site = tree.find((s) => s.id === text(input.site))
-  if (!site) return { ok: false, errors: { site: 'Choose a site.' } }
-
-  const errors: Partial<Record<NewBoardField, string>> = {}
+  if (!site) return { ok: false, error: 'Choose a site.' }
   const name = text(input.name)
+  if (name === '') return { ok: false, error: 'Give the folder a name.' }
+  if (site.folders.some((f) => same(f.name, name))) {
+    return { ok: false, error: 'This site already has a folder called that.' }
+  }
+  return { ok: true, site: site.id, name }
+}
+
+/** A folder's "Add a board": a name, not one of that folder's boards' (any case). */
+export const checkBoardInFolder = (
+  value: unknown,
+  folder: string,
+  site: SiteNode,
+): Checked<{ name: string }> => {
+  const name = text(value)
+  if (name === '') return { ok: false, error: 'Give the board a name.' }
+  if (site.folders.find((f) => f.id === folder)?.boards.some((b) => same(b.name, name))) {
+    return { ok: false, error: 'This folder already has a board called that.' }
+  }
+  return { ok: true, name }
+}
+
+/**
+ * Moving a board to another folder of its site, or a new one (Jason, 2026-12-03). Its posts go
+ * with it. Not its own folder; not a new folder the site already has; not a folder with a board of
+ * the same name.
+ */
+export const checkBoardMove = (
+  input: { folder: unknown; newFolder: unknown },
+  board: string,
+  site: SiteNode,
+): Checked<{ folder: { id: string } | { name: string } }> => {
   const choice = text(input.folder)
-  const newFolder = text(input.newFolder)
-  const folder = choice === 'new' ? null : site.folders.find((f) => f.id === choice)
-
+  const own = site.folders.find((f) => f.boards.some((b) => b.id === board))
+  const moving = own?.boards.find((b) => b.id === board)
   if (choice === 'new') {
-    if (newFolder === '') errors.newFolder = 'Name the new folder.'
-  } else if (!folder) {
-    errors.folder = 'Choose a folder, or make a new one.'
+    const name = text(input.newFolder)
+    if (name === '') return { ok: false, error: 'Name the new folder.' }
+    if (site.folders.some((f) => same(f.name, name))) {
+      return { ok: false, error: 'This site already has a folder called that. Choose it instead.' }
+    }
+    return { ok: true, folder: { name } }
   }
+  const folder = site.folders.find((f) => f.id === choice)
+  if (!folder) return { ok: false, error: 'Choose a folder, or make a new one.' }
+  if (folder.id === own?.id)
+    return { ok: false, error: 'It is already in this folder. Choose another.' }
+  if (moving && folder.boards.some((b) => same(b.name, moving.name))) {
+    return { ok: false, error: `That folder already has a board called “${moving.name}”.` }
+  }
+  return { ok: true, folder: { id: folder.id } }
+}
 
-  if (name === '') {
-    errors.name = 'Give the board a name.'
-  } else if (folder?.boards.some((b) => b.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-    errors.name = 'This folder already has a board called that.'
+/** Renaming a folder (Jason, 2026-12-03): a name, not another folder's of its site (any case). */
+export const checkFolderRename = (
+  value: unknown,
+  folder: string,
+  site: SiteNode,
+): Checked<{ name: string }> => {
+  const name = text(value)
+  if (name === '') return { ok: false, error: 'Give the folder a name.' }
+  if (site.folders.some((f) => f.id !== folder && same(f.name, name))) {
+    return { ok: false, error: 'This site already has a folder called that.' }
   }
-
-  if (Object.keys(errors).length > 0) return { ok: false, errors }
-  return {
-    ok: true,
-    site: site.id,
-    folder: folder ? { id: folder.id } : { name: newFolder },
-    name,
-  }
+  return { ok: true, name }
 }
 
 /**
@@ -184,3 +233,16 @@ export const canDeletePost = ({
   ((publishedDate === null || publishedDate === undefined || publishedDate === '') &&
     status !== 'published' &&
     reviewState !== 'scheduled')
+
+/**
+ * A post's image beside its title in the Posts lists (Jason, 2026-12-07): the library's small
+ * `thumbnail` size, else the image itself; nothing for a document or a missing file.
+ */
+export const thumbnailSrc = (
+  doc: { kind?: unknown; url?: unknown; sizes?: { thumbnail?: { url?: unknown } } } | null,
+): string | null => {
+  if (!doc || doc.kind === 'document') return null
+  const small = doc.sizes?.thumbnail?.url
+  if (typeof small === 'string' && small !== '') return small
+  return typeof doc.url === 'string' && doc.url !== '' ? doc.url : null
+}

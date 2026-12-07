@@ -1,4 +1,5 @@
 import type { CollectionAfterChangeHook, CollectionConfig } from 'payload'
+import { refuseDeletingFolderWithBoards } from '@/collections/hooks/board-delete'
 
 import type { AuthUser } from '@/access/types'
 import { schoolListReadAccess } from '@/access/post-structure'
@@ -47,6 +48,13 @@ export const PostFolders: CollectionConfig = {
     useAsTitle: 'name',
     group: 'Content',
     hidden: ({ user }) => !isDistrictAdmin(user as AuthUser | null),
+    /** Managed on the Posts screen (Jason, 2026-12-03): these addresses send the district there. */
+    components: {
+      views: {
+        list: { Component: '/admin/Boards/ToPostsScreen#ListToPostsScreen' },
+        edit: { root: { Component: '/admin/Boards/ToPostsScreen#DocumentToPostsScreen' } },
+      },
+    },
   },
   access: {
     read: schoolListReadAccess,
@@ -54,7 +62,7 @@ export const PostFolders: CollectionConfig = {
     update: districtOnly,
     delete: districtOnly,
   },
-  hooks: { afterChange: [retitleBoards] },
+  hooks: { afterChange: [retitleBoards], beforeDelete: [refuseDeletingFolderWithBoards] },
   fields: [
     {
       name: 'name',

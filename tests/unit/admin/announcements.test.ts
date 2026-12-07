@@ -5,10 +5,15 @@ import {
   boardFromQuery,
   boardHref,
   canDeletePost,
-  checkNewBoard,
+  checkBoardMove,
+  checkBoardRename,
+  checkFolderRename,
+  checkBoardInFolder,
+  checkNewFolder,
   createPostFormHref,
   findBoard,
   newPostHref,
+  thumbnailSrc,
   newPostStep,
   soleBoard,
   wantsNewPost,
@@ -207,57 +212,6 @@ describe('newPostStep — which step of New announcement to show', () => {
 })
 
 /** New board (Jason, 2026-12-02): a site, a folder of that site or a new one, and a name. */
-describe('checkNewBoard — what a new board needs', () => {
-  it('accepts an existing folder of the chosen site', () => {
-    expect(
-      checkNewBoard({ site: '2', folder: '21', newFolder: '', name: '  Clubs  ' }, tree),
-    ).toEqual({ ok: true, site: '2', folder: { id: '21' }, name: 'Clubs' })
-  })
-
-  it('accepts a new folder, named', () => {
-    expect(
-      checkNewBoard({ site: '2', folder: 'new', newFolder: ' Arts ', name: 'Band' }, tree),
-    ).toEqual({ ok: true, site: '2', folder: { name: 'Arts' }, name: 'Band' })
-  })
-
-  it('asks for every missing thing at once', () => {
-    expect(checkNewBoard({ site: '2', folder: null, newFolder: '', name: ' ' }, tree)).toEqual({
-      ok: false,
-      errors: {
-        folder: 'Choose a folder, or make a new one.',
-        name: 'Give the board a name.',
-      },
-    })
-    expect(checkNewBoard({ site: '2', folder: 'new', newFolder: '', name: 'Band' }, tree)).toEqual({
-      ok: false,
-      errors: { newFolder: 'Name the new folder.' },
-    })
-  })
-
-  /** A folder id from another site — a stale form or a crafted one — is refused, not moved. */
-  it('refuses a folder that is not the chosen site’s, and a site that is not listed', () => {
-    expect(checkNewBoard({ site: '2', folder: '10', newFolder: '', name: 'X' }, tree)).toEqual({
-      ok: false,
-      errors: { folder: 'Choose a folder, or make a new one.' },
-    })
-    expect(checkNewBoard({ site: '9', folder: '10', newFolder: '', name: 'X' }, tree)).toEqual({
-      ok: false,
-      errors: { site: 'Choose a site.' },
-    })
-  })
-
-  it('refuses a board name already used in that folder, ignoring case', () => {
-    expect(
-      checkNewBoard({ site: '2', folder: '20', newFolder: '', name: 'fall SPORTS' }, tree),
-    ).toEqual({ ok: false, errors: { name: 'This folder already has a board called that.' } })
-  })
-})
-
-/**
- * Whether to offer Delete on a post (Jason, 2026-12-02): the district, always; a school manager,
- * only for a post never live. The server decides (`postsDeleteAccess` + its hook); this only keeps
- * a button off the screen that would be refused.
- */
 describe('canDeletePost', () => {
   const never = { publishedDate: null, status: 'draft', reviewState: null }
 
@@ -281,5 +235,177 @@ describe('canDeletePost', () => {
     expect(canDeletePost({ district: false, ...never, status: 'published' })).toBe(false)
     expect(canDeletePost({ district: false, ...never, publishedDate: '2026-11-01' })).toBe(false)
     expect(canDeletePost({ district: false, ...never, reviewState: 'scheduled' })).toBe(false)
+  })
+})
+
+/**
+ * The board's own actions on the Posts screen (Jason, 2026-12-03): rename it, move it to another
+ * folder of its site (or a new one), rename its folder. The editor's answer, in the dialog's words;
+ * the collections' hooks are still the guarantee (`placeInFolder`).
+ */
+describe('checkBoardRename', () => {
+  const site = tree[1]!
+
+  it('a new name, trimmed', () => {
+    expect(checkBoardRename(' Fall teams ', '200', site)).toEqual({ ok: true, name: 'Fall teams' })
+  })
+
+  it('a name is needed', () => {
+    expect(checkBoardRename('   ', '200', site)).toEqual({
+      ok: false,
+      error: 'Give the board a name.',
+    })
+  })
+
+  it('not the name of another board in its folder — any case', () => {
+    expect(checkBoardRename('spring SPORTS', '200', site)).toEqual({
+      ok: false,
+      error: 'This folder already has a board called that.',
+    })
+  })
+
+  it('its own name, in another case, is fine', () => {
+    expect(checkBoardRename('FALL SPORTS', '200', site)).toEqual({ ok: true, name: 'FALL SPORTS' })
+  })
+})
+
+describe('checkBoardMove', () => {
+  const site = tree[1]!
+
+  it('to another folder of its site', () => {
+    expect(checkBoardMove({ folder: '21', newFolder: '' }, '200', site)).toEqual({
+      ok: true,
+      folder: { id: '21' },
+    })
+  })
+
+  it('to a new folder, named', () => {
+    expect(checkBoardMove({ folder: 'new', newFolder: ' Arts ' }, '200', site)).toEqual({
+      ok: true,
+      folder: { name: 'Arts' },
+    })
+  })
+
+  it('a new folder needs a name, and not one the site already has', () => {
+    expect(checkBoardMove({ folder: 'new', newFolder: ' ' }, '200', site)).toEqual({
+      ok: false,
+      error: 'Name the new folder.',
+    })
+    expect(checkBoardMove({ folder: 'new', newFolder: 'main office' }, '200', site)).toEqual({
+      ok: false,
+      error: 'This site already has a folder called that. Choose it instead.',
+    })
+  })
+
+  it('its own folder is no move; a folder not of its site is refused', () => {
+    expect(checkBoardMove({ folder: '20', newFolder: '' }, '200', site)).toEqual({
+      ok: false,
+      error: 'It is already in this folder. Choose another.',
+    })
+    expect(checkBoardMove({ folder: '10', newFolder: '' }, '200', site)).toEqual({
+      ok: false,
+      error: 'Choose a folder, or make a new one.',
+    })
+  })
+
+  it('not into a folder that has a board of the same name', () => {
+    const clash: SiteNode = {
+      ...site,
+      folders: [
+        ...site.folders,
+        { id: '22', name: 'Teams', boards: [{ id: '300', name: 'Fall Sports' }] },
+      ],
+    }
+    expect(checkBoardMove({ folder: '22', newFolder: '' }, '200', clash)).toEqual({
+      ok: false,
+      error: 'That folder already has a board called “Fall sports”.',
+    })
+  })
+})
+
+describe('checkFolderRename', () => {
+  const site = tree[1]!
+
+  it('a new name, trimmed', () => {
+    expect(checkFolderRename(' Sports ', '20', site)).toEqual({ ok: true, name: 'Sports' })
+  })
+
+  it('a name is needed, and not another folder’s of the site', () => {
+    expect(checkFolderRename('', '20', site)).toEqual({
+      ok: false,
+      error: 'Give the folder a name.',
+    })
+    expect(checkFolderRename('MAIN office', '20', site)).toEqual({
+      ok: false,
+      error: 'This site already has a folder called that.',
+    })
+  })
+})
+
+describe('checkNewFolder — Add a folder (Jason, 2026-12-07)', () => {
+  it('a name and one of the viewer’s sites', () => {
+    expect(checkNewFolder({ site: '2', name: ' Clubs ' }, tree)).toEqual({
+      ok: true,
+      site: '2',
+      name: 'Clubs',
+    })
+  })
+
+  it('a site is needed, then a name not already a folder’s of it (any case)', () => {
+    expect(checkNewFolder({ site: '', name: 'Clubs' }, tree)).toEqual({
+      ok: false,
+      error: 'Choose a site.',
+    })
+    expect(checkNewFolder({ site: '2', name: ' ' }, tree)).toEqual({
+      ok: false,
+      error: 'Give the folder a name.',
+    })
+    expect(checkNewFolder({ site: '2', name: 'athletics' }, tree)).toEqual({
+      ok: false,
+      error: 'This site already has a folder called that.',
+    })
+  })
+})
+
+describe('checkBoardInFolder — a folder’s Add a board', () => {
+  it('a name, trimmed', () => {
+    expect(checkBoardInFolder(' Winter sports ', '20', tree[1]!)).toEqual({
+      ok: true,
+      name: 'Winter sports',
+    })
+  })
+
+  it('a name is needed, and not one of the folder’s boards (any case)', () => {
+    expect(checkBoardInFolder('', '20', tree[1]!)).toEqual({
+      ok: false,
+      error: 'Give the board a name.',
+    })
+    expect(checkBoardInFolder('FALL SPORTS', '20', tree[1]!)).toEqual({
+      ok: false,
+      error: 'This folder already has a board called that.',
+    })
+    // Another folder's board of that name is fine.
+    expect(checkBoardInFolder('Fall sports', '21', tree[1]!)).toEqual({
+      ok: true,
+      name: 'Fall sports',
+    })
+  })
+})
+
+describe('thumbnailSrc — a post’s image beside its title (Jason, 2026-12-07)', () => {
+  it('the library’s small size, else the image itself', () => {
+    expect(
+      thumbnailSrc({ url: '/media/a.jpg', sizes: { thumbnail: { url: '/media/a-400.webp' } } }),
+    ).toBe('/media/a-400.webp')
+    expect(thumbnailSrc({ url: '/media/a.jpg', sizes: { thumbnail: { url: null } } })).toBe(
+      '/media/a.jpg',
+    )
+    expect(thumbnailSrc({ url: '/media/a.jpg' })).toBe('/media/a.jpg')
+  })
+
+  it('nothing for a document, or no file', () => {
+    expect(thumbnailSrc({ kind: 'document', url: '/media/a.pdf' })).toBeNull()
+    expect(thumbnailSrc({})).toBeNull()
+    expect(thumbnailSrc(null)).toBeNull()
   })
 })
