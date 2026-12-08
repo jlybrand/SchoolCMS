@@ -8,6 +8,8 @@ import { getAlerts } from '@/content/alerts'
 import { getNavigation } from '@/content/navigation'
 import { getSettings } from '@/content/settings'
 import { getTenantByHostname } from '@/content/tenants'
+import { getUiStrings, translateNavigation } from '@/content/translate'
+import { setUi } from '@/lib/request-ui'
 import type {
   AlertPageRef,
   ContentContext,
@@ -49,6 +51,9 @@ export const resolveSite = async (params: SiteParams): Promise<Site | null> => {
   const settings = await getSettings({ tenant })
   if (!settings.enabledLocales.includes(params.locale)) return null
 
+  // The site's own words in this language, for `ui()` in every component (Phase 7 PR 2b).
+  setUi(await getUiStrings(params.locale))
+
   return {
     tenant,
     ctx: { tenant, locale: params.locale },
@@ -86,7 +91,11 @@ export const SiteFrame = async ({
   children: ReactNode
 }) => {
   const [navigation, alerts]: [Navigation, Awaited<ReturnType<typeof getAlerts>>] =
-    await Promise.all([getNavigation(site.ctx), getAlerts(site.ctx, alertPage)])
+    await Promise.all([
+      // The menus in the visitor's language (Phase 7 PR 2b).
+      getNavigation(site.ctx).then((nav) => translateNavigation(site.ctx, nav)),
+      getAlerts(site.ctx, alertPage),
+    ])
   return (
     <>
       {/* Above the header: what a visitor must know first (`04` §3.4). */}

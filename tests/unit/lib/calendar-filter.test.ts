@@ -105,6 +105,16 @@ describe('subscribeTarget — what the one Subscribe icon links to (Jason, 2026-
   it('none on: nothing to subscribe to', () => {
     expect(subscribeTarget(calendars, new Set(), combined)).toBeNull()
   })
+
+  it('says it in the page’s language, the values where that language puts them (Phase 7 PR 2b)', () => {
+    const labels = { one: 'Suscribirse a {name}', many: 'Suscribirse a estos {count} calendarios' }
+    expect(subscribeTarget(calendars, new Set(['3']), combined, labels)?.label).toBe(
+      'Suscribirse a District',
+    )
+    expect(subscribeTarget(calendars, new Set(['3', '12']), combined, labels)?.label).toBe(
+      'Suscribirse a estos 2 calendarios',
+    )
+  })
 })
 
 describe('subscribeOptions — where a visitor can subscribe (Jason, 2026-11-19)', () => {

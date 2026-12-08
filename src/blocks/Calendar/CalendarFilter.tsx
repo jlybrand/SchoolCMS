@@ -13,6 +13,7 @@ import {
 
 import { VisuallyHidden } from '@/components/VisuallyHidden'
 import { subscribeOptions, subscribeTarget, visibleItems } from '@/lib/calendar-filter'
+import { fillUi, UI_STRINGS, type UiStrings } from '@/lib/ui-strings'
 
 import styles from './Calendar.module.css'
 
@@ -34,12 +35,32 @@ import styles from './Calendar.module.css'
  */
 type Calendar = { id: string; name: string; href: string }
 
+/**
+ * The filter's and Subscribe's words, in the page's language (Phase 7 PR 2b) — handed down by the
+ * server half (`Calendar`), since a client component cannot read `ui()`. English by default.
+ */
+export type CalendarWords = Pick<
+  UiStrings,
+  | 'filterCalendars'
+  | 'calendarsToShow'
+  | 'showAll'
+  | 'showingCalendars'
+  | 'printCalendar'
+  | 'subscribeTo'
+  | 'subscribeToMany'
+  | 'icalAddress'
+  | 'copy'
+  | 'copied'
+  | 'done'
+>
+
 type FilterState = {
   readonly calendars: readonly Calendar[]
   readonly feedOrigin: string
   readonly shown: ReadonlySet<string>
   readonly setShown: (next: ReadonlySet<string>) => void
   readonly print: () => void
+  readonly words: CalendarWords
 }
 
 const FilterContext = createContext<FilterState | null>(null)
@@ -49,6 +70,7 @@ export type CalendarFilterRootProps = {
   /** Where several calendars' one feed is: this site's `webcal://host[:port]`. */
   readonly feedOrigin: string
   readonly className?: string | undefined
+  readonly words?: CalendarWords
   readonly children: ReactNode
 }
 
@@ -57,6 +79,7 @@ export const CalendarFilterRoot = ({
   calendars,
   feedOrigin,
   className,
+  words = UI_STRINGS,
   children,
 }: CalendarFilterRootProps) => {
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(calendars.map((c) => c.id)))
@@ -73,7 +96,7 @@ export const CalendarFilterRoot = ({
 
   return (
     <FilterContext.Provider
-      value={{ calendars, feedOrigin, shown, setShown, print: () => setPrinting(true) }}
+      value={{ calendars, feedOrigin, shown, setShown, print: () => setPrinting(true), words }}
     >
       <div className={className} data-calendar-printing={printing ? '' : undefined}>
         {children}
@@ -174,6 +197,7 @@ const SubscribeDialog = ({
   copied,
   onCopied,
   dialogRef,
+  words,
 }: {
   readonly id: string
   readonly label: string
@@ -181,6 +205,7 @@ const SubscribeDialog = ({
   readonly copied: boolean
   readonly onCopied: () => void
   readonly dialogRef: React.RefObject<HTMLDialogElement | null>
+  readonly words: CalendarWords
 }) => (
   <dialog aria-labelledby={`${id}-title`} className={styles.dialog} ref={dialogRef}>
     <p className={styles.filterTitle} id={`${id}-title`}>
@@ -201,7 +226,7 @@ const SubscribeDialog = ({
       </li>
     </ul>
     <label className={styles.feedLabel} htmlFor={`${id}-feed`}>
-      iCal feed address, for any other calendar app
+      {words.icalAddress}
     </label>
     <div className={styles.feedRow}>
       <input
@@ -219,15 +244,15 @@ const SubscribeDialog = ({
         }}
         type="button"
       >
-        Copy
+        {words.copy}
       </button>
     </div>
     <p aria-live="polite" className={styles.filterStatus}>
-      {copied ? 'Copied.' : ''}
+      {copied ? words.copied : ''}
     </p>
     <form className={styles.filterActions} method="dialog">
       <button className={styles.closeButton} type="submit">
-        Done
+        {words.done}
       </button>
     </form>
   </dialog>
@@ -241,10 +266,13 @@ export const CalendarToolbar = () => {
   const [copied, setCopied] = useState(false)
   const id = useId()
   if (!state) return null
-  const { calendars, feedOrigin, shown, setShown, print } = state
+  const { calendars, feedOrigin, shown, setShown, print, words } = state
   const filterable = calendars.length > 1
   const on = calendars.filter((c) => shown.has(c.id)).length
-  const subscribe = subscribeTarget(calendars, shown, feedOrigin)
+  const subscribe = subscribeTarget(calendars, shown, feedOrigin, {
+    one: words.subscribeTo,
+    many: words.subscribeToMany,
+  })
 
   const toggle = (calendarId: string, checked: boolean) => {
     const next = new Set(shown)
@@ -260,11 +288,11 @@ export const CalendarToolbar = () => {
           aria-haspopup="dialog"
           className={styles.iconButton}
           onClick={() => dialog.current?.showModal()}
-          title="Filter calendars"
+          title={words.filterCalendars}
           type="button"
         >
           <FilterIcon />
-          <VisuallyHidden>Filter calendars</VisuallyHidden>
+          <VisuallyHidden>{words.filterCalendars}</VisuallyHidden>
         </button>
       ) : null}
       {/* ONE Subscribe (Jason, 2026-11-19), following the filter: a dialog of where to subscribe
@@ -287,16 +315,16 @@ export const CalendarToolbar = () => {
       <button
         className={styles.iconButton}
         onClick={print}
-        title="Print this calendar"
+        title={words.printCalendar}
         type="button"
       >
         <PrintIcon />
-        <VisuallyHidden>Print this calendar</VisuallyHidden>
+        <VisuallyHidden>{words.printCalendar}</VisuallyHidden>
       </button>
       {/* Says how many are on when not all are; polite, so a change is heard from the dialog. */}
       <p aria-live="polite" className={styles.filterStatus}>
         {filterable && on < calendars.length
-          ? `Showing ${on} of ${calendars.length} calendars`
+          ? fillUi(words.showingCalendars, { on, total: calendars.length })
           : ''}
       </p>
       {subscribe ? (
@@ -307,6 +335,7 @@ export const CalendarToolbar = () => {
           label={subscribe.label}
           onCopied={() => setCopied(true)}
           options={subscribeOptions(subscribe.href, subscribe.name)}
+          words={words}
         />
       ) : null}
       {filterable ? (
@@ -314,7 +343,7 @@ export const CalendarToolbar = () => {
           <form method="dialog">
             <fieldset className={styles.filterChoices}>
               <legend className={styles.filterTitle} id={`${id}-title`}>
-                Calendars to show
+                {words.calendarsToShow}
               </legend>
               {calendars.map((calendar) => (
                 <label className={styles.filterChoice} key={calendar.id}>
@@ -337,10 +366,10 @@ export const CalendarToolbar = () => {
                 }}
                 type="button"
               >
-                Show all
+                {words.showAll}
               </button>
               <button className={styles.closeButton} type="submit">
-                Done
+                {words.done}
               </button>
             </div>
           </form>

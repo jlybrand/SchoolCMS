@@ -80,3 +80,33 @@ drop-down); `tests/e2e/tenant-routing.spec.ts` "languages — the preview": `/es
 translated `h1`, notice, axe), `/ar/about` (`dir="rtl"`, axe), the English page (no notice, the
 drop-down's six links, alternates), the drop-down by keyboard into Spanish (axe while open), the
 translated `<head>`; the sitemap now lists every language.
+
+## 3. The site's own words and the menus (PR 2b)
+
+A translated page's frame — skip link, menus, search, language drop-down, alerts' labels, footer —
+and the words sections print themselves ("More news", "Find a staff member", the calendar's
+buttons) are in the page's language.
+
+| File                                | Does                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/ui-strings.ts`             | `UI_STRINGS` — every visitor-facing word the public components print, by name; values as `{placeholders}`. `placeholdersOf`, `fillUi`, `uiStringsFrom(translate)` (a translation whose placeholder set differs from the English keeps the English). Product names and the admin are not in it                    |
+| `src/lib/request-ui.ts`             | `setUi(strings)` / `ui()` — one value per request through React `cache` (the next-intl pattern); English when unset (stories, tests, the admin preview)                                                                                                                                                          |
+| `src/content/translate.ts`          | `getUiStrings(locale)` — the list through `translateAll` once (request-cached); `translateNavigation(ctx, nav)`; `translatePage` now also translates `page.children` titles                                                                                                                                      |
+| `src/lib/translation/tree.ts`       | `mapNavigation` (each menu link's label), `mapPageLinks` (each title)                                                                                                                                                                                                                                            |
+| `…/[locale]/layout.tsx`, `site.tsx` | Both `setUi(await getUiStrings(locale))` — the layout and the page render side by side. The skip link reads `strings.skipToContent`; `SiteFrame` translates the menus                                                                                                                                            |
+| Components                          | Defaults from `ui()`: `SiteHeader` (Main, Quick links, Site search), `SiteFooter` (Footer, Social media, Fax), `SearchForm` (label, button), `LanguageSwitcher` (landmark), `Link` (new-window notice), `AlertBar` (region, Close, severity words via `severityWord`; the close button's whole label built here) |
+| Blocks                              | `NewsFeed` (More news), `ChildPageNav` (landmark), `Embed` (provider link templates by key), `StaffList` → `StaffDirectory` props (count templates filled client-side), `Calendar` (empty states, Close, month buttons) → `CalendarFilterRoot words` → toolbar and Subscribe dialog via context                  |
+| `src/lib/event-format.ts`           | `allDayLabel` option; `src/content/events.ts` passes the translated one                                                                                                                                                                                                                                          |
+| `src/lib/calendar-filter.ts`        | `subscribeTarget(…, labels)` — one/many templates                                                                                                                                                                                                                                                                |
+| `src/content/alerts.ts`, `types.ts` | An alert link with no label is `label: null`; the bar says "More information" in the page's language                                                                                                                                                                                                             |
+
+Still English, for PR 2c: the news list and post pages, the search page and its results,
+announcements', events' and documents' own words. PR 2d: glossary, `lang="en"`, `<bdi>`.
+
+### Tests
+
+`tests/unit/translation/ui-strings.test.ts`; `tree.test.ts` (`mapNavigation`, `mapPageLinks`);
+`tests/unit/lib/event-format.test.ts` (`allDayLabel`); `calendar-filter.test.ts` (subscribe labels);
+the component unit tests unchanged (English through `ui()` unset). `tests/e2e/tenant-routing.spec.ts`
+"the frame is translated too": skip link, the main menu's landmark and link (address kept), the
+search landmark and button, the footer landmark, axe.

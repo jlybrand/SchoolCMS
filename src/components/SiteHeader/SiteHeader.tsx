@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import { Container } from '@/components/Container'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Link } from '@/components/Link'
@@ -58,8 +59,8 @@ export const SiteHeader = ({
   currentPath,
   locale,
   locales,
-  primaryLabel = 'Main',
-  utilityLabel = 'Quick links',
+  primaryLabel = ui().mainMenu,
+  utilityLabel = ui().quickLinks,
 }: SiteHeaderProps) => (
   <header className={styles.header}>
     <Container width="wide">
@@ -97,7 +98,7 @@ export const SiteHeader = ({
           <SearchForm
             action={localizedPath(SEARCH_PATH, locale)}
             id="site-search"
-            landmark="Site search"
+            landmark={ui().siteSearch}
           />
         </div>
       </div>

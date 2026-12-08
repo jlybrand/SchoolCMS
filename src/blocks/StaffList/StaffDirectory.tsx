@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from 'react'
 
 import { VisuallyHidden } from '@/components/VisuallyHidden'
+import { fillUi, UI_STRINGS } from '@/lib/ui-strings'
 import type { StaffListColumns, StaffMember } from '@/content/types'
 
 import { staffShown } from './staff-filter'
@@ -27,7 +28,12 @@ export type StaffDirectoryProps = {
   readonly maxColumns?: StaffListColumns
   readonly filterLabel?: string
   readonly emailLabel?: string
-  readonly countLabel?: (shown: number, total: number) => string
+  /**
+   * How many are listed: all of them, or some of `{total}` — `{placeholders}` filled here, so the
+   * server can hand them over in the page's language (`src/lib/ui-strings.ts`).
+   */
+  readonly countAllLabel?: string
+  readonly countSomeLabel?: string
   readonly noMatchLabel?: string
 }
 
@@ -47,11 +53,11 @@ export const StaffDirectory = ({
   id,
   staff,
   maxColumns = 3,
-  filterLabel = 'Find a staff member',
-  emailLabel = 'Email',
-  countLabel = (shown, total) =>
-    shown === total ? `${total} people` : `${shown} of ${total} people`,
-  noMatchLabel = 'Nobody matches that name.',
+  filterLabel = UI_STRINGS.findStaff,
+  emailLabel = UI_STRINGS.email,
+  countAllLabel = UI_STRINGS.peopleCount,
+  countSomeLabel = UI_STRINGS.peopleShown,
+  noMatchLabel = UI_STRINGS.noStaffMatch,
 }: StaffDirectoryProps) => {
   const ids = useId()
   const [filter, setFilter] = useState('')
@@ -76,7 +82,10 @@ export const StaffDirectory = ({
             value={filter}
           />
           <p aria-live="polite" className={styles.count} id={countId}>
-            {countLabel(shown.length, staff.length)}
+            {fillUi(shown.length === staff.length ? countAllLabel : countSomeLabel, {
+              shown: shown.length,
+              total: staff.length,
+            })}
           </p>
         </div>
       ) : null}

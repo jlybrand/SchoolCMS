@@ -8,6 +8,7 @@ import { toEventOccurrences } from '@/lib/event-format'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 import { addDays, zonedTime, type DateRange } from '@/lib/recurrence'
 
+import { getUiStrings } from './translate'
 import { toCalendarEvent } from './event-mapper'
 import type { CalendarEvent, ContentContext, EventOccurrence, Tenant } from './types'
 
@@ -88,6 +89,8 @@ export const listEventOccurrences = async (
   toEventOccurrences(await listEvents(query), query.range, {
     locale: ctx.locale,
     timeZone: DISTRICT_TIME_ZONE,
+    // "All day" in the reader's language (Phase 7 PR 2b).
+    allDayLabel: (await getUiStrings(ctx.locale)).allDay,
     ...(query.limit === undefined ? {} : { limit: query.limit }),
   })
 

@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import { Heading } from '@/components/Heading'
 import type { HeadingLevel } from '@/components/Heading'
 import { Link } from '@/components/Link'
@@ -27,9 +28,6 @@ import styles from './ChildPageNav.module.css'
  * the page outline and bury the page's real structure underneath the menu.
  */
 
-/** Names the landmark when the editor gave the block no heading of its own. */
-const FALLBACK_LABEL = 'In this section'
-
 export type ChildPageNavProps = {
   readonly block: ChildPageNavBlock
   /**
@@ -57,7 +55,8 @@ export const ChildPageNav = ({ block, pages, baseLevel }: ChildPageNavProps) => 
 
   return (
     <nav
-      aria-label={block.heading === null ? FALLBACK_LABEL : undefined}
+      // Names the landmark when the editor gave the block no heading, in the page's language.
+      aria-label={block.heading === null ? ui().inThisSection : undefined}
       /**
        * Named by its own visible heading when it has one, so what a screen reader announces
        * and what is on the screen cannot drift apart.

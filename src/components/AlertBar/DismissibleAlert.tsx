@@ -55,7 +55,7 @@ export const DismissibleAlert = ({
     <div className={styles.alert} data-severity={severity}>
       {children}
       <button
-        aria-label={`${closeLabel}: ${severity === 'warning' ? 'Warning' : 'Notice'}`}
+        aria-label={closeLabel}
         className={styles.close}
         onClick={() => {
           setClosed(true)

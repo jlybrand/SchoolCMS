@@ -1,3 +1,5 @@
+import { ui } from '@/lib/request-ui'
+import { fillUi, type UiStringKey } from '@/lib/ui-strings'
 import { Link } from '@/components/Link'
 import type { EmbedBlock } from '@/content/types'
 import type { EmbedProvider } from '@/lib/embed-url'
@@ -42,14 +44,14 @@ type Shape = 'wide' | 'map' | 'tall'
  * visitor knows it (WCAG 2.4.4). The English is render-layer text, translated by the Phase 7
  * pipeline like every other string the templates own (`08` §4).
  */
-const PRESENTATION: Record<EmbedProvider, { shape: Shape; link: (title: string) => string }> = {
-  youtube: { shape: 'wide', link: (t) => `Watch “${t}” on YouTube` },
-  microsoftForms: { shape: 'tall', link: (t) => `Open “${t}” in Microsoft Forms` },
-  googleForms: { shape: 'tall', link: (t) => `Open “${t}” in Google Forms` },
-  googleDocs: { shape: 'tall', link: (t) => `Open “${t}” in Google Docs` },
-  googleSlides: { shape: 'wide', link: (t) => `Open “${t}” in Google Slides` },
-  googleMaps: { shape: 'map', link: (t) => `Open “${t}” in Google Maps` },
-  countyMap: { shape: 'tall', link: (t) => `Open “${t}” on Dorchester County’s map site` },
+const PRESENTATION: Record<EmbedProvider, { shape: Shape; link: UiStringKey }> = {
+  youtube: { shape: 'wide', link: 'watchOnYouTube' },
+  microsoftForms: { shape: 'tall', link: 'openInMicrosoftForms' },
+  googleForms: { shape: 'tall', link: 'openInGoogleForms' },
+  googleDocs: { shape: 'tall', link: 'openInGoogleDocs' },
+  googleSlides: { shape: 'wide', link: 'openInGoogleSlides' },
+  googleMaps: { shape: 'map', link: 'openInGoogleMaps' },
+  countyMap: { shape: 'tall', link: 'openOnCountyMap' },
 }
 
 /**
@@ -97,7 +99,7 @@ export const Embed = ({ block }: EmbedProps) => {
         announcement for destinations that genuinely must not replace the page.
       */}
       <figcaption className={styles.caption}>
-        <Link href={block.href}>{link(block.title)}</Link>
+        <Link href={block.href}>{fillUi(ui()[link], { title: block.title })}</Link>
       </figcaption>
     </figure>
   )

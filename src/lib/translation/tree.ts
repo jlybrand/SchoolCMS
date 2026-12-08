@@ -1,6 +1,9 @@
 import type {
   ImageAsset,
+  MenuLink,
+  Navigation,
   Page,
+  PageLink,
   RichText,
   RichTextBlock,
   RichTextInline,
@@ -136,6 +139,16 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
         }
     }
   })
+
+/** A site's menus: each link's label (Phase 7 PR 2b). Addresses and the new-tab flag stay. */
+export const mapNavigation = (nav: Navigation, fn: TextFn): Navigation => {
+  const menu = (links: MenuLink[]) => links.map((link) => ({ ...link, label: fn(link.label) }))
+  return { primary: menu(nav.primary), utility: menu(nav.utility), footer: menu(nav.footer) }
+}
+
+/** Pages as a section menu lists them: each title (Phase 7 PR 2b). */
+export const mapPageLinks = (links: readonly PageLink[], fn: TextFn): PageLink[] =>
+  links.map((link) => ({ ...link, title: fn(link.title) }))
 
 /**
  * What a page's `<head>` describes (`src/lib/seo.ts`): its title, its SEO title and description,

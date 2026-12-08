@@ -4,6 +4,8 @@ import { RichText } from '@/components/RichText'
 import { Section } from '@/components/Section'
 import type { CalendarMonth, EventOccurrence, ResolvedCalendarBlock } from '@/content/types'
 
+import { ui } from '@/lib/request-ui'
+
 import { CalendarFilterRoot, CalendarToolbar, FilteredList } from './CalendarFilter'
 import { EventDialogButton } from './EventDialogButton'
 import { MonthSwitcher } from './MonthSwitcher'
@@ -64,7 +66,7 @@ const EventList = ({
   <FilteredList
     as="ol"
     className={styles.list}
-    empty={<p className={styles.when}>No events from the chosen calendars.</p>}
+    empty={<p className={styles.when}>{ui().noEventsChosen}</p>}
     items={events.map((occurrence) => {
       const title = (
         <Heading level={level} size="lg">
@@ -120,7 +122,7 @@ const EventDialog = ({
     <dialog aria-labelledby={`${id}-title`} className={styles.dialog} id={id}>
       <form className={styles.close} method="dialog">
         <button className={styles.closeButton} type="submit">
-          Close
+          {ui().close}
         </button>
       </form>
       <Heading id={`${id}-title`} level={level} size="lg">
@@ -202,7 +204,7 @@ const MonthPanel = ({
       <div className={styles.agenda}>
         <FilteredList
           className={styles.list}
-          empty={<p className={styles.when}>No events this month.</p>}
+          empty={<p className={styles.when}>{ui().noEventsMonth}</p>}
           items={itemsOf(month.eventKeys, (o) => (
             <li className={styles.item}>
               {open(o.key, styles.agendaEvent ?? '', o.title)}
@@ -232,6 +234,8 @@ export const Calendar = ({ block, baseLevel }: CalendarProps) => {
       <div className={styles.grid}>
         <CalendarToolbar />
         <MonthSwitcher
+          nextLabel={ui().nextMonth}
+          previousLabel={ui().previousMonth}
           labelId={labelId}
           labels={block.months.map((m) => m.label)}
           level={level}
@@ -263,6 +267,8 @@ export const Calendar = ({ block, baseLevel }: CalendarProps) => {
       calendars={block.calendars}
       className={styles.root}
       feedOrigin={block.feedOrigin}
+      // The client half's words, in the page's language (Phase 7 PR 2b).
+      words={ui()}
     >
       {block.heading === null ? (
         body(baseLevel)

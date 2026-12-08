@@ -293,6 +293,25 @@ test.describe('languages — the preview (Phase 7 PR 2)', () => {
     )
   })
 
+  test('@a11y the frame is translated too: skip link, menus, search, footer (PR 2b)', async ({
+    page,
+  }) => {
+    await page.goto('/es/about')
+    await expect(page.locator('a[href="#main-content"]').first()).toHaveText(
+      '[es] Skip to main content',
+    )
+    // Landmarks named in the page's language, their links translated, addresses unchanged.
+    const main = page.getByRole('navigation', { name: '[es] Main' })
+    await expect(main.getByRole('link', { name: '[es] About', exact: true })).toHaveAttribute(
+      'href',
+      '/es/about',
+    )
+    await expect(page.getByRole('search', { name: '[es] Site search' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '[es] Search' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: '[es] Footer' })).toBeAttached()
+    await expectNoBlockingViolations(page, 'body')
+  })
+
   test('the <head> is translated too', async ({ request }) => {
     const { title } = await documentFor(request, '/es/about')
     expect(title).toContain('[es] About')
