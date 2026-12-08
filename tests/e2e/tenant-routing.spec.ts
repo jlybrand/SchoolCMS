@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
+import { expectNoBlockingViolations } from './support/fixture-pages'
+
 /**
  * Tenant + locale delivery path (`02` §4.1, §5; `03` §2; `08` §5–6).
  *
@@ -209,42 +211,91 @@ test.describe('per-tenant theme (`02` §4.4)', () => {
   })
 })
 
-test.describe('languages: English only, until they are handled another way', () => {
+test.describe('languages — the preview (Phase 7 PR 2)', () => {
   /**
-   * Jason, 2026-11-18: languages are no longer a per-site setting, and every site is English
-   * only until the new approach lands (Phase 7, `08`). The locale ROUTING is unchanged — the
-   * proxy still recognises `/es`, `/ar` … — but no site serves them, so each is a 404, and
-   * nothing advertises one: no switcher, no alternates, no translated sitemap entries.
-   *
-   * NOT TESTED HERE MEANWHILE: a right-to-left PAGE (`dir="rtl"` on `/ar`), since none renders.
-   * RTL stays guarded by the component axe gate (every story, LTR and RTL) and by stylelint's
-   * logical-properties rule (rule 5) until a language is served again.
+   * Production serves English only (Jason, 2026-11-18) until switching languages on is decided
+   * (Phase 7 PR 6) — `servedLocales`, unit-tested. The e2e server turns every platform language on
+   * with the FAKE engine (`playwright.config.ts`), so translated pages are exercised end to end:
+   * `[es] About Our School` is the fake engine's answer, visibly not a translation.
    */
   test.use(site('a.localhost'))
 
-  test('@smoke a translated address is not a page', async ({ request }) => {
-    expect((await request.get('/about')).status()).toBe(200)
-    for (const path of ['/es/about', '/ar', '/ko', '/zh-Hans/about'])
-      expect((await request.get(path)).status(), path).toBe(404)
+  test('@smoke @a11y a Spanish page: lang, its words translated, and a notice that offers the English', async ({
+    page,
+  }) => {
+    await page.goto('/es/about')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('[es] About Our School')
+
+    const notice = page.getByRole('note')
+    await expect(notice).toContainText('[es] This page was translated automatically')
+    const english = notice.getByRole('link', { name: '[es] Read this page in English' })
+    await expect(english).toHaveAttribute('href', '/about')
+    await expect(english).toHaveAttribute('hreflang', 'en')
+
+    await expectNoBlockingViolations(page, 'body')
   })
 
-  test('@smoke nothing offers another language: no switcher, no alternates, no sitemap entries', async ({
+  test('@smoke @a11y an Arabic page reads right to left', async ({ page }) => {
+    await page.goto('/ar/about')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('[ar] About Our School')
+    await expectNoBlockingViolations(page, 'body')
+  })
+
+  test('@smoke the English page has no notice, and offers every language', async ({
     page,
     request,
   }) => {
-    expect((await documentFor(request, '/about')).alternates).toEqual({
-      en: 'http://a.localhost/about',
-      'x-default': 'http://a.localhost/about',
-    })
-
     await page.goto('/about')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.getByRole('navigation', { name: 'Language' })).toHaveCount(0)
+    await expect(page.getByRole('note')).toHaveCount(0)
+    const switcher = page.getByRole('navigation', { name: 'Language' })
+    // A drop-down (Jason, 2026-12-08): closed, it shows the language being read.
+    await expect(switcher.getByRole('link')).toHaveCount(0)
+    await switcher.locator('summary').click()
+    await expect(switcher.getByRole('link')).toHaveCount(6)
+    await expect(switcher.getByRole('link', { name: 'Español' })).toHaveAttribute(
+      'href',
+      '/es/about',
+    )
 
-    const xml = await (await request.get('/sitemap.xml')).text()
-    expect(xml).toContain('<loc>http://a.localhost/about</loc>')
-    for (const prefix of ['/es/', '/ar/', '/zh-Hans/', '/ko/', '/pt/'])
-      expect(xml).not.toContain(prefix)
+    expect((await documentFor(request, '/about')).alternates).toMatchObject({
+      en: 'http://a.localhost/about',
+      es: 'http://a.localhost/es/about',
+      ar: 'http://a.localhost/ar/about',
+      'x-default': 'http://a.localhost/about',
+    })
+  })
+
+  test('@a11y the language drop-down works by keyboard, and leads to the page in that language', async ({
+    page,
+  }) => {
+    await page.goto('/about')
+    const switcher = page.getByRole('navigation', { name: 'Language' })
+    const button = switcher.locator('summary')
+    await expect(button).toHaveText('English')
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(switcher.locator('details')).toHaveAttribute('open', '')
+    await expectNoBlockingViolations(page, 'header')
+
+    const spanish = switcher.getByRole('link', { name: 'Español' })
+    await expect(spanish).toHaveAttribute('lang', 'es')
+    await spanish.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/es\/about$/)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+    await expect(page.getByRole('navigation', { name: 'Language' }).locator('summary')).toHaveText(
+      'Español',
+    )
+  })
+
+  test('the <head> is translated too', async ({ request }) => {
+    const { title } = await documentFor(request, '/es/about')
+    expect(title).toContain('[es] About')
   })
 })
 
@@ -335,13 +386,14 @@ test.describe('search engines and link previews (`01` §3 item 13)', () => {
       const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
 
       /**
-       * 3 seeded pages plus the announcement list — in English only, the one language a site
-       * serves for now (Jason, 2026-11-18). Announcements themselves are left out of the count:
+       * 3 seeded pages plus the announcement list, each in every language served — six in the
+       * e2e preview (`playwright.config.ts`). Announcements themselves are left out of the count:
        * specs running alongside publish and delete them on this site. The front page is `/`,
        * never `/home`.
        */
       const notPosts = locs.filter((loc) => !/\/news\/[^/]+$/.test(loc ?? ''))
-      expect(notPosts).toHaveLength(4)
+      expect(notPosts).toHaveLength(4 * 6)
+      expect(locs).toContain('http://a.localhost/es/about')
       expect(locs).toContain('http://a.localhost/news')
       expect(locs).toContain('http://a.localhost/')
       expect(locs).toContain('http://a.localhost/about/staff')

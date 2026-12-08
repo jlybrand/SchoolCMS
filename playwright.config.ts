@@ -74,6 +74,17 @@ export default defineConfig({
      * (`src/payload.config.ts`). Next does not override a variable already in the environment.
      * A reused local server (`reuseExistingServer`) keeps whatever it was started with.
      */
-    env: { SITE_INDEXING: 'allow', RESEND_API_KEY: '' },
+    /**
+     * Every platform language served, through the FAKE engine (Phase 7 PR 2): translated pages,
+     * the language switcher, `dir="rtl"` on Arabic and the translation notice are exercised —
+     * and the public-page axe checks run with the switcher on every page. Production serves English
+     * only until switching languages on is decided (`servedLocales`, unit-tested).
+     */
+    env: {
+      SITE_INDEXING: 'allow',
+      RESEND_API_KEY: '',
+      DD2_PREVIEW_LOCALES: '1',
+      TRANSLATION_ENGINE: 'fake',
+    },
   },
 })

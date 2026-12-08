@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ALL_LOCALES,
   DEFAULT_LOCALE,
   dirFor,
   isRtlLocale,
   localeFromPathname,
   localizedPath,
   RTL_LOCALES,
+  servedLocales,
   TIER_1_LOCALES,
 } from '@/lib/locales'
 
@@ -118,5 +120,24 @@ describe('localizedPath', () => {
         expect(localeFromPathname(built)).toEqual({ locale, rest: path })
       }
     }
+  })
+})
+
+/**
+ * Every site is English only (Jason, 2026-11-18) until switching languages on is decided (Phase 7
+ * PR 6). Until then a development and test switch serves every platform language, so translated
+ * pages can be built and tested; it is never set in production.
+ */
+describe('servedLocales', () => {
+  it('English only by default', () => {
+    expect(servedLocales({})).toEqual(['en'])
+  })
+
+  it('every platform language with the preview switch on', () => {
+    expect(servedLocales({ DD2_PREVIEW_LOCALES: '1' })).toEqual(ALL_LOCALES)
+  })
+
+  it.each([['0'], ['true'], ['']])('only the exact switch turns it on (%s)', (value) => {
+    expect(servedLocales({ DD2_PREVIEW_LOCALES: value })).toEqual(['en'])
   })
 })

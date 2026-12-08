@@ -276,6 +276,29 @@ describe('SiteHeader', () => {
       expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1)
     })
 
+    /**
+     * A drop-down (Jason, 2026-12-08): a button showing the language being read opens the list.
+     * `<details>`/`<summary>` — a button to assistive technology, expanded or collapsed, working
+     * by keyboard and with no JavaScript. Not a <select> that navigates on change (WCAG 3.2.2).
+     */
+    it('is a drop-down: a closed button naming the language being read, in its own script', () => {
+      const { getByRole } = header(['en', 'es', 'ar'], 'es')
+      const nav = getByRole('navigation', { name: 'Language' })
+      const details = nav.querySelector('details')
+      expect(details).not.toBeNull()
+      expect(details!.open).toBe(false)
+      const summary = details!.querySelector('summary')!
+      expect(summary.textContent).toBe('Español')
+      expect(summary.querySelector('[lang]')?.getAttribute('lang')).toBe('es')
+      // The list is inside it.
+      expect(details!.querySelectorAll('a')).toHaveLength(3)
+    })
+
+    it('has no <select> — changing one must not change the page by itself (WCAG 3.2.2)', () => {
+      const { getByRole } = header(['en', 'es'])
+      expect(getByRole('navigation', { name: 'Language' }).querySelector('select')).toBeNull()
+    })
+
     it('renders nothing for a site with one language — one language is not a choice', () => {
       const { queryByRole } = header(['en'])
       expect(queryByRole('navigation', { name: 'Language' })).toBeNull()

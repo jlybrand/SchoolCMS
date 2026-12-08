@@ -1,0 +1,304 @@
+import { describe, expect, it } from 'vitest'
+
+import type { ResolvedPageBlock, RichText } from '@/content/types'
+import { mapPageBlocks, mapPageHead, mapRichText, translateTree } from '@/lib/translation/tree'
+
+/**
+ * Walking a page's content for translation (Phase 7 PR 2). ONE walk serves both passes: handed a
+ * function that returns each string unchanged it collects them; handed the translations it puts
+ * them back — so what is collected and what is replaced can never disagree. Only words a visitor
+ * reads are walked: never addresses, ids or file names.
+ */
+
+const para = (...children: unknown[]) =>
+  ({ kind: 'paragraph', children }) as unknown as RichText[number]
+const t = (text: string, marks: ('strong' | 'em')[] = []) => ({ kind: 'text', text, marks })
+
+/** Records every string it is handed, returns it unchanged. */
+const collect = () => {
+  const seen: string[] = []
+  return { seen, fn: (s: string) => (seen.push(s), s) }
+}
+/** "Translates" by upper-casing words outside tags, as an engine keeps tags. */
+const shout = (s: string) =>
+  s.replace(/(^|>)([^<]*)/g, (_m, a: string, b: string) => a + b.toUpperCase())
+
+describe('mapRichText', () => {
+  const doc: RichText = [
+    { kind: 'heading', level: 2, children: [t('Lunch')] } as never,
+    para(t('Bring your '), t('lunch', ['strong']), t('.')),
+    {
+      kind: 'list',
+      ordered: false,
+      items: [
+        {
+          children: [t('Milk')],
+          list: { kind: 'list', ordered: true, items: [{ children: [t('Cold')], list: null }] },
+        },
+      ],
+    } as never,
+    { kind: 'quote', children: [t('Eat well.')] } as never,
+    { kind: 'rule' },
+    {
+      kind: 'image',
+      id: '3',
+      image: { src: '/a.jpg', width: 1, height: 1, alt: 'A tray of food', srcSet: '' },
+      size: 'full',
+      position: 'block',
+    },
+    para({
+      kind: 'link',
+      href: '/m',
+      newTab: false,
+      ariaLabel: 'Menu, PDF',
+      children: [t('Menu')],
+    }),
+  ]
+
+  it('collects each paragraph whole, with its tags; list items, quotes, alt text and link labels', () => {
+    const { seen, fn } = collect()
+    mapRichText(doc, fn)
+    expect(seen).toEqual([
+      'Lunch',
+      'Bring your <t1>lunch</t1>.',
+      'Milk',
+      'Cold',
+      'Eat well.',
+      'A tray of food',
+      '<t1>Menu</t1>',
+      'Menu, PDF',
+    ])
+  })
+
+  it('collecting changes nothing', () => {
+    expect(mapRichText(doc, collect().fn)).toEqual(doc)
+  })
+
+  it('puts translations back in the same structure', () => {
+    const out = mapRichText(doc, shout)
+    expect(out[1]).toEqual(para(t('BRING YOUR '), t('LUNCH', ['strong']), t('.')))
+    expect(
+      (out[2] as { items: { children: unknown[]; list: { items: { children: unknown[] }[] } }[] })
+        .items[0]!.list.items[0]!.children,
+    ).toEqual([t('COLD')])
+    expect((out[5] as { image: { alt: string; src: string } }).image).toMatchObject({
+      alt: 'A TRAY OF FOOD',
+      src: '/a.jpg',
+    })
+    expect(out[6]).toEqual(
+      para({
+        kind: 'link',
+        href: '/m',
+        newTab: false,
+        ariaLabel: 'MENU, PDF',
+        children: [t('MENU')],
+      }),
+    )
+  })
+
+  it('a paragraph whose translation lost its tags stays English', () => {
+    const out = mapRichText(
+      [para(t('Bring your '), t('lunch', ['strong']))],
+      () => 'Trae tu almuerzo',
+    )
+    expect(out).toEqual([para(t('Bring your '), t('lunch', ['strong']))])
+  })
+})
+
+describe('mapPageBlocks', () => {
+  const blocks: ResolvedPageBlock[] = [
+    { id: '1', kind: 'richText', content: [para(t('Hello'))] },
+    {
+      id: '2',
+      kind: 'callToAction',
+      heading: 'Enroll',
+      text: 'Start here',
+      href: '/enroll',
+      linkLabel: 'Begin',
+      newTab: false,
+    },
+    {
+      id: '3',
+      kind: 'accordion',
+      heading: 'FAQ',
+      items: [{ heading: 'When?', content: [para(t('Monday'))] }],
+    },
+    {
+      id: '4',
+      kind: 'cardGrid',
+      heading: null,
+      cards: [{ title: 'Buses', text: null, href: '/bus' }],
+    },
+    {
+      id: '5',
+      kind: 'embed',
+      provider: 'youtube',
+      src: 'https://y/e',
+      href: 'https://y',
+      title: 'Welcome video',
+    } as never,
+    { id: '6', kind: 'divider' },
+    { id: '7', kind: 'childPageNav', heading: 'In this section' },
+    {
+      id: '8',
+      kind: 'image',
+      image: { src: '/g.jpg', width: 1, height: 1, alt: 'The gym', srcSet: '' },
+      caption: 'Our gym',
+    },
+    {
+      id: '9',
+      kind: 'hero',
+      image: { src: '/h.jpg', width: 1, height: 1, alt: 'Students', srcSet: '' },
+      heading: 'Welcome',
+      subheading: null,
+      href: '/about',
+      linkLabel: 'About us',
+      newTab: false,
+    },
+    {
+      id: '10',
+      kind: 'columns',
+      heading: 'Two ways',
+      columns: [
+        {
+          heading: 'Left',
+          blocks: [
+            {
+              id: '11',
+              kind: 'callToAction',
+              heading: null,
+              text: null,
+              href: '/x',
+              linkLabel: 'Go',
+              newTab: false,
+            },
+          ],
+        },
+      ],
+    },
+    { id: '12', kind: 'feed', heading: 'News', items: [], moreHref: '/news' },
+    { id: '13', kind: 'staffList', heading: 'Staff', maxColumns: 2, staff: [] },
+    { id: '14', kind: 'documentList', heading: 'Forms', documents: [], contactName: 'School A' },
+  ]
+
+  it('collects every word a visitor reads — and no address, id or file', () => {
+    const { seen, fn } = collect()
+    mapPageBlocks(blocks, fn)
+    expect(seen).toEqual([
+      'Hello',
+      'Enroll',
+      'Start here',
+      'Begin',
+      'FAQ',
+      'When?',
+      'Monday',
+      'Buses',
+      'Welcome video',
+      'In this section',
+      'The gym',
+      'Our gym',
+      'Students',
+      'Welcome',
+      'About us',
+      'Two ways',
+      'Left',
+      'Go',
+      'News',
+      'Staff',
+      'Forms',
+    ])
+  })
+
+  it('collecting changes nothing', () => {
+    expect(mapPageBlocks(blocks, collect().fn)).toEqual(blocks)
+  })
+
+  it('puts translations back and leaves addresses alone', () => {
+    const out = mapPageBlocks(blocks, shout)
+    expect(out[1]).toMatchObject({ heading: 'ENROLL', linkLabel: 'BEGIN', href: '/enroll' })
+    expect(out[9]).toMatchObject({
+      heading: 'TWO WAYS',
+      columns: [{ heading: 'LEFT', blocks: [{ linkLabel: 'GO', href: '/x' }] }],
+    })
+    expect(out[7]).toMatchObject({ caption: 'OUR GYM', image: { alt: 'THE GYM', src: '/g.jpg' } })
+  })
+})
+
+describe('translateTree', () => {
+  it('collects, translates once, and puts back', async () => {
+    const calls: string[][] = []
+    const out = await translateTree(
+      [
+        {
+          id: '1',
+          kind: 'callToAction',
+          heading: 'Enroll',
+          text: 'Enroll',
+          href: '/e',
+          linkLabel: 'Go',
+          newTab: false,
+        },
+      ] as ResolvedPageBlock[],
+      mapPageBlocks,
+      async (texts) => {
+        calls.push([...texts])
+        return new Map(texts.map((s) => [s, `¡${s}!`]))
+      },
+    )
+    expect(calls).toEqual([['Enroll', 'Enroll', 'Go']])
+    expect(out[0]).toMatchObject({ heading: '¡Enroll!', text: '¡Enroll!', linkLabel: '¡Go!' })
+  })
+
+  it('nothing to translate: the translator is not called', async () => {
+    let called = false
+    await translateTree(
+      [{ id: '1', kind: 'divider' }] as ResolvedPageBlock[],
+      mapPageBlocks,
+      async () => {
+        called = true
+        return new Map()
+      },
+    )
+    expect(called).toBe(false)
+  })
+})
+
+describe('mapPageHead — what the <head> describes', () => {
+  const page = {
+    id: '1',
+    title: 'Lunch',
+    path: '/lunch',
+    seo: { title: 'School lunch', description: null },
+    layout: [
+      { id: 'a', kind: 'richText', content: [para(t('Hot meals daily.'))] },
+      {
+        id: 'b',
+        kind: 'callToAction',
+        heading: 'Pay',
+        text: null,
+        href: '/pay',
+        linkLabel: 'Pay now',
+        newTab: false,
+      },
+    ],
+  } as never
+
+  it('collects the title, the SEO title and description, and the Text sections the description falls back to', () => {
+    const { seen, fn } = collect()
+    mapPageHead(page, fn)
+    expect(seen).toEqual(['Lunch', 'School lunch', 'Hot meals daily.'])
+  })
+
+  it('puts them back; the rest of the page is untouched', () => {
+    const out = mapPageHead(page, shout) as unknown as {
+      title: string
+      seo: { title: string; description: null }
+      path: string
+      layout: { content?: unknown; linkLabel?: string }[]
+    }
+    expect(out.title).toBe('LUNCH')
+    expect(out.seo).toEqual({ title: 'SCHOOL LUNCH', description: null })
+    expect(out.path).toBe('/lunch')
+    expect(out.layout[1]!.linkLabel).toBe('Pay now')
+  })
+})

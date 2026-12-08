@@ -116,3 +116,12 @@ export const localizedPath = (path: string, locale: Locale): string => {
   const normalized = path === '/' ? '' : path
   return `/${locale}${normalized}`
 }
+
+/**
+ * The languages every site is served in. English only (Jason, 2026-11-18) until switching
+ * languages on is decided (Phase 7 PR 6); `DD2_PREVIEW_LOCALES=1` serves every platform language so
+ * translated pages can be built and tested. A development and test switch — never set in
+ * production.
+ */
+export const servedLocales = (env: Readonly<Record<string, string | undefined>>): Locale[] =>
+  env.DD2_PREVIEW_LOCALES === '1' ? [...ALL_LOCALES] : [DEFAULT_LOCALE]

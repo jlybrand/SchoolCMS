@@ -46,3 +46,37 @@ Nothing renders a translation yet: this is the machinery PR 2 calls.
 including every failure path); `tests/integration/translations.test.ts` (store round trip, one row
 per string and language, the unique index, no tenant, read by the district only, no API writes by
 anyone — checked to fail when the access is opened).
+
+## 2. Translated pages (PR 2a)
+
+A page at `/{locale}/…` is served in that language: its title, every section's words, its
+`<head>`, and a notice. Production still serves English only; the e2e server and a developer's
+`.env` turn the preview on.
+
+| File                                            | Does                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/translation/inline.ts`                 | `encodeInline` — a run of inline nodes to one string, formatting and links as numbered tags `<t1>…</t1>` (link first, its formatted children nested; `& < >` escaped). `decodeInline` — back to nodes, or **null** if a tag is missing, invented, repeated, unclosed, crossed, or a link sits inside formatting                                                                                                                               |
+| `src/lib/translation/tree.ts`                   | `TextFn`; `mapRichText` (paragraphs, headings and quotes whole via the tags; list items; image alt; a link's `ariaLabel`), `mapPageBlocks` (every resolved section's visitor-facing words — never an href, id or file; data blocks' headings only; staff names never), `mapPageHead` (title, SEO title/description, Text sections). `translateTree(tree, map, translate)` walks once to collect, translates in one call, walks again to apply |
+| `src/lib/translation/engine.ts`                 | `engineFromEnv`: `TRANSLATION_ENGINE=fake` → `fakeEngine`, else null                                                                                                                                                                                                                                                                                                                                                                          |
+| `src/lib/locales.ts`                            | `servedLocales(env)`: `DD2_PREVIEW_LOCALES=1` → every platform locale, else `['en']`                                                                                                                                                                                                                                                                                                                                                          |
+| `src/content/settings.ts`                       | `getSettings` → `enabledLocales: servedLocales(process.env)`                                                                                                                                                                                                                                                                                                                                                                                  |
+| `src/content/translate.ts`                      | `translatePage(ctx, page, blocks)` → `{ page, blocks, notice }` (title, sections and the notice's two strings in one `translateAll`; English: unchanged, no notice). `translatePageHead(ctx, page)`. Store: `payloadTranslationStore`; engine: `engineFromEnv(process.env)`                                                                                                                                                                   |
+| `src/app/(frontend)/…/[[...segments]]/page.tsx` | `generateMetadata` builds from `translatePageHead`; the page translates after `resolvePageBlocks` and renders `TranslationNotice` above the `h1` with `englishHref = page.path`                                                                                                                                                                                                                                                               |
+| `src/components/TranslationNotice/`             | `role="note"`: the translated sentence and a link to the English page (`hrefLang="en"`). Stories: Spanish, Arabic                                                                                                                                                                                                                                                                                                                             |
+| `src/components/LanguageSwitcher/`              | Now a drop-down (Jason, 2026-12-08): `<details>`/`<summary>` — a globe, the language being read in its own script (`lang`), a chevron — opening the list of links (`lang`, `hreflang`, `aria-current`) from the end of the line. No `<select>` (3.2.2). Story `Open`                                                                                                                                                                          |
+| `playwright.config.ts`                          | webServer env adds `DD2_PREVIEW_LOCALES=1`, `TRANSLATION_ENGINE=fake`                                                                                                                                                                                                                                                                                                                                                                         |
+
+`08` §5 and §6 record the decisions: separate addresses, the full RTL flip, the drop-down.
+
+Still English on a translated page, for PR 2b: menus, footer, the components' own words ("All
+news", "Search"), announcements, events and documents. PR 2c: the glossary, `lang="en"` on kept
+words, `<bdi>` for English and numbers inside right-to-left text.
+
+### Tests
+
+`tests/unit/translation/inline.test.ts`, `tree.test.ts`, `translate.test.ts` (`engineFromEnv`),
+`tests/unit/locales.test.ts` (`servedLocales`), `tests/unit/components/site-chrome.test.tsx` (the
+drop-down); `tests/e2e/tenant-routing.spec.ts` "languages — the preview": `/es/about` (lang,
+translated `h1`, notice, axe), `/ar/about` (`dir="rtl"`, axe), the English page (no notice, the
+drop-down's six links, alternates), the drop-down by keyboard into Spanish (axe while open), the
+translated `<head>`; the sitemap now lists every language.

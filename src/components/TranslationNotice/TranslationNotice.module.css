@@ -1,0 +1,12 @@
+/* Logical properties only (CLAUDE.md rule 5). Token pairs are contrast-checked (`07` §3). */
+
+.notice {
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border-inline-start: 4px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+.text {
+  margin-block: 0;
+}

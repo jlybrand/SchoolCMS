@@ -6,9 +6,11 @@ import { BlockList } from '@/blocks'
 import { Container } from '@/components/Container'
 import { Heading, PAGE_TITLE_LEVEL } from '@/components/Heading'
 import { Stack } from '@/components/Stack'
+import { TranslationNotice } from '@/components/TranslationNotice'
 import { getPageByPath } from '@/content/pages'
 import { mapBlockLinks } from '@/content/rehome-links'
 import { resolvePageBlocks } from '@/content/resolve-blocks'
+import { translatePage, translatePageHead } from '@/content/translate'
 import type { Page } from '@/content/types'
 import { documentTag, tenantTag } from '@/lib/cache-tags'
 import { isLocalHost, redirectHref, withLocalPort } from '@/lib/linked-page'
@@ -87,7 +89,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
    */
   return buildPageMetadata({
     tenant: { name: siteName, hostname: tenant.hostname },
-    page,
+    // In the visitor's language (Phase 7): title, description, and the words it falls back to.
+    page: await translatePageHead(resolved.ctx, page),
     locale,
     locales: settings.enabledLocales,
     indexable: indexingAllowed(process.env),
@@ -148,9 +151,15 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
     port && page.reusedFrom ? withLocalPort(siteOrigin(page.reusedFrom.hostname), port) : null
   const layout = rewrite ? mapBlockLinks(page.layout, rewrite) : page.layout
 
-  const blocks = await resolvePageBlocks(resolved.ctx, layout, {
+  const resolvedBlocks = await resolvePageBlocks(resolved.ctx, layout, {
     serverUrl: process.env.NEXT_PUBLIC_SERVER_URL ?? '',
   })
+
+  /**
+   * IN THE VISITOR'S LANGUAGE (Phase 7, `08` §4): the title and every section's words, through
+   * the translation store, with a notice that says so. English is returned as it is, no notice.
+   */
+  const { page: shown, blocks, notice } = await translatePage(resolved.ctx, page, resolvedBlocks)
 
   return (
     /**
@@ -167,20 +176,27 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
     >
       <Container>
         <Stack space="lg">
+          {notice ? (
+            <TranslationNotice
+              text={notice.text}
+              linkLabel={notice.linkLabel}
+              englishHref={page.path}
+            />
+          ) : null}
           {/*
             The page title is the page's only `h1`, owned here rather than by a Text section,
             which is why `RichText` clamps an author's headings to `h2` and below. An editor cannot
             reach the element and therefore cannot produce a heading-order violation
             (`03` §3, `07` §3).
           */}
-          <Heading level={PAGE_TITLE_LEVEL}>{page.title}</Heading>
+          <Heading level={PAGE_TITLE_LEVEL}>{shown.title}</Heading>
 
           {/*
             Every page is composed (Jason, 2026-11-04): its words are Text sections among its
             components. `BlockList` renders nothing for an empty layout, and the mapper already
             dropped sections that would have rendered empty.
           */}
-          <BlockList blocks={blocks} childPages={page.children} />
+          <BlockList blocks={blocks} childPages={shown.children} />
         </Stack>
       </Container>
     </SiteFrame>
