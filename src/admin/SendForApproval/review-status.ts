@@ -125,6 +125,12 @@ export const describeReview = (input: ReviewStatusInput, timeZone: string): Revi
   }
 }
 
+/**
+ * The one sentence for a post that sends readers to a page but names none (Jason, 2026-12-08) —
+ * the button's and the server's (`postNeedsWords`).
+ */
+export const NEEDS_PAGE = 'Choose the page to send readers to.'
+
 /** The one sentence for an announcement sent with no words — the button's and the server's. */
 export const NEEDS_WORDS =
   'Write the post before sending it. The words go in the box under the headline.'
@@ -137,8 +143,19 @@ export const NEEDS_WORDS =
  * editor read-only until a reload, and because the production build replaces the server's
  * sentence with "The following field is invalid: body".
  */
-export const sendRefusal = (collection: string | undefined, body: unknown): string | null =>
-  collection === 'posts' && toRichText(body).length === 0 ? NEEDS_WORDS : null
+export const sendRefusal = (
+  collection: string | undefined,
+  body: unknown,
+  /** A post's "send readers to a page" choice and its page (Jason, 2026-12-08). */
+  link?: { mode: unknown; target: unknown },
+): string | null => {
+  if (collection !== 'posts') return null
+  if (link?.mode === 'redirect') {
+    const target = link.target
+    return target === undefined || target === null || target === '' ? NEEDS_PAGE : null
+  }
+  return toRichText(body).length === 0 ? NEEDS_WORDS : null
+}
 
 export type ChangeToSendInput = {
   /** False before the first save: sending is what saves it. */

@@ -8,8 +8,9 @@ import {
 
 import { isDistrictAdmin, relationshipIdOf } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import { NEEDS_WORDS } from '@/admin/SendForApproval/review-status'
+import { NEEDS_PAGE, NEEDS_WORDS } from '@/admin/SendForApproval/review-status'
 import { toRichText } from '@/content/rich-text'
+import { validateLinkTarget } from '@/lib/linked-page'
 import { nextFreeSlug, slugify } from '@/lib/slug'
 
 /**
@@ -118,6 +119,18 @@ export const postNeedsWords = ({
   const publishing = data._status === 'published'
   if (!sending && !publishing) return data
 
+  /**
+   * Sending readers to a page (Jason, 2026-12-08): no words of its own needed — the page is the
+   * content — but the page is. Which page is allowed is `postLinkTargetIsThisSites`.
+   */
+  const pick = (key: string): unknown => (key in data ? data[key] : originalDoc?.[key])
+  if (pick('linkMode') === 'redirect') {
+    if (relationshipIdOf(pick('linkTarget') as never) !== null) return data
+    throw new ValidationError({
+      errors: [{ path: 'linkTarget', message: NEEDS_PAGE }],
+    })
+  }
+
   const body = 'body' in data ? data.body : originalDoc?.body
   if (toRichText(body).length > 0) return data
 
@@ -129,6 +142,55 @@ export const postNeedsWords = ({
       },
     ],
   })
+}
+
+/**
+ * A post sends readers only to a page on ITS OWN SITE (Jason, 2026-12-08), live or not, and not to
+ * one that itself sends visitors elsewhere. The rules are pages' own (`validateLinkTarget`,
+ * `src/lib/linked-page.ts`); this looks up the chosen page as the platform, on every save that
+ * names one — the tenant plugin's "this site only" filter on the picker is the first layer, not
+ * the only one. A post showing its own words ignores whatever page was left chosen.
+ */
+export const postLinkTargetIsThisSites: CollectionBeforeValidateHook = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  if (!data) return data
+  const pick = (key: string): unknown => (key in data ? data[key] : originalDoc?.[key])
+  if (pick('linkMode') !== 'redirect') return data
+  const targetId = relationshipIdOf(pick('linkTarget') as never)
+  if (targetId === null) return data
+
+  const doc = (await req.payload.findByID({
+    collection: 'pages',
+    id: targetId,
+    depth: 0,
+    draft: true,
+    overrideAccess: true,
+    disableErrors: true,
+    req,
+  })) as { id?: unknown; tenant?: unknown; linkMode?: unknown } | null
+  const verdict = validateLinkTarget(
+    {
+      mode: 'redirect',
+      linkTo: 'site',
+      // A post is never one of the pages it could point at.
+      pageId: null,
+      pageTenant: relationshipIdOf(pick('tenant') as never),
+      targetId,
+    },
+    doc
+      ? {
+          id: String(doc.id),
+          tenant: relationshipIdOf(doc.tenant as never),
+          tenantType: null,
+          linkMode: doc.linkMode === 'redirect' || doc.linkMode === 'reuse' ? doc.linkMode : 'none',
+        }
+      : null,
+  )
+  if (verdict === true) return data
+  throw new ValidationError({ errors: [{ path: 'linkTarget', message: verdict }] })
 }
 
 export const postNeedsWordsHook: CollectionBeforeChangeHook = ({ data, originalDoc }) =>

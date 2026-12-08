@@ -929,6 +929,14 @@ export interface Post {
    * Shown at the top of the post and beside it in news lists. Upload it to this site’s library first.
    */
   heroImage?: (number | null) | Resource;
+  /**
+   * A post that sends readers to a page still shows in news lists.
+   */
+  linkMode?: ('none' | 'redirect') | null;
+  /**
+   * Readers who open this post go to this page.
+   */
+  linkTarget?: (number | null) | Page;
   body?: {
     root: {
       type: string;
@@ -1889,6 +1897,8 @@ export interface PostsSelect<T extends boolean = true> {
   excerpt?: T;
   tags?: T;
   heroImage?: T;
+  linkMode?: T;
+  linkTarget?: T;
   body?: T;
   visibility?: T;
   syndication?:

@@ -1557,3 +1557,24 @@ school manager asking for every site gets their own), `tests/integration/tenant-
 and every dialog, district and school manager, a new site's first folder from its ⋯, axe),
 `tests/e2e/file-library.spec.ts` (All Files across sites, Choose a folder, a folder's files with
 the panel docked, the upload pop-up refreshing the list), `tests/e2e/side-nav.spec.ts`.
+
+## 26. A post shows its words or sends readers to a page (Jason, 2026-12-08)
+
+Decided: a page on the post's **own site** only; **anyone** may choose it, a school's choice going
+for approval like the rest of the post; the words are **not needed** while it sends readers on.
+
+| File                                                | Does                                                                                                                                                                                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/collections/Posts.ts`                          | `linkMode` radio "What readers see" (`none` "This post's words" / `redirect` "A page on this site"), `linkTarget` relationship to `pages` (shown on `redirect`); `body` hidden on `redirect` (its words kept). Both open to school managers |
+| `src/collections/hooks/post-hooks.ts`               | `postNeedsWords`: on `redirect`, send/publish needs `linkTarget` (`NEEDS_PAGE`, on `linkTarget`) and no words. `postLinkTargetIsThisSites` (beforeValidate): the page is this site's and not itself linked (`validateLinkTarget`)           |
+| `src/admin/SendForApproval/review-status.ts`        | `NEEDS_PAGE`; `sendRefusal(collection, body, { mode, target })` stops the send before the dialog                                                                                                                                            |
+| `src/content/post-mapper.ts`, `types.ts`            | `Post.sendsReadersTo?: { path }` — present only on `redirect`; the page's path from the home site's paths, or null when not live                                                                                                            |
+| `src/app/(frontend)/…/news/[...slug]/page.tsx`      | `redirect()` (307) to the page in the visitor's locale; `notFound()` when the page is not live; no metadata                                                                                                                                 |
+| `src/content/posts.ts`                              | `listPostPaths` leaves redirecting posts out of the sitemap. Feeds keep linking to the post's own address, which sends readers on                                                                                                           |
+| `src/admin/Approvals/page-diff.ts`, `queue-data.ts` | "Sends readers to" row, named by the page's title (`linkTarget` titles read with pages' parents); blank when the post shows its words                                                                                                       |
+
+Tests: `tests/unit/access/post-hooks.test.ts`, `tests/unit/admin/send-for-approval.test.ts`,
+`tests/unit/post-mapper.test.ts`, `tests/unit/admin/page-diff.test.ts`;
+`tests/integration/post-redirect.test.ts` (another site's page refused for both roles, a school's
+send with no page refused on `linkTarget`, the address and the sitemap); `tests/e2e/post-redirect.spec.ts`
+(the form, the send refusal, axe on both fields, the 307).

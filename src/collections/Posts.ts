@@ -34,6 +34,7 @@ import {
   checkPostSlug,
   derivePostAddress,
   districtPostSiteFollowsBoard,
+  postLinkTargetIsThisSites,
   postNeedsWordsHook,
   schoolDeletesOnlyNeverLive,
   stampPublishedDateHook,
@@ -179,6 +180,8 @@ export const Posts: CollectionConfig = {
       districtPostSiteFollowsBoard,
       uniquePostSlug,
       boardIsThisSchools,
+      /** The page a post sends readers to is this site's (Jason, 2026-12-08). */
+      postLinkTargetIsThisSites,
       textFilesAreThisSites,
     ],
     /**
@@ -381,15 +384,52 @@ export const Posts: CollectionConfig = {
     },
     {
       /**
+       * Show the post's own words, or send readers to a page on this site (Jason, 2026-12-08:
+       * "the option to display post body content or redirect to a page on the site"). Everyone's
+       * — a school's choice goes for approval with the rest of the post. Named and valued as
+       * pages' `linkMode`, without its "reuse". The redirect is the post route's; which page is
+       * allowed is `postLinkTargetIsThisSites`; that one is chosen at send or publish is
+       * `postNeedsWords`.
+       */
+      name: 'linkMode',
+      // A radio, not a select: Payload's select input fails axe (`docs/phases/04` §17).
+      type: 'radio',
+      defaultValue: 'none',
+      label: 'What readers see',
+      options: [
+        { label: "This post's words", value: 'none' },
+        { label: 'A page on this site', value: 'redirect' },
+      ],
+      admin: {
+        layout: 'horizontal',
+        description: 'A post that sends readers to a page still shows in news lists.',
+      },
+    },
+    {
+      name: 'linkTarget',
+      type: 'relationship',
+      relationTo: 'pages',
+      label: 'Page',
+      admin: {
+        description: 'Readers who open this post go to this page.',
+        condition: (data) => data?.linkMode === 'redirect',
+      },
+    },
+    {
+      /**
        * The global constrained editor (`07` §4.4), as on pages — no per-field override.
        * Not `required`: words are required when the post is sent or published
-       * (`postNeedsWords`), so it can be created from its headline first.
+       * (`postNeedsWords`), so it can be created from its headline first. Hidden while the post
+       * sends readers to a page (Jason, 2026-12-08): the page is the content; the words are kept.
        */
       name: 'body',
       type: 'richText',
       // `post-body`: opens tall, with room to lay the post out (`admin-post-form.css`). No
       // description: it is plainly the post (Jason, 2026-12-02).
-      admin: { className: 'post-body' },
+      admin: {
+        className: 'post-body',
+        condition: (data) => data?.linkMode !== 'redirect',
+      },
     },
     {
       /**

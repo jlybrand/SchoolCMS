@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   describeReview,
   hasChangeToSend,
+  NEEDS_PAGE,
   NEEDS_WORDS,
   publishControlFor,
   sendRefusal,
@@ -176,6 +177,20 @@ describe('sendRefusal', () => {
 
   it('never stops a page — an empty page body is legitimate', () => {
     expect(sendRefusal('pages', undefined)).toBeNull()
+  })
+
+  // Sending readers to a page (Jason, 2026-12-08): the page, not words.
+  it('lets a post that sends readers to a page through with no words', () => {
+    expect(sendRefusal('posts', undefined, { mode: 'redirect', target: 12 })).toBeNull()
+  })
+
+  it('stops a post that sends readers on but names no page, in words', () => {
+    expect(sendRefusal('posts', words, { mode: 'redirect', target: null })).toBe(NEEDS_PAGE)
+    expect(NEEDS_PAGE).toMatch(/choose the page/i)
+  })
+
+  it('wants words again from a post set back to showing its own', () => {
+    expect(sendRefusal('posts', undefined, { mode: 'none', target: 12 })).toBe(NEEDS_WORDS)
   })
 })
 

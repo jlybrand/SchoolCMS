@@ -1,6 +1,6 @@
 import { relationshipIdOf, tenantIdOf } from '@/access/predicates'
 
-import { NO_PAGE_PATHS, type PagePaths } from './page-tree'
+import { NO_PAGE_PATHS, pageIdOf, type PagePaths } from './page-tree'
 import { toRichText } from './rich-text'
 import type { ImageAsset, Post } from './types'
 
@@ -58,5 +58,14 @@ export const toPost = (
     image: images.get(relationshipIdOf(doc.heroImage as never) ?? '') ?? null,
     // Filled by the content layer, which reads the tenants; this mapper is pure.
     homeHostname: null,
+    ...(doc.linkMode === 'redirect'
+      ? { sendsReadersTo: { path: pathOf(doc.linkTarget, paths) } }
+      : {}),
   }
+}
+
+/** The address of the page a post sends readers to, from its home site's paths, or null. */
+const pathOf = (target: unknown, paths: PagePaths): string | null => {
+  const id = pageIdOf(target)
+  return id === null ? null : (paths.get(id) ?? null)
 }

@@ -80,16 +80,21 @@ const withParentTitle = (doc: Doc, titles: Map<string, string>): Doc => {
 /** Not events: they skip approval (Jason, 2026-11-11). */
 const REVIEWED: readonly ReviewedCollection[] = ['pages', 'posts']
 
-/** A post's board, tags and image as `{ id, title }`, so the diff names them (`diffPost`). */
+/**
+ * A post's board, tags, image and the page it sends readers to (Jason, 2026-12-08) as
+ * `{ id, title }`, so the diff names them (`diffPost`).
+ */
 const withPostNames = (
   doc: Doc | null,
   boards: Map<string, string>,
   tags: Map<string, string>,
   images: Map<string, string>,
+  pages: Map<string, string>,
 ): Doc | null => {
   if (!doc) return null
   const board = relationshipIdOf(doc.board as never)
   const image = relationshipIdOf(doc.heroImage as never)
+  const target = relationshipIdOf(doc.linkTarget as never)
   const tagIds = (Array.isArray(doc.tags) ? doc.tags : [])
     .map((t) => relationshipIdOf(t as never))
     .filter((t): t is string => t !== null)
@@ -98,6 +103,7 @@ const withPostNames = (
     board: board === null ? null : { id: board, title: boards.get(board) ?? null },
     tags: tagIds.map((id) => ({ id, title: tags.get(id) ?? null })),
     heroImage: image === null ? null : { id: image, title: images.get(image) ?? null },
+    linkTarget: target === null ? null : { id: target, title: pages.get(target) ?? null },
   }
 }
 
@@ -218,9 +224,13 @@ const buildItems = async (
     namesFor(
       req,
       'pages',
+      // Pages' parents, and the pages posts send readers to (Jason, 2026-12-08).
       present
-        .filter((r) => r.collection === 'pages')
-        .flatMap((r) => [r.latest.version.parent, r.live?.parent])
+        .flatMap((r) =>
+          r.collection === 'pages'
+            ? [r.latest.version.parent, r.live?.parent]
+            : [r.latest.version.linkTarget, r.live?.linkTarget],
+        )
         .map((v) => relationshipIdOf(v as never))
         .filter((v): v is string => v !== null),
       (d) => titleOf(d),
@@ -252,8 +262,8 @@ const buildItems = async (
       diff:
         collection === 'posts'
           ? diffPost(
-              withPostNames(live, boards, tagNames, imageNames),
-              withPostNames(proposed, boards, tagNames, imageNames)!,
+              withPostNames(live, boards, tagNames, imageNames, parents),
+              withPostNames(proposed, boards, tagNames, imageNames, parents)!,
             )
           : diffPage(
               live ? withParentTitle(live, parents) : null,
