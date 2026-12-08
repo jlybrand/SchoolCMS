@@ -24,8 +24,16 @@ describe('DISTRICT_MENU', () => {
       'Events',
       'Alerts',
       'Users',
+      'Translations',
       'Files',
     ])
+  })
+
+  /** Jason, 2026-12-09: the district's way to "Site words and menus" (Phase 7 PR 3b). */
+  it('Translations opens the site-wide list, and stays current on any Translations screen', () => {
+    const translations = item(DISTRICT_MENU, 'Translations')
+    expect(translations).toMatchObject({ id: 'nav-menu-translations', href: '/admin/translations' })
+    expect(isCurrent(translations, '/admin/translations')).toBe(true)
   })
 
   it('Pages, Posts, Events and Files open the panel beside the menu', () => {
@@ -125,7 +133,10 @@ describe('everythingElse — the fold lists only what the menu does not', () => 
     expect(slugs(everythingElse([group('Content', 'pages', 'posts')], DISTRICT_MENU))).toEqual([])
   })
 
-  it('every menu item but Approvals names the collection it stands for', () => {
-    expect(DISTRICT_MENU.filter((i) => !i.collection).map((i) => i.label)).toEqual(['Approvals'])
+  it('every menu item but the two screens — Approvals and Translations — names its collection', () => {
+    expect(DISTRICT_MENU.filter((i) => !i.collection).map((i) => i.label)).toEqual([
+      'Approvals',
+      'Translations',
+    ])
   })
 })
