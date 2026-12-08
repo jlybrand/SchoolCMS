@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import { Link } from '@/components/Link'
 import type { Locale } from '@/content/types'
 import { LOCALE_NAMES, localizedPath } from '@/lib/locales'
@@ -45,7 +46,7 @@ export const LanguageSwitcher = ({
   locales,
   locale,
   currentPath,
-  label = 'Language',
+  label = ui().language,
 }: LanguageSwitcherProps) => {
   if (locales.length < 2) return null
 

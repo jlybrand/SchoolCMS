@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import type { HeadingLevel } from '@/components/Heading'
 import { Section } from '@/components/Section'
 import type { ResolvedStaffListBlock } from '@/content/types'
@@ -27,7 +28,20 @@ export type StaffListProps = {
 export const StaffList = ({ block, baseLevel }: StaffListProps) => {
   if (block.staff.length === 0) return null
 
-  const list = <StaffDirectory id={block.id} maxColumns={block.maxColumns} staff={block.staff} />
+  // A client component: its words come from here, in the page's language (Phase 7 PR 2b).
+  const words = ui()
+  const list = (
+    <StaffDirectory
+      countAllLabel={words.peopleCount}
+      countSomeLabel={words.peopleShown}
+      emailLabel={words.email}
+      filterLabel={words.findStaff}
+      id={block.id}
+      maxColumns={block.maxColumns}
+      noMatchLabel={words.noStaffMatch}
+      staff={block.staff}
+    />
+  )
 
   /*
    * WIDER THAN THE TEXT WHEN IT NEEDS TO BE (Jason, 2026-11-13). Three or four across do not fit

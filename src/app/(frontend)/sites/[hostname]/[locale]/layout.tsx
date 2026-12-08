@@ -3,7 +3,9 @@ import type React from 'react'
 import { SkipLink } from '@/components/SkipLink'
 import { getTenantByHostname } from '@/content/tenants'
 import { getTheme } from '@/content/theme'
+import { getUiStrings } from '@/content/translate'
 import { dirFor } from '@/lib/locales'
+import { setUi } from '@/lib/request-ui'
 
 import '@/styles/globals.css'
 
@@ -32,6 +34,14 @@ export default async function SiteLayout({
   const { hostname, locale } = await params
 
   /**
+   * The site's own words in this language, for every component below (`ui()`, Phase 7 PR 2b). Set
+   * here and in `resolveSite`: the layout and the page render side by side, and either may read
+   * first.
+   */
+  const strings = await getUiStrings(locale)
+  setUi(strings)
+
+  /**
    * The tenant's theme, as custom properties on `<html>` (`02` §4.4): "the shared component
    * library reads tokens at render. No per-tenant CSS forks." Every stylesheet already reads
    * `var(--color-brand)`; this changes what that resolves to, for this site only, and
@@ -57,10 +67,9 @@ export default async function SiteLayout({
         {/*
           First element in the body so it is the first thing focus reaches — WCAG 2.4.1
           (`07` §3). Its target id comes from the component, so the link and the `<main>` it
-          points at cannot drift apart. The label is English until the render-layer
-          translation pipeline lands (Phase 7, `08` §4), like every other string on the page.
+          points at cannot drift apart. In the page's language (Phase 7 PR 2b).
         */}
-        <SkipLink>Skip to main content</SkipLink>
+        <SkipLink>{strings.skipToContent}</SkipLink>
         {children}
       </body>
     </html>

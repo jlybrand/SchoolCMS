@@ -1,3 +1,5 @@
+import { fillUi, UI_STRINGS } from './ui-strings'
+
 /**
  * A calendar block's FILTER (Jason, 2026-11-18): a visitor chooses which of the block's calendars
  * to see — all of them at first. PURE, shared by the block's server half (`resolvePageBlocks`)
@@ -60,14 +62,23 @@ export const subscribeTarget = (
   calendars: readonly SubscribableCalendar[],
   shown: ReadonlySet<string>,
   combinedOrigin: string,
+  /** The icon's name, one calendar or several, in the page's language (`src/lib/ui-strings.ts`). */
+  labels: { one: string; many: string } = {
+    one: UI_STRINGS.subscribeTo,
+    many: UI_STRINGS.subscribeToMany,
+  },
 ): { href: string; label: string; name: string } | null => {
   const on = calendars.filter((c) => shown.has(c.id))
   if (on.length === 0) return null
   if (on.length === 1)
-    return { href: on[0]!.href, label: `Subscribe to ${on[0]!.name}`, name: on[0]!.name }
+    return {
+      href: on[0]!.href,
+      label: fillUi(labels.one, { name: on[0]!.name }),
+      name: on[0]!.name,
+    }
   return {
     href: `${combinedOrigin}/calendars/${feedSegment(on.map((c) => c.id))}.ics`,
-    label: `Subscribe to these ${on.length} calendars`,
+    label: fillUi(labels.many, { count: on.length }),
     name: on.map((c) => c.name).join(', '),
   }
 }

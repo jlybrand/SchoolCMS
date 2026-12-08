@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import type { ReactNode } from 'react'
 
 import { VisuallyHidden } from '../VisuallyHidden'
@@ -84,7 +85,7 @@ export const Link = ({
   href,
   children,
   newWindow = false,
-  newWindowLabel = 'opens in a new window',
+  newWindowLabel = ui().opensInNewWindow,
   lang,
   hrefLang,
   variant = 'inline',

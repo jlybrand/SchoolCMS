@@ -17,6 +17,8 @@ type Options = {
   timeZone: string
   /** The most to return — a list block's "number of events". */
   limit?: number
+  /** "All day" in the reader's language (`src/lib/ui-strings.ts`); English when not given. */
+  allDayLabel?: string
 }
 
 /** An all-day date `YYYY-MM-DD` as a Date that formats as that day in UTC. */
@@ -24,11 +26,11 @@ const dayAt = (date: string) => new Date(`${date}T12:00:00.000Z`)
 
 const label = (
   o: { start: string; end: string | null; allDay: boolean; startDate: string; endDate: string },
-  { locale, timeZone }: Options,
+  { locale, timeZone, allDayLabel = 'All day' }: Options,
 ) => {
   const multiDay = o.endDate !== o.startDate
   // Several whole days say so in the date (`dateLabel`), so there is no time to add.
-  if (o.allDay) return multiDay ? null : 'All day'
+  if (o.allDay) return multiDay ? null : allDayLabel
   const start = new Date(o.start)
   if (o.end === null) {
     return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(

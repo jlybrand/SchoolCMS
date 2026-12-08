@@ -1,3 +1,5 @@
+import { ui } from '@/lib/request-ui'
+import { fillUi } from '@/lib/ui-strings'
 import type { SiteAlert } from '@/content/types'
 
 import { Link } from '../Link'
@@ -18,6 +20,13 @@ import styles from './AlertBar.module.css'
  * cannot.
  */
 
+/** Each banner's kind in words, in the page's language (Phase 7 PR 2b). */
+export const severityWord = (severity: SiteAlert['severity']): string => {
+  const words = ui()
+  return { emergency: words.emergency, warning: words.warning, info: words.notice }[severity]
+}
+
+/** The English words, for the admin's previews and tests. */
 export const SEVERITY_WORDS: Record<SiteAlert['severity'], string> = {
   emergency: 'Emergency',
   warning: 'Warning',
@@ -33,26 +42,34 @@ export type AlertBarProps = {
 
 const Message = ({ alert }: { alert: SiteAlert }) => (
   <p className={styles.message}>
-    <strong className={styles.kind}>{SEVERITY_WORDS[alert.severity]}:</strong> {alert.text}
+    <strong className={styles.kind}>{severityWord(alert.severity)}:</strong> {alert.text}
     {alert.link ? (
       <>
         {' '}
         <Link href={alert.link.href} variant="inverse">
-          {alert.link.label}
+          {alert.link.label ?? ui().moreInformation}
         </Link>
       </>
     ) : null}
   </p>
 )
 
-export const AlertBar = ({ alerts, label = 'Alerts', closeLabel = 'Close' }: AlertBarProps) => {
+export const AlertBar = ({
+  alerts,
+  label = ui().alerts,
+  closeLabel = ui().close,
+}: AlertBarProps) => {
   if (alerts.length === 0) return null
   return (
     <section aria-label={label} className={styles.bar} id="site-alerts">
       {alerts.map((alert) =>
         alert.dismissible ? (
           <DismissibleAlert
-            closeLabel={closeLabel}
+            // Names what it closes, "Close: Warning", put together here in the page's language.
+            closeLabel={fillUi(ui().closeAlert, {
+              close: closeLabel,
+              severity: severityWord(alert.severity),
+            })}
             id={alert.id}
             key={alert.id}
             severity={alert.severity}

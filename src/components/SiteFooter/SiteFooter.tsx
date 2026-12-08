@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import { Container } from '@/components/Container'
 import { Link } from '@/components/Link'
 import { MenuList } from '@/components/MenuList'
@@ -39,9 +40,9 @@ export const SiteFooter = ({
   social = [],
   currentPath,
   locale,
-  label = 'Footer',
-  socialLabel = 'Social media',
-  faxLabel = 'Fax',
+  label = ui().footer,
+  socialLabel = ui().socialMedia,
+  faxLabel = ui().fax,
 }: SiteFooterProps) => {
   const hasContact =
     contact.address.length > 0 ||

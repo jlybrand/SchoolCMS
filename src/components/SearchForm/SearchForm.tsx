@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import { VisuallyHidden } from '@/components/VisuallyHidden'
 
 import styles from './SearchForm.module.css'
@@ -38,7 +39,7 @@ export type SearchFormProps = {
 export const SearchForm = ({
   action,
   landmark,
-  label = 'Search this site',
+  label = ui().searchThisSite,
   showLabel = false,
   query = null,
   scope = null,
@@ -61,7 +62,7 @@ export const SearchForm = ({
       />
       {scope ? <input name="scope" type="hidden" value={scope} /> : null}
       <button className={styles.button} type="submit">
-        Search
+        {ui().search}
       </button>
     </div>
   </form>

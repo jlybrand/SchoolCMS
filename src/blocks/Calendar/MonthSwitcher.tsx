@@ -19,9 +19,19 @@ export type MonthSwitcherProps = {
   readonly panels: readonly ReactNode[]
   readonly labelId: string
   readonly level: HeadingLevel
+  /** In the page's language, from the server half (Phase 7 PR 2b). */
+  readonly previousLabel?: string
+  readonly nextLabel?: string
 }
 
-export const MonthSwitcher = ({ labels, panels, labelId, level }: MonthSwitcherProps) => {
+export const MonthSwitcher = ({
+  labels,
+  panels,
+  labelId,
+  level,
+  previousLabel = 'Previous month',
+  nextLabel = 'Next month',
+}: MonthSwitcherProps) => {
   const [index, setIndex] = useState(0)
   const last = labels.length - 1
   return (
@@ -33,7 +43,7 @@ export const MonthSwitcher = ({ labels, panels, labelId, level }: MonthSwitcherP
           onClick={() => setIndex((i) => Math.max(0, i - 1))}
           type="button"
         >
-          Previous month
+          {previousLabel}
         </button>
         <div aria-live="polite" className={styles.monthLabel}>
           <Heading id={labelId} level={level} size="lg">
@@ -46,7 +56,7 @@ export const MonthSwitcher = ({ labels, panels, labelId, level }: MonthSwitcherP
           onClick={() => setIndex((i) => Math.min(last, i + 1))}
           type="button"
         >
-          Next month
+          {nextLabel}
         </button>
       </div>
       {panels[index]}

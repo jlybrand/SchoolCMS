@@ -97,7 +97,7 @@ export const getAlerts = async (
             label:
               typeof doc.linkLabel === 'string' && doc.linkLabel.trim() !== ''
                 ? doc.linkLabel.trim()
-                : 'More information',
+                : null,
           }
         : null,
       dismissible: isDismissible(severity),

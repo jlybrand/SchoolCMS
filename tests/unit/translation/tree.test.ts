@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ResolvedPageBlock, RichText } from '@/content/types'
-import { mapPageBlocks, mapPageHead, mapRichText, translateTree } from '@/lib/translation/tree'
+import {
+  mapNavigation,
+  mapPageBlocks,
+  mapPageHead,
+  mapPageLinks,
+  mapRichText,
+  translateTree,
+} from '@/lib/translation/tree'
 
 /**
  * Walking a page's content for translation (Phase 7 PR 2). ONE walk serves both passes: handed a
@@ -300,5 +307,35 @@ describe('mapPageHead — what the <head> describes', () => {
     expect(out.seo).toEqual({ title: 'SCHOOL LUNCH', description: null })
     expect(out.path).toBe('/lunch')
     expect(out.layout[1]!.linkLabel).toBe('Pay now')
+  })
+})
+
+describe('mapNavigation — a site’s menus (Phase 7 PR 2b)', () => {
+  const nav = {
+    primary: [{ id: '1', label: 'About', href: '/about', newTab: false }],
+    utility: [{ id: '2', label: 'Staff email', href: 'https://mail.example.org', newTab: true }],
+    footer: [{ id: '3', label: 'Privacy', href: '/privacy', newTab: false }],
+  }
+
+  it('collects every label, menu by menu, and no address', () => {
+    const { seen, fn } = collect()
+    mapNavigation(nav, fn)
+    expect(seen).toEqual(['About', 'Staff email', 'Privacy'])
+  })
+
+  it('puts them back, addresses untouched', () => {
+    const out = mapNavigation(nav, shout)
+    expect(out.primary[0]).toEqual({ id: '1', label: 'ABOUT', href: '/about', newTab: false })
+    expect(out.utility[0]).toMatchObject({ label: 'STAFF EMAIL', href: 'https://mail.example.org' })
+  })
+})
+
+describe('mapPageLinks — a page’s child pages, as a section menu lists them', () => {
+  it('translates the titles, not the paths', () => {
+    const out = mapPageLinks(
+      [{ id: '9', title: 'Bus routes', path: '/about/bus-routes' }] as never,
+      shout,
+    )
+    expect(out).toEqual([{ id: '9', title: 'BUS ROUTES', path: '/about/bus-routes' }])
   })
 })

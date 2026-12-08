@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import { nextHeadingLevel } from '@/components/Heading'
 import type { HeadingLevel } from '@/components/Heading'
 import { Link } from '@/components/Link'
@@ -35,7 +36,7 @@ export const NewsFeed = ({ block, baseLevel }: NewsFeedProps) => {
     <Stack space="md">
       <NewsList items={block.items} level={level} empty={UNUSED_EMPTY} />
       <p>
-        <Link href={block.moreHref}>More news</Link>
+        <Link href={block.moreHref}>{ui().moreNews}</Link>
       </p>
     </Stack>
   )

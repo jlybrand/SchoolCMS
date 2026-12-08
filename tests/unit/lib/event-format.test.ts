@@ -78,6 +78,15 @@ describe('toEventOccurrences', () => {
     expect(only).toMatchObject({ allDay: true, start: '2026-12-04', timeLabel: 'All day' })
   })
 
+  it('all day in the page’s language (Phase 7 PR 2b)', () => {
+    const [only] = toEventOccurrences(
+      [event({ timing: { allDay: true, start: '2026-12-04T05:00:00.000Z', end: null } })],
+      december,
+      { ...opts, locale: 'es', allDayLabel: 'Todo el día' },
+    )
+    expect(only).toMatchObject({ timeLabel: 'Todo el día' })
+  })
+
   it('several days, all day: the date IS the run of dates, and there is no time', () => {
     const [only] = toEventOccurrences(
       [

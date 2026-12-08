@@ -1,14 +1,23 @@
 import { getPayload } from 'payload'
+import { cache } from 'react'
 
 import config from '@payload-config'
 
 import { DEFAULT_LOCALE } from '@/lib/locales'
 import { engineFromEnv } from '@/lib/translation/engine'
 import { translateAll } from '@/lib/translation/translate'
-import { mapPageBlocks, mapPageHead, translateTree, type TextFn } from '@/lib/translation/tree'
+import {
+  mapNavigation,
+  mapPageBlocks,
+  mapPageHead,
+  mapPageLinks,
+  translateTree,
+  type TextFn,
+} from '@/lib/translation/tree'
+import { UI_STRINGS, uiStringsFrom, type UiStrings } from '@/lib/ui-strings'
 
 import { payloadTranslationStore } from './translation-store'
-import type { ContentContext, Page, ResolvedPageBlock } from './types'
+import type { ContentContext, Navigation, Page, ResolvedPageBlock } from './types'
 
 /**
  * TRANSLATED PAGES (Phase 7 PR 2, `08` §3–§5) — the content layer's side: the renderer is handed
@@ -53,7 +62,12 @@ const NOTICE: TranslationNotice = {
 type PageView = { page: Page; blocks: ResolvedPageBlock[]; notice: TranslationNotice }
 
 const mapPageView = (view: PageView, fn: TextFn): PageView => ({
-  page: { ...view.page, title: fn(view.page.title) },
+  // The title, and the child pages a section menu lists (Phase 7 PR 2b).
+  page: {
+    ...view.page,
+    title: fn(view.page.title),
+    children: mapPageLinks(view.page.children, fn),
+  },
   blocks: mapPageBlocks(view.blocks, fn),
   notice: { text: fn(view.notice.text), linkLabel: fn(view.notice.linkLabel) },
 })
@@ -74,3 +88,21 @@ export const translatePage = async (
 /** What a page's `<head>` describes, in the request's language (`mapPageHead`). */
 export const translatePageHead = async (ctx: ContentContext, page: Page): Promise<Page> =>
   ctx.locale === DEFAULT_LOCALE ? page : translateTree(page, mapPageHead, translatorFor(ctx))
+
+/**
+ * The site's own words (`src/lib/ui-strings.ts`) in a language — translated together, once, and
+ * shared by every site; English as it is. Cached for the request, so the layout and the page,
+ * which both set them (`setUi`), ask the store once.
+ */
+export const getUiStrings = cache(async (locale: string): Promise<UiStrings> => {
+  if (locale === DEFAULT_LOCALE) return UI_STRINGS
+  const translations = await translatorFor({ locale } as ContentContext)(Object.values(UI_STRINGS))
+  return uiStringsFrom((english) => translations.get(english) ?? english)
+})
+
+/** A site's menus in the request's language (Phase 7 PR 2b). English as it is. */
+export const translateNavigation = async (
+  ctx: ContentContext,
+  nav: Navigation,
+): Promise<Navigation> =>
+  ctx.locale === DEFAULT_LOCALE ? nav : translateTree(nav, mapNavigation, translatorFor(ctx))

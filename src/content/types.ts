@@ -883,7 +883,11 @@ export type SiteAlert = {
   id: string
   severity: 'info' | 'warning' | 'emergency'
   text: string
-  link: { href: string; label: string } | null
+  /**
+   * `label` null when the district gave none: the alert bar says "More information" in the page's
+   * language (Phase 7 PR 2b) — a default chosen here would be English everywhere.
+   */
+  link: { href: string; label: string | null } | null
   dismissible: boolean
   version: string
 }
