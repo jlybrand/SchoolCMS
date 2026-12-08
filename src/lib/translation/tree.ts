@@ -1,15 +1,19 @@
 import type {
+  EventOccurrence,
   ImageAsset,
   MenuLink,
   Navigation,
   Page,
   PageLink,
+  Post,
+  SearchResult,
   RichText,
   RichTextBlock,
   RichTextInline,
   RichTextList,
   ResolvedPageBlock,
 } from '@/content/types'
+import type { NewsItem } from '@/lib/post-url'
 
 import { decodeInline, encodeInline } from './inline'
 
@@ -73,9 +77,49 @@ export const mapRichText = (doc: RichText, fn: TextFn): RichText =>
   doc.map((block) => mapRichTextBlock(block, fn))
 
 /**
- * A page's sections. The data blocks' headings are here; their items — announcements, events,
- * documents — come with the posts and events (PR 2b). Staff names are never translated.
+ * Announcements as a list shows them (Phase 7 PR 2c): headline, summary, and a thumbnail's alt
+ * text when it has one (it is empty beside a headline).
  */
+export const mapNewsItems = (items: readonly NewsItem[], fn: TextFn): NewsItem[] =>
+  items.map((item) => ({
+    ...item,
+    title: opt(item.title, fn),
+    summary: opt(item.summary, fn),
+    thumbnail: item.thumbnail === null ? null : mapImage(item.thumbnail, fn),
+  }))
+
+/** Events (Phase 7 PR 2c): title, place and notes. */
+const mapEvents = (events: readonly EventOccurrence[], fn: TextFn): EventOccurrence[] =>
+  events.map((event) => ({
+    ...event,
+    title: fn(event.title),
+    location: opt(event.location, fn),
+    notes: mapRichText(event.notes, fn),
+  }))
+
+/** An announcement (Phase 7 PR 2c): headline, summary, words, image alt — never its address. */
+export const mapPost = (post: Post, fn: TextFn): Post => ({
+  ...post,
+  title: fn(post.title),
+  excerpt: opt(post.excerpt, fn),
+  body: mapRichText(post.body, fn),
+  image: post.image === null ? null : mapImage(post.image, fn),
+})
+
+/**
+ * What a search found (Phase 7 PR 2c): each title and an event's place. The snippet stays the
+ * English that matched — search looks in the English (Jason, 2026-12-08), so the marked words are
+ * English words; the results list marks it `lang="en"`.
+ */
+export const mapSearchResults = (results: readonly SearchResult[], fn: TextFn): SearchResult[] =>
+  results.map((result) => ({
+    ...result,
+    title: fn(result.title),
+    event:
+      result.event === null ? null : { ...result.event, location: opt(result.event.location, fn) },
+  }))
+
+/** A page's sections: every visitor-facing word, the data blocks' items included (PR 2c). */
 export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): ResolvedPageBlock[] =>
   blocks.map((block): ResolvedPageBlock => {
     switch (block.kind) {
@@ -113,11 +157,25 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
       case 'divider':
         return block
       case 'childPageNav':
-      case 'feed':
-      case 'calendar':
       case 'staffList':
-      case 'documentList':
+        // Staff names and job titles are never translated (`08` §9).
         return { ...block, heading: opt(block.heading, fn) }
+      case 'feed':
+        return { ...block, heading: opt(block.heading, fn), items: mapNewsItems(block.items, fn) }
+      case 'calendar':
+        // Calendar names are names; dates and times are already the reader's (`Intl`).
+        return { ...block, heading: opt(block.heading, fn), events: mapEvents(block.events, fn) }
+      case 'documentList':
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          // The files themselves are not translated (`08` §10); their type and size are labels.
+          documents: block.documents.map((doc) => ({
+            ...doc,
+            title: fn(doc.title),
+            description: opt(doc.description, fn),
+          })),
+        }
       case 'image':
         return { ...block, image: mapImage(block.image, fn), caption: opt(block.caption, fn) }
       case 'hero':

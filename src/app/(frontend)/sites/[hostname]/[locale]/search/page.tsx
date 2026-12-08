@@ -8,6 +8,10 @@ import { SearchForm } from '@/components/SearchForm'
 import { SearchResults } from '@/components/SearchResults'
 import { Stack } from '@/components/Stack'
 import { searchSite } from '@/content/search'
+import { getTranslationNotice, getUiStrings, translateSearchResults } from '@/content/translate'
+import { TranslationNotice } from '@/components/TranslationNotice'
+import { DEFAULT_LOCALE } from '@/lib/locales'
+import { fillUi } from '@/lib/ui-strings'
 import type { SearchScope } from '@/content/types'
 import { tenantTag } from '@/lib/cache-tags'
 import { localizedPath } from '@/lib/locales'
@@ -32,8 +36,6 @@ import styles from './search.module.css'
  * on this page (the header's and this one), named apart.
  */
 
-const TITLE = 'Search'
-
 type Props = {
   params: Promise<SiteParams>
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -47,7 +49,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!site) return {}
   const metadata = buildPageMetadata({
     tenant: { name: site.siteName, hostname: site.tenant.hostname },
-    page: { title: TITLE, path: SEARCH_PATH, body: [], seo: { title: null, description: null } },
+    page: {
+      title: (await getUiStrings(site.ctx.locale)).search,
+      path: SEARCH_PATH,
+      body: [],
+      seo: { title: null, description: null },
+    },
     locale: site.ctx.locale,
     locales: site.settings.enabledLocales,
     indexable: indexingAllowed(process.env),
@@ -57,8 +64,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { ...metadata, robots: { index: false, follow: true } }
 }
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
-
 export default async function SearchPage({ params, searchParams }: Props) {
   const site = await resolveSite(await params)
   if (!site) notFound()
@@ -66,40 +71,77 @@ export default async function SearchPage({ params, searchParams }: Props) {
   const locale = site.ctx.locale
   const defaultScope = defaultScopeFor(site.tenant.type)
   const request = parseSearchParams(await searchParams, defaultScope)
-  const found = await searchSite(site.ctx, request)
-  const where = request.scope === 'all' ? 'across all DD2 sites' : `on ${site.siteName}`
+  const searched = await searchSite(site.ctx, request)
+  /**
+   * In the visitor's language (Phase 7 PR 2c): the page's words, each result's title and place.
+   * Search itself looks in the English (Jason, 2026-12-08, option 1), and a translated page says so;
+   * the snippets show the English that matched.
+   */
+  const [results, notice, words] = await Promise.all([
+    translateSearchResults(site.ctx, searched.results),
+    getTranslationNotice(site.ctx),
+    getUiStrings(locale),
+  ])
+  const found = { ...searched, results }
+  const translated = locale !== DEFAULT_LOCALE
+  const everywhere = request.scope === 'all'
+  /** One whole sentence per case, so a language orders it its own way; its plural rules choose. */
+  const countLine = (query: string) => {
+    const values = { query, site: site.siteName, count: found.total }
+    if (found.total === 0)
+      return fillUi(everywhere ? words.noResultsAll : words.noResultsSite, values)
+    const one = new Intl.PluralRules(locale).select(found.total) === 'one'
+    const template = everywhere
+      ? one
+        ? words.resultsAllOne
+        : words.resultsAllMany
+      : one
+        ? words.resultsSiteOne
+        : words.resultsSiteMany
+    return fillUi(template, values)
+  }
 
   const href = (over: Partial<typeof request>) =>
     searchHref({ ...request, page: 1, ...over }, locale, defaultScope)
   const otherScope: SearchScope = request.scope === 'all' ? 'site' : 'all'
   const otherScopeLabel =
-    otherScope === 'all' ? 'Search all DD2 sites' : `Search only ${site.siteName}`
+    otherScope === 'all'
+      ? words.searchAllSites
+      : fillUi(words.searchOnlySite, { site: site.siteName })
 
   return (
     <SiteFrame site={site} currentPath={SEARCH_PATH} cacheTags={tenantTag(site.tenant.id)}>
       <Container>
         <Stack space="lg">
-          <Heading level={PAGE_TITLE_LEVEL}>{TITLE}</Heading>
+          {notice ? (
+            <TranslationNotice
+              englishHref={SEARCH_PATH}
+              linkLabel={notice.linkLabel}
+              text={notice.text}
+            />
+          ) : null}
+          <Heading level={PAGE_TITLE_LEVEL}>{words.search}</Heading>
           <SearchForm
             action={localizedPath(SEARCH_PATH, locale)}
             id="page-search"
-            label={request.scope === 'all' ? 'Search all DD2 sites' : `Search ${site.siteName}`}
-            landmark="Search again"
+            label={
+              everywhere
+                ? words.searchAllSites
+                : fillUi(words.searchOneSite, { site: site.siteName })
+            }
+            landmark={words.searchAgain}
             query={request.query}
             scope={request.scope === defaultScope ? null : request.scope}
             showLabel
           />
 
+          {translated ? <p>{words.searchInEnglish}</p> : null}
           {request.query === null ? (
-            <p>Type a word or two, like “enrollment” or “bus routes”.</p>
+            <p>{words.searchHint}</p>
           ) : (
             <>
               <div className={styles.summary}>
-                <p className={styles.count}>
-                  {found.total === 0
-                    ? `No results for “${request.query}” ${where}.`
-                    : `${found.total} ${plural(found.total, 'result', 'results')} for “${request.query}” ${where}.`}
-                </p>
+                <p className={styles.count}>{countLine(request.query)}</p>
                 <p>
                   <Link href={href({ scope: otherScope })}>{otherScopeLabel}</Link>
                 </p>
@@ -110,19 +152,20 @@ export default async function SearchPage({ params, searchParams }: Props) {
                   level={2}
                   results={found.results}
                   start={(found.page - 1) * 10 + 1}
+                  {...(translated ? { snippetLang: DEFAULT_LOCALE } : {})}
                 />
               ) : null}
 
               {found.pageCount > 1 ? (
-                <nav aria-label="Search result pages" className={styles.pages}>
+                <nav aria-label={words.searchResultPages} className={styles.pages}>
                   {found.page > 1 ? (
-                    <Link href={href({ page: found.page - 1 })}>Previous page</Link>
+                    <Link href={href({ page: found.page - 1 })}>{words.previousPage}</Link>
                   ) : null}
                   <span>
-                    Page {found.page} of {found.pageCount}
+                    {fillUi(words.pageOfPages, { page: found.page, pages: found.pageCount })}
                   </span>
                   {found.page < found.pageCount ? (
-                    <Link href={href({ page: found.page + 1 })}>Next page</Link>
+                    <Link href={href({ page: found.page + 1 })}>{words.nextPage}</Link>
                   ) : null}
                 </nav>
               ) : null}

@@ -1,3 +1,5 @@
+import { ui } from '@/lib/request-ui'
+import { fillUi } from '@/lib/ui-strings'
 import type { HeadingLevel } from '@/components/Heading'
 import { Link } from '@/components/Link'
 import { Section } from '@/components/Section'
@@ -45,8 +47,7 @@ export const DocumentList = ({ block, baseLevel }: DocumentListProps) => {
           {doc.description ? <p className={styles.description}>{doc.description}</p> : null}
           {doc.unchecked ? (
             <p className={styles.note}>
-              This document may not be fully accessible. Contact {block.contactName} for an
-              accessible copy.
+              {fillUi(ui().documentNotChecked, { contact: block.contactName })}
             </p>
           ) : null}
         </li>

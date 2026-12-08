@@ -11,13 +11,25 @@ import {
   mapPageBlocks,
   mapPageHead,
   mapPageLinks,
+  mapPost,
+  mapNewsItems,
+  mapSearchResults,
   translateTree,
   type TextFn,
 } from '@/lib/translation/tree'
 import { UI_STRINGS, uiStringsFrom, type UiStrings } from '@/lib/ui-strings'
 
 import { payloadTranslationStore } from './translation-store'
-import type { ContentContext, Navigation, Page, ResolvedPageBlock } from './types'
+import type { NewsItem } from '@/lib/post-url'
+
+import type {
+  ContentContext,
+  Navigation,
+  Page,
+  Post,
+  ResolvedPageBlock,
+  SearchResult,
+} from './types'
 
 /**
  * TRANSLATED PAGES (Phase 7 PR 2, `08` §3–§5) — the content layer's side: the renderer is handed
@@ -106,3 +118,46 @@ export const translateNavigation = async (
   nav: Navigation,
 ): Promise<Navigation> =>
   ctx.locale === DEFAULT_LOCALE ? nav : translateTree(nav, mapNavigation, translatorFor(ctx))
+
+/** Anything a mapper walks, in the request's language; English as it is (Phase 7 PR 2c). */
+const translated = <T>(ctx: ContentContext, value: T, map: (value: T, fn: TextFn) => T) =>
+  ctx.locale === DEFAULT_LOCALE
+    ? Promise.resolve(value)
+    : translateTree(value, map, translatorFor(ctx))
+
+type PostView = { post: Post; notice: TranslationNotice }
+
+const mapPostView = (view: PostView, fn: TextFn): PostView => ({
+  post: mapPost(view.post, fn),
+  notice: { text: fn(view.notice.text), linkLabel: fn(view.notice.linkLabel) },
+})
+
+/**
+ * An announcement in the request's language, with the notice (`08` §6), as `translatePage`
+ * gives a page. English: as it is, no notice.
+ */
+export const translatePost = async (
+  ctx: ContentContext,
+  post: Post,
+): Promise<{ post: Post; notice: TranslationNotice | null }> => {
+  if (ctx.locale === DEFAULT_LOCALE) return { post, notice: null }
+  return translateTree({ post, notice: NOTICE }, mapPostView, translatorFor(ctx))
+}
+
+/** Announcements as a list shows them, in the request's language. */
+export const translateNewsItems = (ctx: ContentContext, items: NewsItem[]) =>
+  translated(ctx, items, mapNewsItems)
+
+/** Search results' titles and places, in the request's language; snippets stay English. */
+export const translateSearchResults = (ctx: ContentContext, results: SearchResult[]) =>
+  translated(ctx, results, mapSearchResults)
+
+/** The machine-translation notice alone, for a screen that is not one page or post (PR 2c). */
+export const getTranslationNotice = (ctx: ContentContext): Promise<TranslationNotice | null> =>
+  ctx.locale === DEFAULT_LOCALE
+    ? Promise.resolve(null)
+    : translateTree(
+        NOTICE,
+        (notice, fn) => ({ text: fn(notice.text), linkLabel: fn(notice.linkLabel) }),
+        translatorFor(ctx),
+      )

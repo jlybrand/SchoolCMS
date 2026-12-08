@@ -1,3 +1,4 @@
+import { ui } from '@/lib/request-ui'
 import { Heading } from '@/components/Heading'
 import type { HeadingLevel } from '@/components/Heading'
 import { Link } from '@/components/Link'
@@ -22,21 +23,30 @@ export type SearchResultsProps = {
   /** The number of the first result on this page (11 on page two). */
   readonly start: number
   readonly level: HeadingLevel
+  /**
+   * The snippets' language, when it differs from the page's (Phase 7 PR 2c): search looks in the
+   * English, so a translated page shows the English that matched, marked `lang` (WCAG 3.1.2).
+   */
+  readonly snippetLang?: string
 }
 
-const KIND_LABEL: Record<SearchResult['kind'], string> = {
-  page: 'Page',
-  post: 'Announcement',
-  event: 'Event',
-  document: 'Document',
+/** Each result's kind, in the page's language. */
+const kindLabel = (kind: SearchResult['kind']): string => {
+  const words = ui()
+  return {
+    page: words.kindPage,
+    post: words.kindPost,
+    event: words.kindEvent,
+    document: words.kindDocument,
+  }[kind]
 }
 
-export const SearchResults = ({ results, start, level }: SearchResultsProps) => (
+export const SearchResults = ({ results, start, level, snippetLang }: SearchResultsProps) => (
   <ol className={styles.list} start={start}>
     {results.map((result) => (
       <li className={styles.item} key={result.id}>
         <p className={styles.meta}>
-          {KIND_LABEL[result.kind]}
+          {kindLabel(result.kind)}
           {result.file ? ` · ${result.file}` : null}
           {result.siteName ? ` · ${result.siteName}` : null}
         </p>
@@ -49,7 +59,7 @@ export const SearchResults = ({ results, start, level }: SearchResultsProps) => 
           </p>
         ) : null}
         {result.snippet.length > 0 ? (
-          <p className={styles.snippet}>
+          <p className={styles.snippet} lang={snippetLang}>
             {result.snippet.map((part, index) =>
               part.match ? <mark key={index}>{part.text}</mark> : part.text,
             )}

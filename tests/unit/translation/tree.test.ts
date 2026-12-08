@@ -6,7 +6,9 @@ import {
   mapPageBlocks,
   mapPageHead,
   mapPageLinks,
+  mapPost,
   mapRichText,
+  mapSearchResults,
   translateTree,
 } from '@/lib/translation/tree'
 
@@ -337,5 +339,159 @@ describe('mapPageLinks — a page’s child pages, as a section menu lists them'
       shout,
     )
     expect(out).toEqual([{ id: '9', title: 'BUS ROUTES', path: '/about/bus-routes' }])
+  })
+})
+
+describe('the data in sections (Phase 7 PR 2c)', () => {
+  const blocks: ResolvedPageBlock[] = [
+    {
+      id: 'f',
+      kind: 'feed',
+      heading: null,
+      moreHref: '/news',
+      items: [
+        {
+          id: '1',
+          title: 'Picture day',
+          href: '/news/picture-day',
+          date: null,
+          summary: 'Wear a smile.',
+          thumbnail: { src: '/p.jpg', width: 1, height: 1, alt: '', srcSet: '' },
+        },
+      ],
+    },
+    {
+      id: 'c',
+      kind: 'calendar',
+      heading: null,
+      calendars: [{ id: '3', name: 'District', href: 'webcal://x' }],
+      feedOrigin: 'webcal://x',
+      display: 'list',
+      limit: 5,
+      events: [
+        {
+          key: 'e1',
+          eventId: 'e1',
+          calendarId: '3',
+          title: 'Board meeting',
+          location: 'District office',
+          notes: [para(t('Open to the public.'))],
+          allDay: false,
+          start: '2026-12-10T23:00:00.000Z',
+          end: null,
+          startDate: '2026-12-10',
+          endDate: '2026-12-10',
+          dateLabel: 'Thursday, December 10, 2026',
+          timeLabel: '6:00 PM',
+        },
+      ],
+    },
+    {
+      id: 'd',
+      kind: 'documentList',
+      heading: null,
+      contactName: 'School A',
+      documents: [
+        {
+          id: '7',
+          title: 'Supply list',
+          href: '/files/7',
+          fileType: 'PDF',
+          fileSize: '40 KB',
+          description: 'For grades 3 to 5.',
+          unchecked: true,
+        },
+      ],
+    },
+  ] as never
+
+  it('collects feed items, events and documents — never calendar names, dates or file details', () => {
+    const { seen, fn } = collect()
+    mapPageBlocks(blocks, fn)
+    expect(seen).toEqual([
+      'Picture day',
+      'Wear a smile.',
+      '',
+      'Board meeting',
+      'District office',
+      'Open to the public.',
+      'Supply list',
+      'For grades 3 to 5.',
+    ])
+  })
+
+  it('puts them back; links, dates and files untouched', () => {
+    const out = mapPageBlocks(blocks, shout) as unknown as [
+      { items: { title: string; href: string }[] },
+      { events: { title: string; location: string; dateLabel: string }[] },
+      { documents: { title: string; description: string; fileType: string }[] },
+    ]
+    expect(out[0].items[0]).toMatchObject({ title: 'PICTURE DAY', href: '/news/picture-day' })
+    expect(out[1].events[0]).toMatchObject({
+      title: 'BOARD MEETING',
+      location: 'DISTRICT OFFICE',
+      dateLabel: 'Thursday, December 10, 2026',
+    })
+    expect(out[2].documents[0]).toMatchObject({
+      title: 'SUPPLY LIST',
+      description: 'FOR GRADES 3 TO 5.',
+      fileType: 'PDF',
+    })
+  })
+})
+
+describe('mapPost — an announcement', () => {
+  const post = {
+    id: '1',
+    tenantId: '3',
+    title: 'Picture day',
+    slug: 'picture-day',
+    excerpt: 'Smile.',
+    body: [para(t('Thursday in the gym.'))],
+    publishedDate: null,
+    boardId: null,
+    tagIds: [],
+    image: { src: '/p.jpg', width: 1, height: 1, alt: 'The gym', srcSet: '' },
+    homeHostname: 'a.localhost',
+  }
+
+  it('collects its headline, summary, words and image alt — not its address', () => {
+    const { seen, fn } = collect()
+    mapPost(post as never, fn)
+    expect(seen).toEqual(['Picture day', 'Smile.', 'Thursday in the gym.', 'The gym'])
+  })
+
+  it('puts them back', () => {
+    const out = mapPost(post as never, shout)
+    expect(out).toMatchObject({ title: 'PICTURE DAY', excerpt: 'SMILE.', slug: 'picture-day' })
+    expect(out.image).toMatchObject({ alt: 'THE GYM' })
+  })
+})
+
+describe('mapSearchResults — what a search found', () => {
+  const results = [
+    {
+      id: 'page-1',
+      kind: 'page',
+      title: 'Enrollment',
+      href: '/enrollment',
+      siteName: null,
+      snippet: [{ text: 'enrollment', match: true }],
+      event: { when: 'Thursday', location: 'Gym' },
+      file: null,
+    },
+  ]
+
+  it('translates the title and an event’s place; the snippet stays the English that matched', () => {
+    const { seen, fn } = collect()
+    mapSearchResults(results as never, fn)
+    expect(seen).toEqual(['Enrollment', 'Gym'])
+    const out = mapSearchResults(results as never, shout)
+    expect(out[0]).toMatchObject({
+      title: 'ENROLLMENT',
+      href: '/enrollment',
+      snippet: [{ text: 'enrollment', match: true }],
+      event: { location: 'GYM' },
+    })
   })
 })
