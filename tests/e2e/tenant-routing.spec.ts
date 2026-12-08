@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 import { expectNoBlockingViolations } from './support/fixture-pages'
+import { dropPost, makePost } from './support/fixture-posts'
 
 /**
  * Tenant + locale delivery path (`02` §4.1, §5; `03` §2; `08` §5–6).
@@ -310,6 +311,59 @@ test.describe('languages — the preview (Phase 7 PR 2)', () => {
     await expect(page.getByRole('button', { name: '[es] Search' })).toBeVisible()
     await expect(page.getByRole('navigation', { name: '[es] Footer' })).toBeAttached()
     await expectNoBlockingViolations(page, 'body')
+  })
+
+  test('@a11y news: the list and a post, translated, each with the notice (PR 2c)', async ({
+    page,
+    baseURL,
+  }) => {
+    const title = `Picture day ${Date.now()}`
+    // Made through the admin's API, on the admin host — this block's baseURL is the school's site.
+    const admin = new URL(baseURL ?? 'http://localhost:3000')
+    admin.hostname = 'localhost'
+    const post = await makePost(admin.origin, { title, published: true })
+    try {
+      const { slug } = (await (await post.admin.get(`/api/posts/${post.id}?depth=0`)).json()) as {
+        slug: string
+      }
+      await page.goto('/es/news')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('[es] News')
+      await expect(page.getByRole('note')).toContainText('[es] This page was translated')
+      await expect(page.getByRole('link', { name: `[es] ${title}` })).toHaveAttribute(
+        'href',
+        `/es/news/${slug}`,
+      )
+
+      await page.goto(`/es/news/${slug}`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(`[es] ${title}`)
+      await expect(page.getByRole('main')).toContainText('[es] Body.')
+      await expect(page.getByRole('link', { name: '[es] All news' })).toHaveAttribute(
+        'href',
+        '/es/news',
+      )
+      await expect(
+        page.getByRole('note').getByRole('link', { name: '[es] Read this page in English' }),
+      ).toHaveAttribute('href', `/news/${slug}`)
+      await expectNoBlockingViolations(page, 'body')
+    } finally {
+      await dropPost(post)
+    }
+  })
+
+  test('@a11y search: in the English, says so; titles translated, snippets marked English (PR 2c)', async ({
+    page,
+  }) => {
+    await page.goto('/es/search?q=seeded')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('[es] Search')
+    await expect(page.getByText('[es] Search looks in the English pages')).toBeVisible()
+    await expect(page.getByText(/\[es\] \d+ results? for “seeded” on School A\./)).toBeVisible()
+    const first = page
+      .getByRole('listitem')
+      .filter({ has: page.locator('mark') })
+      .first()
+    await expect(first.getByRole('heading')).toContainText('[es] ')
+    await expect(first.locator('p[lang="en"]')).toContainText('seeded')
+    await expectNoBlockingViolations(page, 'main')
   })
 
   test('the <head> is translated too', async ({ request }) => {

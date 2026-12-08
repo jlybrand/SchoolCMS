@@ -8,7 +8,10 @@ import { Link } from '@/components/Link'
 import { PublishedDate } from '@/components/PublishedDate'
 import { RichText } from '@/components/RichText'
 import { Stack } from '@/components/Stack'
+import { TranslationNotice } from '@/components/TranslationNotice'
 import { getPostBySlug } from '@/content/posts'
+import { translatePost } from '@/content/translate'
+import { ui } from '@/lib/request-ui'
 import { documentTag, tenantTag } from '@/lib/cache-tags'
 import { localizedPath } from '@/lib/locales'
 import { formatPostDate, NEWS_PATH, postPath } from '@/lib/post-url'
@@ -41,7 +44,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const resolved = await resolve(await params)
   // A post that sends readers on has no page of its own to describe.
   if (!resolved || resolved.post.sendsReadersTo) return {}
-  const { site, post } = resolved
+  const { site } = resolved
+  // Described in the visitor's language (Phase 7 PR 2c).
+  const { post } = await translatePost(site.ctx, resolved.post)
   return buildPageMetadata({
     tenant: { name: site.siteName, hostname: site.tenant.hostname },
     page: {
@@ -62,16 +67,19 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function PostPage({ params }: { params: Promise<Params> }) {
   const resolved = await resolve(await params)
   if (!resolved) notFound()
-  const { site, post } = resolved
+  const { site } = resolved
   /**
    * A post that sends readers to a page on its site (Jason, 2026-12-08): to that page, in their
    * language — a 307, as a linked page's, since the choice can change. A page not live is "not
    * found", as for a linked page.
    */
-  if (post.sendsReadersTo) {
-    if (post.sendsReadersTo.path === null) notFound()
-    redirect(localizedPath(post.sendsReadersTo.path, site.ctx.locale))
+  const sends = resolved.post.sendsReadersTo
+  if (sends) {
+    if (sends.path === null) notFound()
+    redirect(localizedPath(sends.path, site.ctx.locale))
   }
+  // In the visitor's language (Phase 7 PR 2c), with the notice that says so.
+  const { post, notice } = await translatePost(site.ctx, resolved.post)
   const date = formatPostDate(post.publishedDate, site.ctx.locale)
 
   return (
@@ -82,6 +90,13 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
     >
       <Container>
         <Stack space="lg">
+          {notice ? (
+            <TranslationNotice
+              englishHref={postPath(post.slug)}
+              linkLabel={notice.linkLabel}
+              text={notice.text}
+            />
+          ) : null}
           <Stack space="xs">
             {/* The headline is the page's only `h1`; `RichText` clamps the body to h2 and below. */}
             <Heading level={PAGE_TITLE_LEVEL}>{post.title}</Heading>
@@ -98,7 +113,7 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
           ) : null}
           <RichText content={post.body} />
           <p>
-            <Link href={localizedPath(NEWS_PATH, site.ctx.locale)}>All news</Link>
+            <Link href={localizedPath(NEWS_PATH, site.ctx.locale)}>{ui().allNews}</Link>
           </p>
         </Stack>
       </Container>

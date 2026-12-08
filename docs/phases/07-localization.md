@@ -110,3 +110,26 @@ announcements', events' and documents' own words. PR 2d: glossary, `lang="en"`, 
 the component unit tests unchanged (English through `ui()` unset). `tests/e2e/tenant-routing.spec.ts`
 "the frame is translated too": skip link, the main menu's landmark and link (address kept), the
 search landmark and button, the footer landmark, axe.
+
+## 4. Announcements, events, documents, news and search (PR 2c)
+
+| File                            | Does                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/translation/tree.ts`   | `mapPageBlocks` now walks the data blocks' items: feed items (`mapNewsItems`: headline, summary, thumbnail alt), calendar events (title, location, notes — not calendar names, dates or times), documents (title, description — not file type or size). `mapPost` (headline, summary, body, image alt). `mapSearchResults` (title, an event's location; the snippet stays English) |
+| `src/content/translate.ts`      | `translatePost` → `{ post, notice }`; `translateNewsItems`; `translateSearchResults`; `getTranslationNotice` (the notice alone, for the news and search pages); a shared `translated(ctx, value, map)`                                                                                                                                                                             |
+| `src/lib/ui-strings.ts`         | Adds the document note (`{contact}`), the news pages' words, the search page's words — each count sentence whole per case (`noResultsAll`, `resultsSiteOne`, …), chosen with `Intl.PluralRules` — the result kinds, and `searchInEnglish`                                                                                                                                          |
+| `…/news/page.tsx`               | Items through `translateNewsItems`; title, empty text, metadata title from the list; the notice                                                                                                                                                                                                                                                                                    |
+| `…/news/[...slug]/page.tsx`     | `translatePost` for the body and `generateMetadata`; the notice above the headline (English link: the post's own address); "All news" from `ui()`. The send-readers-to-a-page redirect reads the untranslated post                                                                                                                                                                 |
+| `…/search/page.tsx`             | Search still runs over the English index (Jason, 2026-12-08, option 1): a translated page says so (`searchInEnglish`), translates the page's words and each result's title, and passes `snippetLang="en"`                                                                                                                                                                          |
+| `src/components/SearchResults/` | Kinds from `ui()`; `snippetLang` sets `lang` on each snippet (WCAG 3.1.2)                                                                                                                                                                                                                                                                                                          |
+| `src/blocks/DocumentList/`      | The not-checked note from `ui()`                                                                                                                                                                                                                                                                                                                                                   |
+
+Not translated: calendar subscription feeds (`.ics`), the files themselves (`08` §10), calendar,
+school and staff names. PR 2d: glossary, `lang="en"` on kept words, `<bdi>`.
+
+### Tests
+
+`tests/unit/translation/tree.test.ts` (data blocks, `mapPost`, `mapSearchResults`);
+`tests/e2e/tenant-routing.spec.ts`: `/es/news` (title, notice, a post's translated link) and the
+post page (headline, body, "All news", the notice's English link, axe); `/es/search` (the English
+note, the whole count sentence, a translated title, `lang="en"` snippet, axe).

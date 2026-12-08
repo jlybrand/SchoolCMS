@@ -5,7 +5,9 @@ import { Container } from '@/components/Container'
 import { Heading, PAGE_TITLE_LEVEL } from '@/components/Heading'
 import { NewsList } from '@/components/NewsList'
 import { Stack } from '@/components/Stack'
+import { TranslationNotice } from '@/components/TranslationNotice'
 import { listPosts } from '@/content/posts'
+import { getTranslationNotice, getUiStrings, translateNewsItems } from '@/content/translate'
 import { collectionTag, tenantTag } from '@/lib/cache-tags'
 import { NEWS_PATH, toNewsItems } from '@/lib/post-url'
 import { buildPageMetadata, indexingAllowed } from '@/lib/seo'
@@ -24,8 +26,6 @@ export const revalidate = 3600
 /** Enough to read down; more is an archive, which DD2 has not asked for. */
 const LIMIT = 50
 
-const TITLE = 'News'
-
 export async function generateMetadata({
   params,
 }: {
@@ -35,7 +35,12 @@ export async function generateMetadata({
   if (!site) return {}
   return buildPageMetadata({
     tenant: { name: site.siteName, hostname: site.tenant.hostname },
-    page: { title: TITLE, path: NEWS_PATH, body: [], seo: { title: null, description: null } },
+    page: {
+      title: (await getUiStrings(site.ctx.locale)).news,
+      path: NEWS_PATH,
+      body: [],
+      seo: { title: null, description: null },
+    },
     locale: site.ctx.locale,
     locales: site.settings.enabledLocales,
     indexable: indexingAllowed(process.env),
@@ -48,11 +53,17 @@ export default async function NewsPage({ params }: { params: Promise<SiteParams>
   const site = await resolveSite(await params)
   if (!site) notFound()
 
-  const items = toNewsItems(await listPosts(site.ctx, { limit: LIMIT }), {
+  const english = toNewsItems(await listPosts(site.ctx, { limit: LIMIT }), {
     siteTenantId: site.tenant.id,
     locale: site.ctx.locale,
     serverUrl: process.env.NEXT_PUBLIC_SERVER_URL ?? '',
   })
+  // In the visitor's language (Phase 7 PR 2c), with the notice that says so.
+  const [items, notice, words] = await Promise.all([
+    translateNewsItems(site.ctx, english),
+    getTranslationNotice(site.ctx),
+    getUiStrings(site.ctx.locale),
+  ])
 
   return (
     <SiteFrame
@@ -63,8 +74,15 @@ export default async function NewsPage({ params }: { params: Promise<SiteParams>
     >
       <Container>
         <Stack space="lg">
-          <Heading level={PAGE_TITLE_LEVEL}>{TITLE}</Heading>
-          <NewsList items={items} level={2} empty="There are no announcements yet." />
+          {notice ? (
+            <TranslationNotice
+              englishHref={NEWS_PATH}
+              linkLabel={notice.linkLabel}
+              text={notice.text}
+            />
+          ) : null}
+          <Heading level={PAGE_TITLE_LEVEL}>{words.news}</Heading>
+          <NewsList items={items} level={2} empty={words.noAnnouncements} />
         </Stack>
       </Container>
     </SiteFrame>

@@ -49,6 +49,36 @@ export const UI_STRINGS = {
   openInGoogleMaps: 'Open “{title}” in Google Maps',
   openOnCountyMap: 'Open “{title}” on Dorchester County’s map site',
 
+  documentNotChecked:
+    'This document may not be fully accessible. Contact {contact} for an accessible copy.',
+
+  // News (Phase 7 PR 2c).
+  news: 'News',
+  allNews: 'All news',
+  noAnnouncements: 'There are no announcements yet.',
+
+  // The search page (Phase 7 PR 2c). Search looks in the English (Jason, 2026-12-08), and says so.
+  searchInEnglish: 'Search looks in the English pages, so English words work best.',
+  searchHint: 'Type a word or two, like “enrollment” or “bus routes”.',
+  searchAgain: 'Search again',
+  searchAllSites: 'Search all DD2 sites',
+  searchOneSite: 'Search {site}',
+  searchOnlySite: 'Search only {site}',
+  noResultsAll: 'No results for “{query}” across all DD2 sites.',
+  noResultsSite: 'No results for “{query}” on {site}.',
+  resultsAllOne: '{count} result for “{query}” across all DD2 sites.',
+  resultsAllMany: '{count} results for “{query}” across all DD2 sites.',
+  resultsSiteOne: '{count} result for “{query}” on {site}.',
+  resultsSiteMany: '{count} results for “{query}” on {site}.',
+  searchResultPages: 'Search result pages',
+  previousPage: 'Previous page',
+  nextPage: 'Next page',
+  pageOfPages: 'Page {page} of {pages}',
+  kindPage: 'Page',
+  kindPost: 'Announcement',
+  kindEvent: 'Event',
+  kindDocument: 'Document',
+
   // The calendar.
   allDay: 'All day',
   noEventsChosen: 'No events from the chosen calendars.',
