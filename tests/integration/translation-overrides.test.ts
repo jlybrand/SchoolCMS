@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { getUiStrings } from '@/content/translate'
+import { getSiteSentences } from '@/content/translation-screen'
 import { translationKey } from '@/lib/translation/translate'
 import { UI_STRINGS } from '@/lib/ui-strings'
 
@@ -142,5 +143,55 @@ describe('a correction keeps every formatted or linked part', () => {
       overrideAccess: false,
     })
     expect(made.text).toBe('Traiga el <t1>formulario de permiso</t1>.')
+  })
+})
+
+/**
+ * "Site words and menus" (Phase 7 PR 3b; Jason, 2026-12-09): what no single page owns — the site's
+ * own words, the translation notice, and every site's menu labels, once each.
+ */
+describe('the site-wide list', () => {
+  it('lists the site’s own words, the notice and the menus’ labels, once each', async () => {
+    const rows = await getSiteSentences('es', null)
+    const sources = rows.map((row) => row.source)
+    expect(sources).toContain(UI_STRINGS.moreNews)
+    expect(sources).toContain(UI_STRINGS.searchThisSite)
+    expect(sources.some((s) => s.startsWith('This page was translated automatically'))).toBe(true)
+    expect(sources).toContain('Staff email')
+    expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length)
+  })
+
+  it('in alphabetical order of the English (Jason, 2026-12-09)', async () => {
+    const sources = (await getSiteSentences('es', null)).map((row) => row.source)
+    const sorted = [...sources].sort((a, b) =>
+      a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }),
+    )
+    expect(sources).toEqual(sorted)
+  })
+
+  it('finds by English words, ignoring case', async () => {
+    const rows = await getSiteSentences('es', 'staff EMAIL')
+    expect(rows.map((row) => row.source)).toEqual(['Staff email'])
+  })
+
+  it('shows a correction where there is one', async () => {
+    const made = await payload.create({
+      collection: 'translation-overrides',
+      data: correction(UI_STRINGS.searchThisSite, 'Buscar en este sitio') as never,
+      overrideAccess: true,
+    })
+    try {
+      const [row] = await getSiteSentences('es', UI_STRINGS.searchThisSite)
+      expect(row).toMatchObject({
+        correction: 'Buscar en este sitio',
+        correctionId: String(made.id),
+      })
+    } finally {
+      await payload.delete({
+        collection: 'translation-overrides',
+        id: made.id,
+        overrideAccess: true,
+      })
+    }
   })
 })

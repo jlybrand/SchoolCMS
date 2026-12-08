@@ -130,6 +130,55 @@ adminTest.describe('correcting a translation', () => {
   )
 })
 
+adminTest.describe('site words and menus (PR 3b)', () => {
+  adminTest.skip(credentials === null, SKIP)
+
+  adminTest(
+    '@a11y found by its English, corrected, shown on every site, removed',
+    async ({ page, baseURL }) => {
+      const about = siteUrl(baseURL, SCHOOL_HOSTNAME, '/es/about')
+      const skip = page.locator('a[href="#main-content"]').first()
+      // The site's own words once in Spanish, so the (fake) engine's translations are stored.
+      await page.goto(about)
+      await expect(skip).toHaveText('[es] Skip to main content')
+
+      // Where the side menu's "Translations" leads (its link is checked in side-nav.spec.ts).
+      await page.goto('/admin/translations')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Site words and menus')
+      await expect(page.getByRole('link', { name: 'Words to keep in English' })).toHaveAttribute(
+        'href',
+        '/admin/collections/glossary-terms',
+      )
+      await page.getByLabel('Find English words').fill('skip to main')
+      await page.getByRole('button', { name: 'Find', exact: true }).click()
+      const row = page.getByRole('row').filter({ hasText: 'Skip to main content' })
+      await expect(row).toContainText('Machine translation', { timeout: 20_000 })
+      await expect(page.getByRole('row')).toHaveCount(2) // the header and this one
+      await expectNoBlockingViolations(page, '#translations')
+
+      const corrected = `Ir al contenido ${Date.now()}`
+      await row.getByRole('button', { name: /^Correct/ }).click()
+      await row.getByRole('textbox', { name: 'Correction in Español' }).click()
+      await page.keyboard.press('Control+A')
+      await page.keyboard.type(corrected)
+      await row.getByRole('button', { name: 'Save correction' }).click()
+      await expect(row).toContainText('Corrected by the district', { timeout: 20_000 })
+
+      try {
+        await expect(async () => {
+          await page.goto(about)
+          await expect(skip).toHaveText(corrected, { timeout: 2_000 })
+        }).toPass({ timeout: 20_000 })
+      } finally {
+        await page.goto('/admin/translations?q=skip+to+main')
+        const again = page.getByRole('row').filter({ hasText: 'Skip to main content' })
+        await again.getByRole('button', { name: /^Remove correction/ }).click()
+        await expect(again).toContainText('Machine translation', { timeout: 20_000 })
+      }
+    },
+  )
+})
+
 schoolTest.describe('a school manager', () => {
   schoolTest.skip(credentials === null, SKIP)
 

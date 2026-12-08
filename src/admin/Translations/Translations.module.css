@@ -114,3 +114,30 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.search input[type='search'] {
+  min-inline-size: 16rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 4px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-elevation-800);
+  font: inherit;
+}
+
+.search input[type='search']:focus-visible {
+  outline: 2px solid var(--theme-elevation-800);
+  outline-offset: 2px;
+}
+
+.search :global(.btn) {
+  margin: 0;
+}

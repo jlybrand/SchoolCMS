@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { DEFAULT_LOCALE } from '@/lib/locales'
+import { UI_STRINGS } from '@/lib/ui-strings'
 import { translationKey } from '@/lib/translation/translate'
 import { mapPageHead, type TextFn } from '@/lib/translation/tree'
 
@@ -77,14 +78,29 @@ export const getDocumentSentences = async (
     title = post.title
   }
 
+  // The notice is the site's own sentence, not this document's (Jason, 2026-12-09: not listed here).
+  const notice = new Set([NOTICE.text, NOTICE.linkLabel])
+  return {
+    title,
+    sentences: await rowsFor(
+      texts.filter((text) => !notice.has(text.trim())),
+      locale,
+    ),
+  }
+}
+
+/**
+ * Sentences to rows, once each by key, in the order given: each with its correction (and id) and
+ * the machine's stored translation in `locale`. Shared by both screens.
+ */
+const rowsFor = async (texts: readonly string[], locale: string): Promise<SentenceRow[]> => {
+  const payload = await getPayload({ config })
   const glossary = await getGlossary()
   const seen = new Set<string>()
   const unique: { key: string; source: string }[] = []
-  // The notice is the site's own sentence, not this document's (Jason, 2026-12-09: not listed here).
-  const notice = new Set([NOTICE.text, NOTICE.linkLabel])
   for (const text of texts) {
     const source = text.trim()
-    if (source === '' || notice.has(source) || !/\p{L}/u.test(source)) continue
+    if (source === '' || !/\p{L}/u.test(source)) continue
     const key = translationKey(source, glossary)
     if (seen.has(key)) continue
     seen.add(key)
@@ -110,14 +126,48 @@ export const getDocumentSentences = async (
       { id: String(doc.id), text: String(doc.text) },
     ]),
   )
-  return {
-    title,
-    sentences: unique.map(({ key, source }) => ({
-      key,
-      source,
-      correctionId: byKey.get(key)?.id ?? null,
-      correction: byKey.get(key)?.text ?? null,
-      machine: machine.get(key) ?? null,
-    })),
-  }
+  return unique.map(({ key, source }) => ({
+    key,
+    source,
+    correctionId: byKey.get(key)?.id ?? null,
+    correction: byKey.get(key)?.text ?? null,
+    machine: machine.get(key) ?? null,
+  }))
+}
+
+/**
+ * "SITE WORDS AND MENUS" (Phase 7 PR 3b; Jason, 2026-12-09) — what no single page owns: the site's
+ * own words (`UI_STRINGS`), the translation notice, and every site's menu labels, once each (a
+ * label is one translation for every site that uses it), A to Z by the English. `query` keeps
+ * those whose English holds it, case ignored.
+ */
+export const getSiteSentences = async (
+  locale: string,
+  query: string | null,
+): Promise<SentenceRow[]> => {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.find({
+    collection: 'navigation',
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    select: { primary: true, utility: true, footer: true },
+  })
+  const labels = docs.flatMap((doc) =>
+    (['primary', 'utility', 'footer'] as const).flatMap((menu) =>
+      (Array.isArray(doc[menu]) ? doc[menu] : []).map((link) =>
+        typeof (link as { label?: unknown }).label === 'string'
+          ? (link as { label: string }).label
+          : '',
+      ),
+    ),
+  )
+  const texts = [...Object.values(UI_STRINGS), NOTICE.text, NOTICE.linkLabel, ...labels]
+  const wanted = query?.trim().toLowerCase() ?? ''
+  const matching =
+    wanted === '' ? texts : texts.filter((text) => text.toLowerCase().includes(wanted))
+  // A-to-Z by the English (Jason, 2026-12-09), case ignored, numbers in number order.
+  return (await rowsFor(matching, locale)).sort((a, b) =>
+    a.source.localeCompare(b.source, 'en', { sensitivity: 'base', numeric: true }),
+  )
 }

@@ -188,3 +188,25 @@ language; a correction reaches the site with no engine; a lost part refused by a
 `tests/e2e/translations-screen.spec.ts` (from the toolbar; correct a sentence, axe with the editor
 open, shown on the Spanish page; a linked sentence retyped wholesale refused in words; removed;
 a school manager sent home).
+
+### Site words and menus (PR 3b)
+
+Jason, 2026-12-09: a follow-up to PR 3, for what no single page owns.
+
+- `src/content/translation-screen.ts` `getSiteSentences(locale, query)` — `UI_STRINGS`, the
+  notice's two sentences, and every site's menu labels (`navigation` primary, utility, footer),
+  once each by key, A to Z by the English (Jason, 2026-12-09); `query` keeps those whose English holds it, case ignored. Rows come from the
+  same `rowsFor` as a page's.
+- `TranslationsView` with no `id`: heading "Site words and menus", a GET search ("Find English
+  words", `q`), language links keeping `q`, the same `SentenceRow`s. A page's screen links to it.
+  It links to "Words to keep in English".
+- `src/admin/Nav/action-menu.ts`: a district-only "Translations" item (`nav-menu-translations`,
+  after Users) opening it, current on any Translations screen; it covers `translation-overrides`
+  in "Everything else" (Jason, 2026-12-09). "Words to keep in English" stays under "Everything
+  else".
+
+Tests: `tests/unit/admin/action-menu.test.ts` (the item, its place, current on the screen);
+`tests/e2e/side-nav.spec.ts` (the menu's items and the link);
+`tests/integration/translation-overrides.test.ts` "the site-wide list" (contents, search, a
+correction shown); `tests/e2e/translations-screen.spec.ts` "site words and menus" (found by
+search, axe, corrected, shown on the Spanish page's skip link, removed).

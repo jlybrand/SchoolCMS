@@ -5,7 +5,7 @@ import type { AdminViewServerProps } from 'payload'
 
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import { getDocumentSentences } from '@/content/translation-screen'
+import { getDocumentSentences, getSiteSentences } from '@/content/translation-screen'
 import { LOCALE_NAMES, TIER_1_LOCALES } from '@/lib/locales'
 
 import { SentenceRow } from './SentenceRow'
@@ -20,6 +20,9 @@ import styles from './Translations.module.css'
  * Each row corrects in the usual text editor (Jason, 2026-12-09; `SentenceRow`, `CorrectionEditor`).
  * The pipeline's tags never show: formatted and linked words are marked instead (`readableParts`).
  * The notice is the site's own sentence and is not listed (Jason, 2026-12-09).
+ *
+ * With no page or post chosen, "Site words and menus" (PR 3b): the site's own words, the notice and
+ * every site's menu labels (`getSiteSentences`), with a search box over the English.
  *
  * District only (`08` §9). A school manager is sent home; corrections refuse them independently.
  */
@@ -36,21 +39,57 @@ export const TranslationsView = async ({ initPageResult, searchParams }: AdminVi
 
   const collection = searchValue(searchParams?.collection) === 'posts' ? 'posts' : 'pages'
   const id = searchValue(searchParams?.id)
+  const query = searchValue(searchParams?.q)
   const requested = searchValue(searchParams?.locale)
   const locale = requested && TIER_1_LOCALES.includes(requested) ? requested : TIER_1_LOCALES[0]!
-  const href = (code: string) =>
-    `/admin/translations?collection=${collection}&id=${encodeURIComponent(id ?? '')}&locale=${code}`
-
-  const found = id ? await getDocumentSentences({ collection, id }, locale) : null
   const language = LOCALE_NAMES[locale] ?? locale
+
+  /** One page or post — or, with none chosen, "Site words and menus" (PR 3b). */
+  const forDocument = id !== null && id !== ''
+  const found = forDocument ? await getDocumentSentences({ collection, id }, locale) : null
+  const rows = forDocument ? (found?.sentences ?? null) : await getSiteSentences(locale, query)
+  const href = (code: string) => {
+    const params = new URLSearchParams(
+      forDocument
+        ? { collection, id, locale: code }
+        : { locale: code, ...(query ? { q: query } : {}) },
+    )
+    return `/admin/translations?${params.toString()}`
+  }
 
   return (
     <Gutter>
       <div className={styles.view} id="translations">
         <h1 className={styles.title}>
-          Translations{found ? <span className={styles.of}>: {found.title}</span> : null}
+          Translations
+          <span className={styles.of}>
+            : {forDocument ? (found?.title ?? 'not on the website') : 'Site words and menus'}
+          </span>
         </h1>
-        {found === null ? (
+        {forDocument ? (
+          <p>
+            <Link href={`/admin/translations?locale=${locale}`}>Site words and menus</Link> — the
+            words every page shares, and every menu.
+          </p>
+        ) : (
+          <>
+            <p>
+              The site&rsquo;s own words — buttons, labels, the translation notice — and every
+              site&rsquo;s menus. Correcting one corrects it on every site. Names the translations
+              leave in English are in{' '}
+              <Link href="/admin/collections/glossary-terms">Words to keep in English</Link>.
+            </p>
+            <form action="/admin/translations" className={styles.search} method="get" role="search">
+              <input name="locale" type="hidden" value={locale} />
+              <label htmlFor="translations-q">Find English words</label>
+              <input defaultValue={query ?? ''} id="translations-q" name="q" type="search" />
+              <button className="btn btn--style-secondary btn--size-small" type="submit">
+                Find
+              </button>
+            </form>
+          </>
+        )}
+        {rows === null ? (
           <p>
             Open this from a page or post that is on the website. A draft has nothing translated
             yet.
@@ -73,27 +112,33 @@ export const TranslationsView = async ({ initPageResult, searchParams }: AdminVi
                 ))}
               </ul>
             </nav>
-            <table className={styles.table}>
-              <caption className={styles.caption}>
-                Each sentence of this {collection === 'posts' ? 'post' : 'page'}, in English and in{' '}
-                {language}. Highlighted words are formatted or a link.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">English</th>
-                  <th scope="col">{language}</th>
-                  <th scope="col">From</th>
-                  <th scope="col">
-                    <span className={styles.hidden}>Correct</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {found.sentences.map((row) => (
-                  <SentenceRow key={row.key} language={language} locale={locale} row={row} />
-                ))}
-              </tbody>
-            </table>
+            {rows.length === 0 ? (
+              <p role="status">Nothing matches “{query}”.</p>
+            ) : (
+              <table className={styles.table}>
+                <caption className={styles.caption}>
+                  {forDocument
+                    ? `Each sentence of this ${collection === 'posts' ? 'post' : 'page'}, in English and in ${language}.`
+                    : `The site's own words and the menus, in English and in ${language}.`}{' '}
+                  Highlighted words are formatted or a link.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">English</th>
+                    <th scope="col">{language}</th>
+                    <th scope="col">From</th>
+                    <th scope="col">
+                      <span className={styles.hidden}>Correct</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <SentenceRow key={row.key} language={language} locale={locale} row={row} />
+                  ))}
+                </tbody>
+              </table>
+            )}
           </>
         )}
       </div>
