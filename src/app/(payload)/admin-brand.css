@@ -68,8 +68,13 @@
   color-scheme: dark;
 }
 
-/* Payload's primary button (Save, Publish, Log in, Create New …). */
-.btn--style-primary {
+/*
+ * Payload's primary button (Save, Publish, Log in, Create New …). Not when disabled: this rule is
+ * outside Payload's layer, so it would beat Payload's own greyed-out look
+ * (`.btn--style-primary.btn--disabled`) and leave a disabled button in the brand fill (Jason,
+ * 2026-12-08).
+ */
+.btn--style-primary:not(.btn--disabled) {
   --bg-color: var(--dd2-brand-accent);
   --color: var(--dd2-brand-on-accent);
   --hover-bg: var(--dd2-brand-accent-hover);

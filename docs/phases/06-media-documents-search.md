@@ -1419,6 +1419,17 @@ the header (`send-for-approval.css`) — at 16px they had wrapped over Live Prev
   in the `.end` group just before the save controls. Tests: `live-preview.spec.ts` "Live Preview
   keeps …" (each button's centre is the button, not the pane; the stuck pane ends at the bar);
   `page-toolbar.spec.ts` (the gear has no text and sits beside Publish).
+- **Send for approval only with a change (2026-12-08).** `hasChangeToSend`
+  (`src/admin/SendForApproval/review-status.ts`, unit-tested) greys the button out as Publish's
+  `nothingToPublish` does: active before the first save, after anything typed this visit (sticky,
+  as autosave clears `modified`), on `editing` and `changes-requested`, and on a never-live page;
+  greyed out on a live page with nothing pending and on `submitted`/`scheduled` until something is
+  typed. A send counts as `submitted` until the page reloads. No extra text: the status line says
+  which state it is. Tests: `send-for-approval.spec.ts` "only with a change".
+  Greyed out, both it and Publish now look it: they carry Payload's own `btn--disabled` class with
+  the `disabled` attribute, as Payload's `Button` does — the attribute alone left the dark fill and
+  the pointer. `tests/e2e/support/button-look.ts` measures it (cursor, fill ≥ 3:1 from active) in
+  `send-for-approval.spec.ts` and `page-publish.spec.ts`.
 - **Send for approval asks for a comment.** `SendButton` opens a native `<dialog>` in the Publish
   dialog's styles: "Comment for the district" (optional; sent as `changeComment`), then **Send for
   approval** (`#send-for-approval-confirm`) or Cancel. A post with no words is refused before the

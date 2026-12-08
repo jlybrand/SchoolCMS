@@ -96,6 +96,7 @@ export const PagePublishControl = () => {
    */
   const nothingToPublish =
     state.live && !state.scheduled && !modified && (unpublishedVersionCount ?? 0) <= 0
+  const disabled = nothingToPublish || uploadStatus === 'uploading'
 
   const send = useCallback(
     async (overrides: Record<string, unknown>, draft: boolean) => {
@@ -157,8 +158,9 @@ export const PagePublishControl = () => {
   return (
     <>
       <button
-        className="btn btn--style-primary btn--size-medium"
-        disabled={nothingToPublish || uploadStatus === 'uploading'}
+        // Payload's own `btn--disabled` greys it out (Jason, 2026-12-08); `disabled` stops it.
+        className={`btn btn--style-primary btn--size-medium${disabled ? ' btn--disabled' : ''}`}
+        disabled={disabled}
         id="action-publish"
         onClick={openDialog}
         type="button"

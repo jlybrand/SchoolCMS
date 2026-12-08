@@ -139,3 +139,34 @@ export const NEEDS_WORDS =
  */
 export const sendRefusal = (collection: string | undefined, body: unknown): string | null =>
   collection === 'posts' && toRichText(body).length === 0 ? NEEDS_WORDS : null
+
+export type ChangeToSendInput = {
+  /** False before the first save: sending is what saves it. */
+  saved: boolean
+  /** Whether a version is on the website. */
+  live: boolean
+  /** The stored review state (`src/access/review-state.ts`). */
+  reviewState: unknown
+  /**
+   * Typed in during this visit. Sticky: autosave leaves the form unmodified again a moment after
+   * each edit, and the form's review state is the one it loaded with until the page reloads.
+   */
+  edited: boolean
+}
+
+/**
+ * Whether Send for approval is active (Jason, 2026-12-02: "only active when the page or post has
+ * a change"), as the district's Publish already is (`PagePublishControl`'s `nothingToPublish`).
+ *
+ * - Something typed this visit, a save not yet sent (`editing`), or a page sent back
+ *   (`changes-requested`, resent once it is answered): yes.
+ * - Waiting (`submitted`) or approved (`scheduled`), untouched: no — it is already with the
+ *   district. Edits while waiting join the pending change, so pressing again is harmless.
+ * - Nothing pending: only if nothing is live — then the page itself is the change.
+ */
+export const hasChangeToSend = (input: ChangeToSendInput): boolean => {
+  if (!input.saved || input.edited) return true
+  if (input.reviewState === 'editing' || input.reviewState === 'changes-requested') return true
+  if (input.reviewState === 'submitted' || input.reviewState === 'scheduled') return false
+  return !input.live
+}

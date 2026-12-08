@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   describeReview,
+  hasChangeToSend,
   NEEDS_WORDS,
   publishControlFor,
   sendRefusal,
@@ -204,5 +205,39 @@ describe('describeReview — not saved yet', () => {
       heading: 'Not saved yet',
       detail: 'It is saved when you send it for approval.',
     })
+  })
+})
+
+/**
+ * Send for approval is active only when there is a change to send (Jason, 2026-12-02), as the
+ * district's Publish already is. "A change" is read from what is stored — the review state and
+ * whether the page is live — plus what this visit typed, because autosave leaves the form
+ * unmodified again a moment after each edit.
+ */
+describe('hasChangeToSend — when Send for approval is active', () => {
+  const base = { saved: true, live: true, reviewState: null, edited: false }
+
+  it.each<[string, Partial<Parameters<typeof hasChangeToSend>[0]>, boolean]>([
+    ['a new page, not saved yet', { saved: false, live: false }, true],
+    ['live, nothing pending, untouched', {}, false],
+    ['live, nothing pending, typed in this visit', { edited: true }, true],
+    ['saved by the school but not sent (editing)', { reviewState: 'editing' }, true],
+    ['sent back with a note (changes requested)', { reviewState: 'changes-requested' }, true],
+    ['waiting for approval, untouched', { reviewState: 'submitted' }, false],
+    ['waiting for approval, typed in this visit', { reviewState: 'submitted', edited: true }, true],
+    ['approved and scheduled, untouched', { reviewState: 'scheduled' }, false],
+    [
+      'approved and scheduled, typed in this visit',
+      { reviewState: 'scheduled', edited: true },
+      true,
+    ],
+    ['never live, nothing pending (a district draft)', { live: false }, true],
+    [
+      'an unknown stored state on a live page reads as nothing pending',
+      { reviewState: 'odd' },
+      false,
+    ],
+  ])('%s', (_, input, expected) => {
+    expect(hasChangeToSend({ ...base, ...input })).toBe(expected)
   })
 })

@@ -144,8 +144,13 @@ schoolTest.describe('the school’s note', () => {
             timeout: 20_000,
           })
           .toBe('New lunch menu.')
-        // Sent: the dialog closes, and the comment is cleared for the next time.
+        // Sent: the dialog closes, and the comment is cleared for the next time — which needs a
+        // change to send (Jason, 2026-12-02: greyed out until there is one).
         await expect(dialog).toBeHidden()
+        await expect(send).toBeDisabled()
+        await page.locator('#field-layout .ContentEditable__root').first().click()
+        await page.keyboard.press('Control+End')
+        await page.keyboard.type(' And the snack list.')
         await send.click()
         await expect(dialog.getByLabel('Comment for the district')).toHaveValue('')
       } finally {
