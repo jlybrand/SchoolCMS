@@ -16,9 +16,17 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /**
- * Every platform language, read in Arabic — four scripts on one row, each link with its own
- * `lang`. Narrow the preview to 320px and it wraps without losing one.
+ * Every platform language, read in Arabic — the button names Arabic in Arabic, and the list opens
+ * from the end of the line, which is the left. Each link has its own `lang`.
  */
 export const EveryLanguage: Story = {
   args: { locales: ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar'], locale: 'ar' },
+}
+
+/** Open, as a visitor sees it after pressing the button. */
+export const Open: Story = {
+  args: { locales: ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar'], locale: 'es' },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector('summary')?.click()
+  },
 }

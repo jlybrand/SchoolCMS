@@ -121,6 +121,11 @@ Source content (en)
 
 - Locale variants live under a path prefix: `/es/...`, `/ar/...`. **Not** a cookie-varied
   response — one URL, one cached artifact, so edge caching stays intact.
+  *Confirmed by Jason, 2026-12-08*, after weighing a same-URL page served by cookie and a
+  Weglot-style in-browser swap. The reasons are engineering ones: edge caching (above all on an
+  emergency spike, when a cookie-varied page would send every non-English reader to the origin),
+  links that carry their language, and nothing depending on a script. WCAG does not require it —
+  3.1.1 is about `<html lang>`, which a same-URL page can set too.
 - English is served at the unprefixed path.
 - **No automatic redirect on `Accept-Language`.** It breaks caching, surprises returning
   visitors, and strands anyone whose browser locale differs from their preference. Offer a
@@ -140,8 +145,12 @@ These are WCAG criteria, not polish:
 - **`lang` on inline foreign-language content** — school names, proper nouns, and glossary
   terms that remain in English inside a translated page (3.1.2 Language of Parts). The
   glossary (§6) is what makes this mechanical rather than manual.
-- **`dir="rtl"`** on `<html>` for Arabic and any future RTL locale.
-- **Language switcher** lists each language **in its own script and language** — Español,
+- **`dir="rtl"`** on `<html>` for Arabic and any future RTL locale — the whole layout mirrors,
+  not only the text (*confirmed by Jason, 2026-12-08*: it is what Arabic readers expect, and a
+  half-flipped page reads in a different order than it looks — 1.3.2).
+- **Language switcher** — a drop-down (Jason, 2026-12-08): a button naming the language being
+  read opens the list; never a `<select>` that loads the page on change (3.2.2). It lists each
+  language **in its own script and language** — Español,
   简体中文, 한국어, Português, العربية — with `lang` on each option. Never flag icons; never
   "translate this page" as the only affordance.
 - Machine-translated Tier 2 content carries a visible, translated disclosure.

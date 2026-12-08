@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { fakeEngine, type TranslationEngine } from '@/lib/translation/engine'
+import { engineFromEnv, fakeEngine, type TranslationEngine } from '@/lib/translation/engine'
 import { sourceHash } from '@/lib/translation/source'
 import { memoryStore } from '@/lib/translation/store'
 import { translateAll } from '@/lib/translation/translate'
@@ -256,4 +256,17 @@ describe('fakeEngine', () => {
       '[zh-Hans] Two',
     ])
   })
+})
+
+describe('engineFromEnv', () => {
+  it('the fake engine only when asked for by name', () => {
+    expect(engineFromEnv({ TRANSLATION_ENGINE: 'fake' })).toBe(fakeEngine)
+  })
+
+  it.each([[{}], [{ TRANSLATION_ENGINE: '' }], [{ TRANSLATION_ENGINE: 'azure' }]])(
+    'otherwise none — pages stay English, nothing is stored (%o)',
+    (env) => {
+      expect(engineFromEnv(env)).toBeNull()
+    },
+  )
 })

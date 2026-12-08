@@ -2,6 +2,8 @@ import { getPayload } from 'payload'
 
 import config from '@payload-config'
 
+import { servedLocales } from '@/lib/locales'
+
 import { toSiteSettings } from './site-settings'
 import type { ContentContext, SiteSettings } from './types'
 
@@ -37,5 +39,9 @@ export const getSettings = async (ctx: Pick<ContentContext, 'tenant'>): Promise<
     overrideAccess: true,
   })
 
-  return toSiteSettings(docs[0])
+  /**
+   * The languages served: English only, unless the development and test preview switch is on
+   * (`servedLocales`, Phase 7 PR 2) — until switching languages on is decided (PR 6).
+   */
+  return { ...toSiteSettings(docs[0]), enabledLocales: servedLocales(process.env) }
 }

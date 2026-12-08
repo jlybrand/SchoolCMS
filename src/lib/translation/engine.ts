@@ -32,3 +32,12 @@ export const fakeEngine: TranslationEngine = {
   maxBatch: 100,
   translate: async (texts, locale) => texts.map((text) => `[${locale}] ${text}`),
 }
+
+/**
+ * The engine this server uses, from its environment: `TRANSLATION_ENGINE=fake` in development and
+ * tests; nothing otherwise until a real engine's client exists — then pages stay English and
+ * nothing is stored (`translateAll` with no engine).
+ */
+export const engineFromEnv = (
+  env: Readonly<Record<string, string | undefined>>,
+): TranslationEngine | null => (env.TRANSLATION_ENGINE === 'fake' ? fakeEngine : null)

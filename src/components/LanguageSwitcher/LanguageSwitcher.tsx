@@ -18,6 +18,13 @@ import styles from './LanguageSwitcher.module.css'
  *
  * Built from the page's resolved path rather than the requested one, so every link points at
  * this page in another language. The language being read is marked current: it IS this page.
+ *
+ * A DROP-DOWN (Jason, 2026-12-08): a button showing the language being read — a globe and its
+ * name in its own script — opens the list. `<details>`/`<summary>`: a button to assistive
+ * technology, announced expanded or collapsed, opened by keyboard, and working with no JavaScript.
+ * Not a `<select>` that loads the page when an option is chosen: that changes the page on input
+ * (WCAG 3.2.2). The globe is non-directional, so it does not mirror; the list opens from the end
+ * of the line, which is the left in Arabic.
  */
 
 export type LanguageSwitcherProps = {
@@ -43,21 +50,62 @@ export const LanguageSwitcher = ({
   if (locales.length < 2) return null
 
   return (
-    <nav aria-label={label}>
-      <ul className={styles.list}>
-        {locales.map((code) => (
-          <li key={code}>
-            <Link
-              current={code === locale}
-              href={localizedPath(currentPath, code)}
-              hrefLang={code}
-              lang={code}
-            >
-              {LOCALE_NAMES[code] ?? code}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <nav aria-label={label} className={styles.switcher}>
+      <details className={styles.details}>
+        <summary className={styles.summary}>
+          <GlobeIcon />
+          <span lang={locale}>{LOCALE_NAMES[locale] ?? locale}</span>
+          <ChevronIcon />
+        </summary>
+        <ul className={styles.list}>
+          {locales.map((code) => (
+            <li key={code}>
+              <Link
+                current={code === locale}
+                href={localizedPath(currentPath, code)}
+                hrefLang={code}
+                lang={code}
+              >
+                {LOCALE_NAMES[code] ?? code}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
     </nav>
   )
 }
+
+const GlobeIcon = () => (
+  <svg
+    aria-hidden="true"
+    className={styles.icon}
+    fill="none"
+    focusable="false"
+    height="18"
+    stroke="currentColor"
+    strokeWidth="2"
+    viewBox="0 0 24 24"
+    width="18"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z" />
+  </svg>
+)
+
+/** Points down: it opens below, in either direction. */
+const ChevronIcon = () => (
+  <svg
+    aria-hidden="true"
+    className={styles.chevron}
+    fill="none"
+    focusable="false"
+    height="14"
+    stroke="currentColor"
+    strokeWidth="2"
+    viewBox="0 0 24 24"
+    width="14"
+  >
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+)

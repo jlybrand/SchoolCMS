@@ -16,6 +16,6 @@ in `starterDocs/` and `CLAUDE.md`; it is deliberately not repeated here.
 | `04-approval-and-admin-planes.md` | Phase 4 — approval + admin planes       | review state, school plane, approval queue + diff, auto-approval grants, page history, emails + digest, GraphQL gates, whole-screen admin axe, close-out |
 | `05-content-modules.md`           | Phase 5 — core content modules          | the audit trail                                                                                                                                          |
 | `06-media-documents-search.md`    | Phase 6 — media, documents, search      | the Resources library, image and document blocks, site search                                                                                            |
-| `07-localization.md`              | Phase 7 — localization pipeline         | the translation engine and store (PR 1)                                                                                                                  |
+| `07-localization.md`              | Phase 7 — localization pipeline         | the translation engine and store (PR 1), translated pages + the language drop-down (PR 2a)                                                               |
 
 A phase's document is written or updated as part of that phase's PR.
