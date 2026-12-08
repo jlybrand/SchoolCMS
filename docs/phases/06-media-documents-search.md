@@ -1578,3 +1578,16 @@ Tests: `tests/unit/access/post-hooks.test.ts`, `tests/unit/admin/send-for-approv
 `tests/integration/post-redirect.test.ts` (another site's page refused for both roles, a school's
 send with no page refused on `linkTarget`, the address and the sitemap); `tests/e2e/post-redirect.spec.ts`
 (the form, the send refusal, axe on both fields, the 307).
+
+## 27. The dashboard icon resets "Filter by Tenant" (Jason, 2026-12-08)
+
+`src/admin/Nav/DashboardNavLink.tsx`: on click, the multi-tenant plugin's
+`useTenantSelection().setTenant({ id: undefined, refresh: current })` — the plugin's own reset,
+which deletes its `payload-tenant` cookie, so the dashboard and every screen after it list all
+sites. Only when the user has more than one site to choose from and one is chosen: a school
+manager's one site stays (the plugin would re-choose it and refresh). The click only asks
+(`resetAsked`, module-level); the reset runs on arrival at `/admin`, with a refresh — from an open
+page or post the plugin's `TenantField` puts the select back on the document's site whenever the
+selection changes while its form is on screen. Already on the dashboard, it runs at once. Tests: `tests/e2e/dashboard-nav.spec.ts` (district: cleared from a list screen and
+from the dashboard itself, chosen in the select, and from an open page and post — the select shows no
+site and the cookie is gone; school: their site stays chosen).
