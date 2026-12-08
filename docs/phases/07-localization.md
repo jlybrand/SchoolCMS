@@ -133,3 +133,28 @@ school and staff names. PR 2d: glossary, `lang="en"` on kept words, `<bdi>`.
 `tests/e2e/tenant-routing.spec.ts`: `/es/news` (title, notice, a post's translated link) and the
 post page (headline, body, "All news", the notice's English link, axe); `/es/search` (the English
 note, the whole count sentence, a translated title, `lang="en"` snippet, axe).
+
+## 5. Words kept in English (PR 2d)
+
+Jason, 2026-12-08: school and site names and staff names are kept automatically; the district keeps
+its own list ("Words to keep in English"); kept words are **not** marked `lang="en"` for now (WCAG
+3.1.2 exempts proper names).
+
+| File                               | Does                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/translation/glossary.ts`  | `glossaryMatcher(terms)` — one case-sensitive, whole-word pattern, longest term first, each term also in its HTML-escaped form (a paragraph travels escaped). `protectTerms(text)` → `<k1/>`… markers and the kept words; `restoreTerms(translated, kept)` → the words back, or null if a marker is lost, repeated or invented                                           |
+| `src/lib/translation/translate.ts` | `translateAll({ …, glossary })`: the engine is sent the guarded text; each answer is restored on its own (a failure is that string's alone); a string with kept words is fingerprinted with them (`source ␀ kept`), so adding a word re-translates the strings that hold it; tags and markers do not count as words when deciding whether there is anything to translate |
+| `src/collections/GlossaryTerms.ts` | `glossary-terms` — "Words to keep in English": `term` (unique, exactly as written), `note`. District-wide; district-only to read and change; listed under "Everything else"                                                                                                                                                                                              |
+| `src/content/translate.ts`         | `getGlossary` (request-cached): every tenant's `name`, every `settings.siteTitle`, every `people.name`, and the list — one matcher handed to `translateAll`                                                                                                                                                                                                              |
+| `src/components/SiteFooter/`       | Each address line in a `<bdi>`, so "123 Main Street" keeps its order on an Arabic page (`08` §7)                                                                                                                                                                                                                                                                         |
+
+A page cached before a word was added keeps its old wording until it revalidates (at most an hour).
+
+### Tests
+
+`tests/unit/translation/glossary.test.ts`; `translate.test.ts` "words kept in English" (the engine
+sees markers; restored; re-keyed; a lone name costs nothing; a lost marker stays English);
+`tests/unit/components/site-chrome.test.tsx` (address lines in `<bdi>`);
+`tests/integration/glossary-terms.test.ts` (district CRUD, unique, others refused — checked to fail
+when opened); `tests/e2e/glossary-terms.spec.ts` (add on the form, listed; a school manager refused);
+`admin-planes-axe.spec.ts` "words to keep in English" (list and form).

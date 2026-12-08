@@ -5,6 +5,7 @@ import config from '@payload-config'
 
 import { DEFAULT_LOCALE } from '@/lib/locales'
 import { engineFromEnv } from '@/lib/translation/engine'
+import { glossaryMatcher, type GlossaryMatcher } from '@/lib/translation/glossary'
 import { translateAll } from '@/lib/translation/translate'
 import {
   mapNavigation,
@@ -45,6 +46,29 @@ import type {
  * English and nothing is stored.
  */
 
+/**
+ * WORDS KEPT IN ENGLISH (Phase 7 PR 2d; Jason, 2026-12-08): every site's name and title and every
+ * staff member's name, automatically, and the district's own list (`glossary-terms`). Read once per
+ * request, as the platform — names only, all public on the sites already.
+ */
+const getGlossary = cache(async (): Promise<GlossaryMatcher> => {
+  const payload = await getPayload({ config })
+  const all = { pagination: false, depth: 0, overrideAccess: true } as const
+  const [tenants, settings, people, terms] = await Promise.all([
+    payload.find({ collection: 'tenants', ...all, select: { name: true } }),
+    payload.find({ collection: 'settings', ...all, select: { siteTitle: true } }),
+    payload.find({ collection: 'people', ...all, select: { name: true } }),
+    payload.find({ collection: 'glossary-terms', ...all, select: { term: true } }),
+  ])
+  const words = [
+    ...tenants.docs.map((doc) => doc.name),
+    ...settings.docs.map((doc) => doc.siteTitle),
+    ...people.docs.map((doc) => doc.name),
+    ...terms.docs.map((doc) => doc.term),
+  ].filter((word): word is string => typeof word === 'string')
+  return glossaryMatcher(words)
+})
+
 /** Translates a batch of English strings into the request's language. */
 const translatorFor =
   (ctx: ContentContext) =>
@@ -55,6 +79,7 @@ const translatorFor =
       locale: ctx.locale,
       store: payloadTranslationStore(payload),
       engine: engineFromEnv(process.env),
+      glossary: await getGlossary(),
     })
     return translations
   }

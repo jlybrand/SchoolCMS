@@ -2,6 +2,7 @@ import type { Locale } from '@/content/types'
 import { DEFAULT_LOCALE } from '@/lib/locales'
 
 import type { TranslationEngine } from './engine'
+import { glossaryMatcher, protectTerms, restoreTerms, type GlossaryMatcher } from './glossary'
 import { isTranslatable, normalizeSource, sourceHash } from './source'
 import type { StoredTranslation, TranslationStore } from './store'
 
@@ -42,6 +43,8 @@ export type TranslateResult = {
   stats: TranslateStats
 }
 
+const NO_GLOSSARY = glossaryMatcher([])
+
 /** A generous default: a whole new site's text in one run, not a runaway corpus. */
 export const DEFAULT_MAX_NEW = 2_000
 
@@ -51,6 +54,7 @@ export const translateAll = async ({
   store,
   engine,
   maxNew = DEFAULT_MAX_NEW,
+  glossary = NO_GLOSSARY,
 }: {
   texts: readonly string[]
   locale: Locale
@@ -58,6 +62,8 @@ export const translateAll = async ({
   /** Null when none is configured: everything not stored stays English. */
   engine: TranslationEngine | null
   maxNew?: number
+  /** Words kept in English (`./glossary.ts`, Phase 7 PR 2d). */
+  glossary?: GlossaryMatcher
 }): Promise<TranslateResult> => {
   const translations = new Map<string, string>()
   const stats: TranslateStats = { stored: 0, translated: 0, failed: 0, deferred: 0 }
@@ -66,15 +72,26 @@ export const translateAll = async ({
   for (const text of texts) translations.set(text, text)
   if (locale === DEFAULT_LOCALE) return { translations, stats }
 
-  /** fingerprint -> the normalized English and every input string that normalizes to it. */
-  const wanted = new Map<string, { source: string; inputs: string[] }>()
+  /**
+   * fingerprint -> the normalized English, what the engine is sent (kept words as markers), the
+   * kept words, and every input string that normalizes to it. A string with kept words is
+   * fingerprinted with them, so a word added to the glossary re-keys — and re-translates — the
+   * strings that hold it.
+   */
+  const wanted = new Map<
+    string,
+    { source: string; guarded: string; kept: string[]; inputs: string[] }
+  >()
   for (const text of texts) {
     const source = normalizeSource(text)
-    if (!isTranslatable(source)) continue
-    const hash = sourceHash(source)
+    const { text: guarded, kept } = protectTerms(source, glossary)
+    // Tags and markers are not words: "<t1>3</t1>" and a lone school name cost nothing.
+    if (!isTranslatable(guarded.replace(/<\/?[tk]\d+\/?>/g, ''))) continue
+    const hash =
+      kept.length === 0 ? sourceHash(source) : sourceHash(`${source} \u0000 ${kept.join(' | ')}`)
     const entry = wanted.get(hash)
     if (entry) entry.inputs.push(text)
-    else wanted.set(hash, { source, inputs: [text] })
+    else wanted.set(hash, { source, guarded, kept, inputs: [text] })
   }
   if (wanted.size === 0) return { translations, stats }
 
@@ -105,23 +122,38 @@ export const translateAll = async ({
   const batch = Math.max(1, engine.maxBatch)
   for (let start = 0; start < toSend.length; start += batch) {
     const hashes = toSend.slice(start, start + batch)
-    const sources = hashes.map((hash) => wanted.get(hash)!.source)
-    const answers = await engine.translate(sources, locale).catch(() => null)
-    const usable =
-      answers !== null &&
-      answers.length === sources.length &&
-      answers.every((a) => typeof a === 'string' && a.trim() !== '')
-    if (!usable) {
+    const entries = hashes.map((hash) => wanted.get(hash)!)
+    const answers = await engine
+      .translate(
+        entries.map((entry) => entry.guarded),
+        locale,
+      )
+      .catch(() => null)
+    if (answers === null || answers.length !== entries.length) {
       stats.failed += hashes.length
       continue
     }
-    const rows: StoredTranslation[] = hashes.map((hash, i) => ({
-      sourceHash: hash,
-      locale,
-      source: sources[i]!,
-      text: answers[i]!,
-      engine: engine.id,
-    }))
+    // Each answer on its own: blank, or a kept word's marker lost, and that one stays English.
+    const rows: StoredTranslation[] = []
+    hashes.forEach((hash, i) => {
+      const entry = entries[i]!
+      const answerText = answers[i]
+      const restored =
+        typeof answerText === 'string' && answerText.trim() !== ''
+          ? restoreTerms(answerText, entry.kept)
+          : null
+      if (restored === null) {
+        stats.failed += 1
+        return
+      }
+      rows.push({
+        sourceHash: hash,
+        locale,
+        source: entry.source,
+        text: restored,
+        engine: engine.id,
+      })
+    })
     // Not kept, it is asked for again next time; shown either way.
     await store.save(rows).catch(() => undefined)
     for (const row of rows) answer(row.sourceHash, row.text)

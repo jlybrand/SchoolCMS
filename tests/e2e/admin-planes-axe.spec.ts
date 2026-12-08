@@ -388,6 +388,23 @@ adminTest.describe('district plane — whole screens', () => {
     await auditScreen(page, '#field-actorLabel')
   })
 
+  /** Words to keep in English (Phase 7 PR 2d): the list, with a word on it, and the form. */
+  adminTest(`@a11y words to keep in English`, async ({ page }) => {
+    const made = await page.request.post('/api/glossary-terms', {
+      data: { term: `AVID ${Date.now()}`, note: 'A college-readiness program.' },
+    })
+    expect(made.ok(), await made.text()).toBe(true)
+    const id = ((await made.json()).doc as { id: number }).id
+    try {
+      await page.goto('/admin/collections/glossary-terms')
+      await auditScreen(page, ...LIST_REPAIRED)
+      await page.goto('/admin/collections/glossary-terms/create')
+      await auditScreen(page, '#field-term', '#field-note')
+    } finally {
+      await page.request.delete(`/api/glossary-terms/${id}`)
+    }
+  })
+
   adminTest(`@a11y new post — which board`, async ({ page }) => {
     await page.goto('/admin/new-post')
     await auditScreen(page, '#new-post fieldset')

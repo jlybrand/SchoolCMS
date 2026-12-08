@@ -62,9 +62,10 @@ export const SiteFooter = ({
         {hasContact && (
           <address className={styles.contact}>
             {contact.address.map((line, index) => (
-              // Positional: lines are not reordered, and two may be identical.
+              // Positional: lines are not reordered, and two may be identical. Each line isolated
+              // in a <bdi>: an English line keeps its numbers in place on an Arabic page (`08` §7).
               <span className={styles.line} key={index}>
-                {line}
+                <bdi>{line}</bdi>
               </span>
             ))}
             {/*
