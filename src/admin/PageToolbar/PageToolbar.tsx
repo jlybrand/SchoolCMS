@@ -34,9 +34,10 @@ const UNPUBLISH_SLUG = 'dd2-unpublish-page'
 
 /**
  * The district's page toolbar (Jason, 2026-10-29) — his Finalsite workflow: the page's
- * contents above, and along the bottom History, Clone, Delete, Unpublish and the gear that
- * opens Page settings — and, at the end of the line, Publish (Jason, 2026-12-02: the save controls
- * live at the bottom of the screen, not in Payload's header).
+ * contents above, and along the bottom History, Clone, Delete, Unpublish — and, at the end of the
+ * line, the gear that opens Page settings beside Publish (Jason, 2026-12-02: the save controls live
+ * at the bottom of the screen, not in Payload's header; 2026-12-08: the gear an icon only, by
+ * Publish).
  *
  * A `ui` field last in the form, the district's only (its `condition`), and only on a saved
  * page — a new page has no history to show or record to clone, and keeps its settings inline
@@ -251,17 +252,6 @@ export const PageToolbar = () => {
           Unpublish
         </button>
       ) : null}
-      <button
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        className={`${styles.button} ${styles.gear}`}
-        onClick={() => openSettings()}
-        ref={gearRef}
-        type="button"
-      >
-        <GearIcon />
-        Page settings
-      </button>
 
       <ConfirmationModal
         body="It leaves the site now and is kept as a draft. Publish it again to bring it back."
@@ -277,8 +267,22 @@ export const PageToolbar = () => {
         modalSlug={DELETE_SLUG}
         onConfirm={remove}
       />
-      {/* Save, publish — at the end of the line, here only (Jason, 2026-12-02). */}
+      {/* Save, publish — at the end of the line, here only (Jason, 2026-12-02); the gear just
+          before them, an icon only (Jason, 2026-12-08). Its name is "Page settings" to a screen
+          reader, and on hover. */}
       <span className={styles.end}>
+        <button
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-label="Page settings"
+          className={`${styles.button} ${styles.gear}`}
+          onClick={() => openSettings()}
+          ref={gearRef}
+          title="Page settings"
+          type="button"
+        >
+          <GearIcon />
+        </button>
         <SaveControls />
       </span>
     </div>

@@ -80,9 +80,19 @@ test.describe('the district page toolbar', () => {
       // Closed: the words are there, the settings are not.
       await expect(page.locator('#field-title')).toBeHidden()
       await expect(page.locator('.ContentEditable__root').first()).toBeVisible()
-      for (const action of ['History', 'Clone', 'Delete', 'Page settings']) {
+      for (const action of ['History', 'Clone', 'Delete']) {
         await expect(page.locator('#page-toolbar').getByText(action, { exact: true })).toBeVisible()
       }
+      // The gear is an icon only, by Publish (Jason, 2026-12-08), named for a screen reader.
+      const settingsButton = page
+        .locator('#page-toolbar')
+        .getByRole('button', { name: 'Page settings' })
+      await expect(settingsButton).toBeVisible()
+      await expect(settingsButton).toHaveText('')
+      await expect(settingsButton).toHaveAttribute('title', 'Page settings')
+      const publishButton = page.locator('#page-toolbar').getByRole('button', { name: /^Publish/ })
+      const [g, pb] = [await settingsButton.boundingBox(), await publishButton.boundingBox()]
+      expect(pb!.x - (g!.x + g!.width)).toBeLessThan(40)
       expect(await blockingViolations(page)).toEqual([])
 
       // Open: a dialog, named, focused on its heading, in tabs (Jason, 2026-11-11).

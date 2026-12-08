@@ -42,9 +42,11 @@
   cursor: progress;
 }
 
-/* The gear sits at the far end, as Finalsite's does. */
+/* The gear: an icon only, square, just before Publish (Jason, 2026-12-08). */
 .gear {
-  margin-inline-start: auto;
+  justify-content: center;
+  min-inline-size: 2.25rem;
+  padding-inline: 0.5rem;
 }
 
 .dialogHeader,
@@ -130,8 +132,15 @@
   outline-offset: -2px;
 }
 
-/* The save controls, pushed to the end of the line (Jason, 2026-12-02). */
+/* The gear and the save controls, pushed to the end of the line (Jason, 2026-12-02). */
 .end {
   display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-inline-start: auto;
+}
+
+/* Beside the gear, the save controls keep their divider but not their extra start margin. */
+.end :global(#save-controls) {
+  margin-inline-start: 0;
 }
