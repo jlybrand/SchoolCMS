@@ -819,6 +819,13 @@ export type Post = {
    * links there. Null where it is not known.
    */
   homeHostname: string | null
+  /**
+   * Present only on a post that SENDS READERS TO A PAGE on its own site instead of showing words
+   * of its own (Jason, 2026-12-08): the page's address there, or null when it is not live — then
+   * the post's own address is "not found", as a linked page's is. Its address stays the one feeds
+   * link to; the post's route sends the visitor on.
+   */
+  sendsReadersTo?: { path: string | null }
 }
 
 /**

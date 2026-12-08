@@ -103,6 +103,8 @@ const SendButton = () => {
   const { submit } = useForm()
 
   const body = useFormFields(([fields]) => fields.body?.value)
+  const linkMode = useFormFields(([fields]) => fields.linkMode?.value)
+  const linkTarget = useFormFields(([fields]) => fields.linkTarget?.value)
   const storedState = useFormFields(([fields]) => fields.reviewState?.value)
   const modified = useFormModified()
 
@@ -138,13 +140,13 @@ const SendButton = () => {
   // Stopped before the dialog opens — see `sendRefusal` for why not leave it to the server.
   const open = useCallback(() => {
     if (!collectionSlug || uploadStatus === 'uploading') return
-    const refusal = sendRefusal(collectionSlug, body)
+    const refusal = sendRefusal(collectionSlug, body, { mode: linkMode, target: linkTarget })
     if (refusal) {
       toast.error(refusal)
       return
     }
     dialog.current?.showModal()
-  }, [body, collectionSlug, uploadStatus])
+  }, [body, collectionSlug, linkMode, linkTarget, uploadStatus])
 
   const send = useCallback(async () => {
     if (!collectionSlug || sending) return

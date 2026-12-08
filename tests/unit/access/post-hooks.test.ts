@@ -6,6 +6,7 @@ import {
   boardLabel,
   boardTitle,
   postNeedsWords,
+  postLinkTargetIsThisSites,
   boardFromCreateQuery,
   checkPostSlug,
   cloneAddress,
@@ -415,5 +416,126 @@ describe('cloneTitle / cloneAddress — a copy is marked a clone', () => {
     expect(cloneTitle(undefined)).toBeUndefined()
     expect(cloneAddress('')).toBe('')
     expect(cloneAddress(null)).toBeNull()
+  })
+})
+
+/**
+ * A post that SENDS READERS TO A PAGE (Jason, 2026-12-08): a page on the post's own site, chosen
+ * by anyone and sent for approval like the rest of the post; it needs no words of its own.
+ */
+describe('postNeedsWords — a post that sends readers to a page', () => {
+  const empty = { root: { type: 'root', children: [{ type: 'paragraph', children: [] }] } }
+
+  it.each([
+    ['sending it', { reviewState: 'submitted' }, { reviewState: 'editing' }],
+    ['publishing it', { _status: 'published' }, {}],
+  ])('needs no words when %s', (_label, data, originalDoc) => {
+    expect(() =>
+      postNeedsWords({
+        data: { ...data, linkMode: 'redirect', linkTarget: 12, body: empty },
+        originalDoc,
+      }),
+    ).not.toThrow()
+  })
+
+  it('needs the page, on the page field, when sent with none chosen', () => {
+    let caught: unknown
+    try {
+      postNeedsWords({ data: { reviewState: 'submitted', linkMode: 'redirect', body: empty } })
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(ValidationError)
+    const [first] = (caught as ValidationError).data.errors
+    expect(first).toMatchObject({ path: 'linkTarget' })
+    expect(first!.message).toMatch(/choose the page/i)
+  })
+
+  it('reads the choice and the page from the stored post when the write does not carry them', () => {
+    expect(() =>
+      postNeedsWords({
+        data: { _status: 'published' },
+        originalDoc: { linkMode: 'redirect', linkTarget: 12 },
+      }),
+    ).not.toThrow()
+  })
+
+  it('lets a post sending readers on be saved with no page yet — work in progress', () => {
+    expect(() => postNeedsWords({ data: { linkMode: 'redirect', body: empty } })).not.toThrow()
+  })
+
+  it('needs words again once it goes back to showing its own', () => {
+    expect(() =>
+      postNeedsWords({
+        data: { _status: 'published', linkMode: 'none', body: empty },
+        originalDoc: { linkMode: 'redirect', linkTarget: 12 },
+      }),
+    ).toThrow(ValidationError)
+  })
+})
+
+describe('postLinkTargetIsThisSites', () => {
+  const pages: Record<string, { id: string; tenant: unknown; linkMode?: string }> = {
+    '12': { id: '12', tenant: { id: 'A', type: 'school' }, linkMode: 'none' },
+    '13': { id: '13', tenant: { id: 'B', type: 'school' } },
+    '14': { id: '14', tenant: { id: 'A', type: 'school' }, linkMode: 'redirect' },
+  }
+  const run = (data: Record<string, unknown>, originalDoc?: Record<string, unknown>) => {
+    const findByID = vi.fn(async ({ id }: { id: string }) => pages[id] ?? null)
+    return postLinkTargetIsThisSites({
+      data,
+      originalDoc,
+      req: { payload: { findByID } },
+    } as never)
+  }
+  const refusal = async (promise: Promise<unknown>) => {
+    const caught = await promise.then(
+      () => null,
+      (error: unknown) => error,
+    )
+    expect(caught).toBeInstanceOf(ValidationError)
+    const [first] = (caught as ValidationError).data.errors
+    expect(first).toMatchObject({ path: 'linkTarget' })
+    return first!.message
+  }
+
+  it('accepts a page on the post’s own site', async () => {
+    await expect(run({ tenant: 'A', linkMode: 'redirect', linkTarget: 12 })).resolves.toMatchObject(
+      { linkTarget: 12 },
+    )
+  })
+
+  it('reads the site and the choice from the stored post', async () => {
+    await expect(
+      run({ linkTarget: '12' }, { tenant: 'A', linkMode: 'redirect' }),
+    ).resolves.toBeDefined()
+  })
+
+  it('REFUSES another site’s page', async () => {
+    expect(await refusal(run({ tenant: 'A', linkMode: 'redirect', linkTarget: 13 }))).toMatch(
+      /page on this site/i,
+    )
+  })
+
+  it('refuses a page that no longer exists', async () => {
+    expect(await refusal(run({ tenant: 'A', linkMode: 'redirect', linkTarget: 99 }))).toMatch(
+      /no longer exists/i,
+    )
+  })
+
+  it('refuses a page that itself sends visitors elsewhere — two hops, or a loop', async () => {
+    expect(await refusal(run({ tenant: 'A', linkMode: 'redirect', linkTarget: 14 }))).toMatch(
+      /already linked/i,
+    )
+  })
+
+  it('does nothing for a post showing its own words, whatever page is left chosen', async () => {
+    await expect(run({ tenant: 'A', linkMode: 'none', linkTarget: 13 })).resolves.toMatchObject({
+      linkMode: 'none',
+    })
+  })
+
+  it('does nothing before a page is chosen (sending is what needs one)', async () => {
+    await expect(run({ tenant: 'A', linkMode: 'redirect' })).resolves.toBeDefined()
   })
 })

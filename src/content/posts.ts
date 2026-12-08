@@ -113,11 +113,15 @@ export const listPostPaths = async (ctx: ContentContext): Promise<string[]> => {
     pagination: false,
     depth: 0,
     overrideAccess: true,
-    select: { slug: true },
+    select: { slug: true, linkMode: true },
   })
-  return docs
-    .map((doc) => (typeof doc.slug === 'string' && doc.slug !== '' ? postPath(doc.slug) : null))
-    .filter((path): path is string => path !== null)
+  return (
+    docs
+      // A post that sends readers to a page has no page of its own to list (Jason, 2026-12-08).
+      .filter((doc) => doc.linkMode !== 'redirect')
+      .map((doc) => (typeof doc.slug === 'string' && doc.slug !== '' ? postPath(doc.slug) : null))
+      .filter((path): path is string => path !== null)
+  )
 }
 
 export const listPosts = async (

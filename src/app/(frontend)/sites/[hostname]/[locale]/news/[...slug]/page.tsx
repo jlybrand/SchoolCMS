@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 
 import { LibraryImage } from '@/blocks/LibraryImage'
 import { Container } from '@/components/Container'
@@ -39,7 +39,8 @@ const resolve = async (params: Params) => {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const resolved = await resolve(await params)
-  if (!resolved) return {}
+  // A post that sends readers on has no page of its own to describe.
+  if (!resolved || resolved.post.sendsReadersTo) return {}
   const { site, post } = resolved
   return buildPageMetadata({
     tenant: { name: site.siteName, hostname: site.tenant.hostname },
@@ -62,6 +63,15 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
   const resolved = await resolve(await params)
   if (!resolved) notFound()
   const { site, post } = resolved
+  /**
+   * A post that sends readers to a page on its site (Jason, 2026-12-08): to that page, in their
+   * language — a 307, as a linked page's, since the choice can change. A page not live is "not
+   * found", as for a linked page.
+   */
+  if (post.sendsReadersTo) {
+    if (post.sendsReadersTo.path === null) notFound()
+    redirect(localizedPath(post.sendsReadersTo.path, site.ctx.locale))
+  }
   const date = formatPostDate(post.publishedDate, site.ctx.locale)
 
   return (

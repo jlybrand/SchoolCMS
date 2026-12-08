@@ -250,6 +250,16 @@ const POST_FIELDS: FieldSpec[] = [
     show: (d) => named(d.heroImage)?.name ?? null,
   },
   {
+    /**
+     * The page the post sends readers to (Jason, 2026-12-08), named by its title as the queue hands
+     * it over. Blank when the post shows its own words — whatever page was left chosen.
+     */
+    field: 'linkTarget',
+    label: 'Sends readers to',
+    key: (d) => (d.linkMode === 'redirect' ? (named(d.linkTarget)?.id ?? '') : null),
+    show: (d) => (d.linkMode === 'redirect' ? (named(d.linkTarget)?.name ?? null) : null),
+  },
+  {
     field: 'visibility',
     label: 'Who can see it',
     key: (d) => textOf(d.visibility),

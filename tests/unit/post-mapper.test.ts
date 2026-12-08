@@ -93,3 +93,63 @@ describe('toPost', () => {
     expect(toPost(row)).toBeNull()
   })
 })
+
+/**
+ * A post that SENDS READERS TO A PAGE (Jason, 2026-12-08): the mapper names the page's address on
+ * the post's own site, from the same paths the body's page links use.
+ */
+describe('toPost — sending readers to a page', () => {
+  const paths = new Map([['40', '/about/lunch-menu']])
+
+  it('names the page’s address', () => {
+    expect(
+      toPost(
+        { id: 1, tenant: 3, title: 'Menu', slug: 'menu', linkMode: 'redirect', linkTarget: 40 },
+        paths,
+      )?.sendsReadersTo,
+    ).toEqual({ path: '/about/lunch-menu' })
+  })
+
+  it('reads a populated page as its id', () => {
+    expect(
+      toPost(
+        {
+          id: 1,
+          tenant: 3,
+          title: 'Menu',
+          slug: 'menu',
+          linkMode: 'redirect',
+          linkTarget: { id: 40, title: 'Lunch menu' },
+        },
+        paths,
+      )?.sendsReadersTo,
+    ).toEqual({ path: '/about/lunch-menu' })
+  })
+
+  it('has no address when the page is not live here (or no paths were read): the post 404s', () => {
+    expect(
+      toPost(
+        { id: 1, tenant: 3, title: 'Menu', slug: 'menu', linkMode: 'redirect', linkTarget: 41 },
+        paths,
+      )?.sendsReadersTo,
+    ).toEqual({ path: null })
+    expect(
+      toPost({
+        id: 1,
+        tenant: 3,
+        title: 'Menu',
+        slug: 'menu',
+        linkMode: 'redirect',
+        linkTarget: 40,
+      })?.sendsReadersTo,
+    ).toEqual({ path: null })
+  })
+
+  it('is absent on a post showing its own words, whatever page was left chosen', () => {
+    const post = toPost(
+      { id: 1, tenant: 3, title: 'Menu', slug: 'menu', linkMode: 'none', linkTarget: 40 },
+      paths,
+    )
+    expect(post).not.toHaveProperty('sendsReadersTo')
+  })
+})

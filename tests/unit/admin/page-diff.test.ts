@@ -290,6 +290,36 @@ describe('diffPost', () => {
     expect(diffPost(one, two).fields).toEqual([])
   })
 
+  /** Sending readers to a page (Jason, 2026-12-08), named by the page's title, as the board is. */
+  it('names the page a post sends readers to, and when it stops', () => {
+    const sends = { ...post, linkMode: 'redirect', linkTarget: { id: 40, title: 'Lunch menu' } }
+    expect(diffPost(post, sends).fields).toEqual([
+      { field: 'linkTarget', label: 'Sends readers to', before: null, after: 'Lunch menu' },
+    ])
+    expect(
+      diffPost(sends, { ...sends, linkTarget: { id: 41, title: 'Bus routes' } }).fields,
+    ).toEqual([
+      { field: 'linkTarget', label: 'Sends readers to', before: 'Lunch menu', after: 'Bus routes' },
+    ])
+    expect(diffPost(sends, { ...sends, linkMode: 'none' }).fields).toEqual([
+      { field: 'linkTarget', label: 'Sends readers to', before: 'Lunch menu', after: null },
+    ])
+    // A page left chosen on a post showing its own words is not a change.
+    expect(diffPost(post, { ...post, linkMode: 'none', linkTarget: 40 }).fields).toEqual([])
+  })
+
+  it('a new post that sends readers on lists the page', () => {
+    const diff = diffPost(null, {
+      ...post,
+      linkMode: 'redirect',
+      linkTarget: { id: 40, title: 'Lunch menu' },
+    })
+    expect(diff.fields.map((f) => [f.label, f.after])).toContainEqual([
+      'Sends readers to',
+      'Lunch menu',
+    ])
+  })
+
   it('ignores the district-only fields', () => {
     const shared = { ...post, syndication: { scope: 'district-wide' }, publishedDate: null }
     expect(diffPost(post, shared).fields).toEqual([])
