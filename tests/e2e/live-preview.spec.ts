@@ -1,6 +1,12 @@
-import { expect, request as playwrightRequest, type Page } from '@playwright/test'
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type Locator,
+  type Page,
+} from '@playwright/test'
 
-import { adminCredentials } from './support/admin-session'
+import { ADMIN_STORAGE_STATE, adminCredentials } from './support/admin-session'
 import {
   dropPage,
   expectNoBlockingViolations,
@@ -181,6 +187,109 @@ schoolTest.describe('Live Preview — who sees a draft', () => {
       await school.dispose()
       await nobody.dispose()
       await dropPage(theirs)
+    }
+  })
+})
+
+/**
+ * The page's buttons stay with the preview open (Jason, 2026-12-03: "when the preview is selected
+ * the page settings and publish button get removed"). The preview pane covered the end of the
+ * bottom bar, where they sit. On screen is not enough: the middle of each must be the button
+ * itself, not the pane drawn over it.
+ */
+const expectReachable = async (button: Locator) => {
+  await expect(button).toBeInViewport()
+  await expect(async () => {
+    const onTop = await button.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      return hit !== null && (hit === el || el.contains(hit))
+    })
+    expect(onTop).toBe(true)
+  }).toPass({ timeout: 5_000 })
+}
+
+schoolTest.describe('Live Preview keeps the save bar', () => {
+  schoolTest.skip(credentials === null, SKIP)
+
+  schoolTest('a school manager can still send for approval', async ({ page, baseURL }) => {
+    const fixture = await makePage(baseURL, { title: uniqueTitle('Preview save bar') })
+    try {
+      await page.goto(`/admin/collections/pages/${fixture.id}`)
+      await openPreview(page)
+      try {
+        await expectReachable(
+          page.locator('#save-bar').getByRole('button', { name: 'Send for approval' }),
+        )
+      } finally {
+        await closePreview(page)
+      }
+    } finally {
+      await dropPage(fixture)
+    }
+  })
+})
+
+test.describe('Live Preview keeps the page toolbar', () => {
+  test.skip(credentials === null, SKIP)
+  test.use({ storageState: ADMIN_STORAGE_STATE })
+
+  test('the district can still open Page settings and Publish', async ({ page, baseURL }) => {
+    const fixture = await makePage(baseURL, { title: uniqueTitle('Preview toolbar') })
+    try {
+      await page.goto(`/admin/collections/pages/${fixture.id}`)
+      await expect(page.locator('#page-toolbar')).toBeVisible({ timeout: 20_000 })
+      await openPreview(page)
+      try {
+        const toolbar = page.locator('#page-toolbar')
+        for (const name of ['History', 'Clone', 'Delete', 'Page settings', 'Publish']) {
+          await expectReachable(toolbar.getByRole(name === 'History' ? 'link' : 'button', { name }))
+        }
+        // None of the preview is hidden behind the bar: stuck at the top as the form scrolls, the
+        // pane ends where the bar starts.
+        await expect(async () => {
+          const paneEnd = await page
+            .locator('.live-preview-window')
+            .evaluate(
+              (el) => parseFloat(getComputedStyle(el).top) + el.getBoundingClientRect().height,
+            )
+          const bar = await toolbar.boundingBox()
+          expect(paneEnd).toBeLessThanOrEqual(bar!.y + 1)
+        }).toPass({ timeout: 5_000 })
+        // And they work: the gear opens the dialog over the preview.
+        await toolbar.getByRole('button', { name: 'Page settings' }).click()
+        await expect(page.getByRole('dialog')).toBeVisible()
+        // Nothing is drawn over it — Payload's status strip was, once the form was lifted
+        // (Jason, 2026-12-08). Every point of a grid across the dialog is the dialog.
+        await expect(async () => {
+          const covered = await page.getByRole('dialog').evaluate((dialog) => {
+            // The rest of the screen is `inert`, which hit-testing skips; drawn over the
+            // dialog it still hides it, so measure with it off for a moment.
+            const inert = [...document.querySelectorAll<HTMLElement>('[inert]')]
+            for (const el of inert) el.inert = false
+            const box = dialog.getBoundingClientRect()
+            const misses: string[] = []
+            for (let fx = 0.05; fx < 1; fx += 0.15) {
+              for (let fy = 0.02; fy < 1; fy += 0.08) {
+                const x = box.x + box.width * fx
+                const y = Math.min(box.y + box.height * fy, window.innerHeight - 1)
+                const hit = document.elementFromPoint(x, y)
+                if (hit && !dialog.contains(hit))
+                  misses.push(`${hit.className} @${Math.round(x)},${Math.round(y)}`)
+              }
+            }
+            for (const el of inert) el.inert = true
+            return misses
+          })
+          expect(covered).toEqual([])
+        }).toPass({ timeout: 5_000 })
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+      } finally {
+        await closePreview(page)
+      }
+    } finally {
+      await dropPage(fixture)
     }
   })
 })

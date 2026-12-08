@@ -1408,6 +1408,17 @@ the header (`send-for-approval.css`) — at 16px they had wrapped over Live Prev
   `#save-bar` are `position: fixed` along the bottom of the window, from the side menu's edge
   (`--nav-width`, when `.template-default--nav-open` above 1024px) to the right edge; the form's
   columns get 112px of room underneath; Payload's button margin is removed inside them.
+- **With Live Preview open (2026-12-08).** Payload's preview pane (`.live-preview-window`, sticky,
+  the right 60%) painted over the bar's right end, hiding Page settings and Publish/Send — Payload
+  isolates `.document-fields`, so the bar's own `z-index` could not lift it. `admin-toolbars.css`
+  gives `.collection-edit__main` `position: relative; z-index: 1` when its wrapper holds an open
+  preview and the form has a bar, and shortens the open pane by `4.25rem` so none of it sits behind
+  the bar. That lift makes the column its own layer, which held the Page settings dialog under
+  Payload's sticky `.doc-controls`; while the dialog is open (`[data-page-settings='open']`) the
+  column rises to `z-index: 200`. The page toolbar's gear is now an icon only (`aria-label` and `title` "Page settings"),
+  in the `.end` group just before the save controls. Tests: `live-preview.spec.ts` "Live Preview
+  keeps …" (each button's centre is the button, not the pane; the stuck pane ends at the bar);
+  `page-toolbar.spec.ts` (the gear has no text and sits beside Publish).
 - **Send for approval asks for a comment.** `SendButton` opens a native `<dialog>` in the Publish
   dialog's styles: "Comment for the district" (optional; sent as `changeComment`), then **Send for
   approval** (`#send-for-approval-confirm`) or Cancel. A post with no words is refused before the

@@ -47,3 +47,34 @@ body:has(#post-toolbar, #page-toolbar, #save-bar) .document-fields__sidebar {
 #save-bar .btn {
   margin-block: 0;
 }
+
+/*
+ * LIVE PREVIEW (Jason, 2026-12-03: "when the preview is selected the page settings and publish
+ * button get removed"). Payload's preview pane is the right 60% of the screen, `sticky`, and
+ * comes after the form — so it was drawn over the right end of the bar, where Page settings and
+ * Publish sit. The bar stays as it is, full width and still (his 2026-12-02 rule): the form's
+ * column is lifted above the pane, which brings the bar with it — the bar alone cannot be, as
+ * Payload isolates `.document-fields` — and the pane stops short of the bar so none of the
+ * preview is hidden behind it. Locked by `tests/e2e/live-preview.spec.ts`.
+ */
+.collection-edit__main-wrapper:has(> .live-preview-window--is-live-previewing)
+  > .collection-edit__main:has(#post-toolbar, #page-toolbar, #save-bar) {
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * That lift makes the column a layer of its own, which holds the Page settings dialog (its
+ * `z-index: 200`, `page-settings.css`) — so Payload's sticky status strip (`.doc-controls`,
+ * `z-index: 5`) was drawn over it (Jason, 2026-12-08). While the dialog is open, the column rises to
+ * the dialog's level. (`:has(#page-toolbar)` matches the rule above's weight, its id, or that one
+ * wins.)
+ */
+.collection-edit__main-wrapper:has(> .live-preview-window--is-live-previewing)
+  > .collection-edit__main:has(#page-toolbar):has(.document-fields[data-page-settings='open']) {
+  z-index: 200;
+}
+
+body:has(#post-toolbar, #page-toolbar, #save-bar) .live-preview-window--is-live-previewing {
+  block-size: calc(100vh - var(--doc-controls-height) - 4.25rem);
+}
