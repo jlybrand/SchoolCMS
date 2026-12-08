@@ -10,6 +10,7 @@ import {
 } from './support/fixture-pages'
 import { SCHOOL_HOSTNAME, schoolTest as test } from './support/school-session'
 import { siteUrl } from './support/site-url'
+import { buttonLook, expectLooksDisabled } from './support/button-look'
 import { sendForApproval } from './support/write-post'
 
 /**
@@ -124,6 +125,85 @@ test.describe('send for approval — school manager', () => {
      */
     await expectNoBlockingViolations(page, '#action-send-for-approval')
     await expectNoBlockingViolations(page, '#review-status')
+  })
+})
+
+/**
+ * Active only with a change to send (Jason, 2026-12-02), as the district's Publish is. The rule is
+ * `hasChangeToSend` (unit-tested); this is it wired to a live page, through autosave and a send.
+ */
+test.describe('send for approval — only with a change', () => {
+  test.skip(
+    credentials === null,
+    'No SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD — set them in .env and re-run `pnpm run seed`.',
+  )
+
+  let fixture: Fixture
+  test.beforeEach(async ({ baseURL }) => {
+    fixture = await makePage(baseURL)
+    const live = await fixture.admin.patch(`/api/pages/${fixture.id}?depth=0`, {
+      data: { _status: 'published' },
+    })
+    expect(live.ok(), await live.text()).toBe(true)
+  })
+  test.afterEach(async () => {
+    await dropPage(fixture)
+  })
+
+  test('greyed out on a live page until something is typed, and again once sent', async ({
+    page,
+  }) => {
+    await openPage(page, fixture.id)
+    const send = page.locator('#save-controls').getByRole('button', SEND)
+    await expect(page.getByRole('status').filter({ hasText: 'This is live' })).toBeVisible()
+    await expect(send).toBeDisabled()
+
+    // Typed: active — and still active once autosave has saved it and the form is unmodified.
+    const saved = page.waitForResponse(
+      (res) =>
+        res.url().includes(`/api/pages/${fixture.id}`) &&
+        res.url().includes('autosave=true') &&
+        res.request().method() === 'PATCH',
+    )
+    const editor = page.locator('#field-layout .ContentEditable__root').first()
+    await editor.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' Bring a lunch.')
+    await expect(send).toBeEnabled()
+    const active = await buttonLook(send)
+    expect(active.cursor).toBe('pointer')
+    expect((await saved).ok()).toBe(true)
+    await expect.poll(async () => (await latestDraft(fixture)).reviewState).toBe('editing')
+    await expect(send).toBeEnabled()
+
+    // Sent: greyed out, it is with the district.
+    await sendForApproval(page)
+    await expect(
+      page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
+    ).toBeVisible()
+    // And looks it (Jason, 2026-12-08): a different fill, the not-allowed cursor.
+    await expectLooksDisabled(send, active)
+    expect((await latestDraft(fixture)).reviewState).toBe('submitted')
+
+    // And so on reload, until something more is typed.
+    await openPage(page, fixture.id)
+    await expect(send).toBeDisabled()
+    await editor.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' And a hat.')
+    await expect(send).toBeEnabled()
+  })
+
+  test('a saved change not yet sent is active after a reload', async ({ page }) => {
+    // Saved by the school without sending: `editing`.
+    const asSchool = await page.request.patch(`/api/pages/${fixture.id}?draft=true`, {
+      data: { title: `${fixture.title} (new)` },
+    })
+    expect(asSchool.ok(), await asSchool.text()).toBe(true)
+    expect((await latestDraft(fixture)).reviewState).toBe('editing')
+
+    await openPage(page, fixture.id)
+    await expect(page.locator('#save-controls').getByRole('button', SEND)).toBeEnabled()
   })
 })
 

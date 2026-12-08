@@ -6,6 +6,7 @@ import { dropPage, makePage, openPage, uniqueTitle } from './support/fixture-pag
 import { openPageSettings } from './support/page-settings'
 import { expectScheduleTime, scheduleTime, setScheduleTime } from './support/schedule-time'
 import { schoolTest } from './support/school-session'
+import { buttonLook, contrast } from './support/button-look'
 
 /**
  * A page's Start, chosen when publishing: ONE Publish button whose dialog asks "now or later"
@@ -186,6 +187,8 @@ adminTest.describe('publishing a page', () => {
         // Nothing new to publish yet, and no Start in Page settings.
         await expect(publish).toHaveText('Publish changes')
         await expect(publish).toBeDisabled()
+        const greyed = await buttonLook(publish)
+        expect(greyed.cursor).toBe('not-allowed')
         const settings = await openPageSettings(page)
         await expect(settings.getByText('Start', { exact: true })).toHaveCount(0)
 
@@ -196,6 +199,11 @@ adminTest.describe('publishing a page', () => {
         expect(res.ok(), await res.text()).toBe(true)
         await openPage(page, fixture.id)
         await expect(publish).toBeEnabled()
+        // Greyed out, it looked almost the same as active (Jason, 2026-12-08): now a fill 3:1 away
+        // and the not-allowed cursor.
+        const active = await buttonLook(publish)
+        expect(active.cursor).toBe('pointer')
+        expect(contrast(greyed.background, active.background)).toBeGreaterThanOrEqual(3)
 
         await publish.click()
         const dialog = page.getByRole('dialog', { name: 'Publish your changes' })

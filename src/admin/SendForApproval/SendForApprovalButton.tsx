@@ -8,6 +8,7 @@ import {
   useDocumentInfo,
   useForm,
   useFormFields,
+  useFormModified,
   useLocale,
 } from '@payloadcms/ui'
 import Link from 'next/link'
@@ -19,7 +20,7 @@ import { approvalAnchor } from '@/admin/Approvals/anchor'
 import { PagePublishControl } from '@/admin/PagePublish/PagePublishControl'
 import publishStyles from '@/admin/PagePublish/PagePublishControl.module.css'
 
-import { publishControlFor, sendRefusal } from './review-status'
+import { hasChangeToSend, publishControlFor, sendRefusal } from './review-status'
 
 import './send-for-approval.css'
 
@@ -44,9 +45,11 @@ export const SEND_FOR_APPROVAL = 'Send for approval'
  * VALIDATED, unlike Save draft (which skips client validation): sending a page without a
  * title for approval is a mistake to show now, not one for the district to find in the queue.
  *
- * NEVER DISABLED. After an autosave the form is unmodified, and sending an unmodified page is
- * exactly the point — the changes are already saved, this moves them to the queue. Pressing
- * it on a page already waiting keeps it waiting (`04` §4.1), so a second press is harmless.
+ * ACTIVE ONLY WITH A CHANGE TO SEND (Jason, 2026-12-02), as the district's Publish is: greyed out
+ * on a live page with nothing pending, and on one already waiting or approved, until something is
+ * typed — `hasChangeToSend`. The status line above says which. After an autosave the form is
+ * unmodified again, so a change typed this visit is remembered here (`edited`) rather than read
+ * from the form; sending an unmodified page that holds saved changes is exactly the point.
  */
 export const SendForApprovalButton = () => {
   const { user } = useAuth()
@@ -90,7 +93,7 @@ const ReviewInQueue = () => {
 }
 
 const SendButton = () => {
-  const { id, collectionSlug, uploadStatus } = useDocumentInfo()
+  const { id, collectionSlug, hasPublishedDoc, uploadStatus } = useDocumentInfo()
   const {
     config: {
       routes: { api },
@@ -100,6 +103,25 @@ const SendButton = () => {
   const { submit } = useForm()
 
   const body = useFormFields(([fields]) => fields.body?.value)
+  const storedState = useFormFields(([fields]) => fields.reviewState?.value)
+  const modified = useFormModified()
+
+  /**
+   * Typed this visit — kept once seen, since autosave clears `modified` a moment later. Cleared by
+   * a send, which also stands in for the stored state until the page reloads.
+   */
+  const [edited, setEdited] = useState(false)
+  const [sentState, setSentState] = useState<string | null>(null)
+  // Set while rendering, React's pattern for state that follows a value (no effect, no extra pass).
+  if (modified && !edited) setEdited(true)
+  const saved = id !== undefined && id !== null && id !== ''
+  const active = hasChangeToSend({
+    saved,
+    live: Boolean(hasPublishedDoc),
+    reviewState: sentState ?? storedState,
+    edited,
+  })
+  const disabled = !active || uploadStatus === 'uploading'
   /**
    * The optional comment for the district, asked in a dialog when sending (Jason, 2026-12-02: as
    * Publish asks). Local, not a form field, so autosave never sends it; it goes with the send as
@@ -142,14 +164,19 @@ const SendButton = () => {
     })
     setSending(false)
     dialog.current?.close()
-    if (result) setNote('')
+    if (result) {
+      setNote('')
+      setEdited(false)
+      setSentState('submitted')
+    }
   }, [api, collectionSlug, id, locale, note, sending, submit])
 
   return (
     <>
       <button
-        className="btn btn--style-primary btn--size-medium"
-        disabled={uploadStatus === 'uploading'}
+        // Payload's own `btn--disabled` greys it out (Jason, 2026-12-08); `disabled` stops it.
+        className={`btn btn--style-primary btn--size-medium${disabled ? ' btn--disabled' : ''}`}
+        disabled={disabled}
         id="action-send-for-approval"
         onClick={open}
         type="button"
