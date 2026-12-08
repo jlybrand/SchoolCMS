@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { engineFromEnv, fakeEngine, type TranslationEngine } from '@/lib/translation/engine'
+import { glossaryMatcher } from '@/lib/translation/glossary'
 import { sourceHash } from '@/lib/translation/source'
 import { memoryStore } from '@/lib/translation/store'
 import { translateAll } from '@/lib/translation/translate'
@@ -269,4 +270,82 @@ describe('engineFromEnv', () => {
       expect(engineFromEnv(env)).toBeNull()
     },
   )
+})
+
+describe('translateAll — words kept in English (Phase 7 PR 2d)', () => {
+  const glossary = glossaryMatcher(['Summerville High School', 'AVID'])
+  /** Upper-cases the words around the markers, as an engine translates around them. */
+  const upper: TranslationEngine & { seen: string[] } = {
+    id: 'upper',
+    maxBatch: 50,
+    seen: [],
+    translate: async (texts) => {
+      upper.seen.push(...texts)
+      return texts.map((t) =>
+        t.replace(/(^|>)([^<]*)/g, (_m, a: string, b: string) => a + b.toUpperCase()),
+      )
+    },
+  }
+
+  it('the engine sees markers, never the words; the translation has the words back', async () => {
+    upper.seen.length = 0
+    const store = memoryStore()
+    const result = await translateAll({
+      texts: ['AVID meets at Summerville High School.'],
+      locale: 'es',
+      store,
+      engine: upper,
+      glossary,
+    })
+    expect(upper.seen).toEqual(['<k1/> meets at <k2/>.'])
+    expect(result.translations.get('AVID meets at Summerville High School.')).toBe(
+      'AVID MEETS AT Summerville High School.',
+    )
+    expect(store.rows()[0]!.text).toBe('AVID MEETS AT Summerville High School.')
+  })
+
+  it('a word added to the list re-keys the strings that hold it, so they are translated afresh', async () => {
+    const store = memoryStore()
+    await translateAll({ texts: ['Join AVID today.'], locale: 'es', store, engine: fakeEngine })
+    const again = await translateAll({
+      texts: ['Join AVID today.'],
+      locale: 'es',
+      store,
+      engine: upper,
+      glossary,
+    })
+    expect(again.stats).toMatchObject({ stored: 0, translated: 1 })
+    expect(again.translations.get('Join AVID today.')).toBe('JOIN AVID TODAY.')
+  })
+
+  it('a string that is only kept words costs nothing and stays as it is', async () => {
+    upper.seen.length = 0
+    const result = await translateAll({
+      texts: ['Summerville High School'],
+      locale: 'es',
+      store: memoryStore(),
+      engine: upper,
+      glossary,
+    })
+    expect(result.translations.get('Summerville High School')).toBe('Summerville High School')
+    expect(upper.seen).toEqual([])
+  })
+
+  it('a translation that lost a marker: English, nothing stored', async () => {
+    const store = memoryStore()
+    const lossy: TranslationEngine = {
+      id: 'lossy',
+      maxBatch: 50,
+      translate: async () => ['Se reúne el lunes.'],
+    }
+    const result = await translateAll({
+      texts: ['AVID meets Monday.'],
+      locale: 'es',
+      store,
+      engine: lossy,
+      glossary,
+    })
+    expect(result.translations.get('AVID meets Monday.')).toBe('AVID meets Monday.')
+    expect(store.rows()).toEqual([])
+  })
 })

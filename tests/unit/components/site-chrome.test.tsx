@@ -347,6 +347,19 @@ describe('SiteFooter', () => {
       { id: 's1', platform: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/dd2' },
     ]
 
+    /**
+     * "123 Main Street" on an Arabic page read "Main Street 123" (Jason saw it, 2026-12-08): the
+     * bidi algorithm moves a line's leading number. Each line is isolated in a <bdi>, which keeps
+     * its own direction inside the page's (`08` §7).
+     */
+    it('isolates each address line, so its numbers stay where they are on a right-to-left page', () => {
+      const { container } = renderComponent(
+        <SiteFooter siteName="School A" links={[]} contact={contact} currentPath="/" locale="ar" />,
+      )
+      const lines = [...container.querySelectorAll('address bdi')].map((el) => el.textContent)
+      expect(lines).toEqual(['123 Main Street', 'Summerville, SC 29483'])
+    })
+
     it('renders the address as an <address>, one line per line, with dialable and mailable links', () => {
       const { container, getByRole } = renderComponent(
         <SiteFooter siteName="School A" links={[]} contact={contact} currentPath="/" locale="ar" />,

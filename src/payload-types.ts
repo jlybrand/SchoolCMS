@@ -86,6 +86,7 @@ export interface Config {
     'resource-folders': ResourceFolder;
     'audit-events': AuditEvent;
     translations: Translation;
+    'glossary-terms': GlossaryTerm;
     search: Search;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -114,6 +115,7 @@ export interface Config {
     'resource-folders': ResourceFoldersSelect<false> | ResourceFoldersSelect<true>;
     'audit-events': AuditEventsSelect<false> | AuditEventsSelect<true>;
     translations: TranslationsSelect<false> | TranslationsSelect<true>;
+    'glossary-terms': GlossaryTermsSelect<false> | GlossaryTermsSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -1301,6 +1303,25 @@ export interface Translation {
   createdAt: string;
 }
 /**
+ * Names and words the translated sites leave in English — program names, mascots, acronyms. School names and staff names are kept automatically.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "glossary-terms".
+ */
+export interface GlossaryTerm {
+  id: number;
+  /**
+   * Exactly as it is written, capitals included. "AVID" keeps "AVID", not "avid".
+   */
+  term: string;
+  /**
+   * For whoever reads this list next. Not shown on the sites.
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This is a collection of automatically created search results. These results are used by the global site search and will be updated automatically as documents in the CMS are created or updated.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1546,6 +1567,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'translations';
         value: number | Translation;
+      } | null)
+    | ({
+        relationTo: 'glossary-terms';
+        value: number | GlossaryTerm;
       } | null)
     | ({
         relationTo: 'search';
@@ -2268,6 +2293,16 @@ export interface TranslationsSelect<T extends boolean = true> {
   source?: T;
   text?: T;
   engine?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "glossary-terms_select".
+ */
+export interface GlossaryTermsSelect<T extends boolean = true> {
+  term?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }
