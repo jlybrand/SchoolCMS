@@ -12,6 +12,7 @@ import { isDistrictAdmin } from './access/predicates'
 import type { AuthUser } from './access/types'
 import { Alerts } from './collections/Alerts'
 import { AuditEvents } from './collections/AuditEvents'
+import { Translations } from './collections/Translations'
 import { Navigation } from './collections/Navigation'
 import { SCHEDULE_CRON } from './lib/schedule-step'
 import { Pages } from './collections/Pages'
@@ -178,6 +179,7 @@ export default buildConfig({
     Resources,
     ResourceFolders,
     AuditEvents,
+    Translations,
   ],
 
   // Postgres, never Mongo — portability is a hard requirement (`00`, ADR-10).
