@@ -14,6 +14,7 @@ import { Alerts } from './collections/Alerts'
 import { AuditEvents } from './collections/AuditEvents'
 import { Translations } from './collections/Translations'
 import { GlossaryTerms } from './collections/GlossaryTerms'
+import { TranslationOverrides } from './collections/TranslationOverrides'
 import { Navigation } from './collections/Navigation'
 import { SCHEDULE_CRON } from './lib/schedule-step'
 import { Pages } from './collections/Pages'
@@ -111,6 +112,11 @@ export default buildConfig({
           Component: '/admin/SitePages/SitePagesView#SitePagesView',
           path: '/site-pages',
         },
+        /** A page's or post's sentences and their translations (Phase 7 PR 3). */
+        translations: {
+          Component: '/admin/Translations/TranslationsView#TranslationsView',
+          path: '/translations',
+        },
         /** The district's approval queue (`04` §4.2). See src/admin/Approvals/. */
         approvals: {
           Component: '/admin/Approvals/ApprovalsView#ApprovalsView',
@@ -182,6 +188,7 @@ export default buildConfig({
     AuditEvents,
     Translations,
     GlossaryTerms,
+    TranslationOverrides,
   ],
 
   // Postgres, never Mongo — portability is a hard requirement (`00`, ADR-10).

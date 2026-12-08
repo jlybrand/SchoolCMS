@@ -158,3 +158,33 @@ sees markers; restored; re-keyed; a lone name costs nothing; a lost marker stays
 `tests/integration/glossary-terms.test.ts` (district CRUD, unique, others refused — checked to fail
 when opened); `tests/e2e/glossary-terms.spec.ts` (add on the form, listed; a school manager refused);
 `admin-planes-axe.spec.ts` "words to keep in English" (list and form).
+
+## 6. The district's corrections (PR 3)
+
+Jason, 2026-12-08/09: corrected from a page's or post's own screen, "Translations"; a sentence with
+formatting or a link is corrected in the usual text editor; the notice is not listed there.
+
+| File                                          | Does                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/translation/translate.ts`            | `translationKey(text, glossary)` — the key a translation and its correction are filed under (one `prepare()` with `translateAll`, so they cannot drift). `translateAll({ corrections })` answers corrected strings FIRST — no store, no engine — and counts them (`stats.corrected`); corrections that cannot be read leave the machine's answers |
+| `src/lib/translation/tagged.ts`               | `parseTagged` / `serializeTagged` (tags ↔ parts, lossless, escaping); `tagsMatch(source, edited)` — the same parts, once each, nested as they were                                                                                                                                                                                                |
+| `src/lib/translation/readable.ts`             | `readableParts` — a sentence for display: formatted/linked words marked, no tags                                                                                                                                                                                                                                                                  |
+| `src/collections/TranslationOverrides.ts`     | `translation-overrides`: `sourceHash`, `locale`, `source`, `text`, `correctedBy`, `correctedAt`; unique (`sourceHash`, `locale`); district-only; `correctionKeepsParts` (tagsMatch, any route) and `stampCorrection` (who/when are the server's); after change and delete, `revalidateAllSites`; hidden from Payload's list                       |
+| `src/content/translation-store.ts`            | `payloadCorrections` — the corrections lookup (shares `findIn` with the store)                                                                                                                                                                                                                                                                    |
+| `src/content/translate.ts`                    | `translatorFor` passes `corrections`; exports `getGlossary`, `NOTICE`, `mapPageView`, `mapPostView` for the screen                                                                                                                                                                                                                                |
+| `src/content/translation-screen.ts`           | `getDocumentSentences({ collection, id }, locale)` — the PUBLISHED page (by path) or post (by slug) loaded as the public route does, its sentences collected by the same walk (the notice left out), once each by key, each with its correction (and id) and machine translation. Its own module: the page loaders reach `translate.ts`           |
+| `src/admin/Translations/TranslationsView.tsx` | `/admin/translations?collection=&id=&locale=` (Tier 1 languages; district only, others sent home): language links, a table English / language / From / Correct                                                                                                                                                                                    |
+| `src/admin/Translations/SentenceRow.tsx`      | Correct → the editor; Save correction (empty or a lost part refused in words before saving) → POST or PATCH `/api/translation-overrides`, then `router.refresh()`; Remove correction → DELETE                                                                                                                                                     |
+| `src/admin/Translations/CorrectionEditor.tsx` | Lexical (through `@payloadcms/richtext-lexical/lexical`), one paragraph, Enter does nothing; each tag a `PartNode` (inline `ElementNode`, `n`); reports `serializeTagged` of its content                                                                                                                                                          |
+| `PageToolbar`, `PostToolbar`                  | "Translations" link once the document is live (the post's, district only)                                                                                                                                                                                                                                                                         |
+
+### Tests
+
+`tests/unit/translation/translate.test.ts` (corrections win — over the store, without an engine,
+one string only, unreadable corrections ignored; `translationKey` equals the store's, with kept
+words); `tagged.test.ts`; `readable.test.ts`; `tests/integration/translation-overrides.test.ts`
+(district only — checked to fail when opened; who/when stamped, not forged; one per sentence and
+language; a correction reaches the site with no engine; a lost part refused by any route);
+`tests/e2e/translations-screen.spec.ts` (from the toolbar; correct a sentence, axe with the editor
+open, shown on the Spanish page; a linked sentence retyped wholesale refused in words; removed;
+a school manager sent home).

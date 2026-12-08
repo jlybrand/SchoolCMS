@@ -1,6 +1,7 @@
 'use client'
 
 import { toast, useAuth, useConfig, useDocumentInfo, useForm, useFormFields } from '@payloadcms/ui'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -114,6 +115,17 @@ export const PostToolbar = () => {
           live={hasPublishedDoc}
           title={title}
         />
+      ) : null}
+      {/* The post's sentences and their translations, to correct (Phase 7 PR 3) — the district's,
+          once the post is on the website. */}
+      {hasPublishedDoc && isDistrictAdmin(user as AuthUser | null) ? (
+        <Link
+          className={styles.button}
+          href={`${adminRoute}/translations?collection=posts&id=${encodeURIComponent(String(id))}`}
+          id="post-translations"
+        >
+          Translations
+        </Link>
       ) : null}
       {/* Save, publish or send — here only, not in the header (Jason, 2026-12-02). */}
       <SaveControls />

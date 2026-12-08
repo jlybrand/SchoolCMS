@@ -27,6 +27,8 @@ import type { StoredTranslation, TranslationStore } from './store'
  */
 
 export type TranslateStats = {
+  /** Distinct strings answered by the district's corrections (PR 3). */
+  corrected: number
   /** Distinct strings answered from the store. */
   stored: number
   /** Distinct strings the engine translated this time. */
@@ -45,6 +47,28 @@ export type TranslateResult = {
 
 const NO_GLOSSARY = glossaryMatcher([])
 
+/** A string as the pipeline handles it: normalized, kept words as markers, and its key. */
+const prepare = (text: string, glossary: GlossaryMatcher) => {
+  const source = normalizeSource(text)
+  const { text: guarded, kept } = protectTerms(source, glossary)
+  const key =
+    kept.length === 0 ? sourceHash(source) : sourceHash(`${source} \u0000 ${kept.join(' | ')}`)
+  // Tags and markers are not words: "<t1>3</t1>" and a lone school name cost nothing.
+  const translatable = isTranslatable(guarded.replace(/<\/?[tk]\d+\/?>/g, ''))
+  return { source, guarded, kept, key, translatable }
+}
+
+/**
+ * What a string's translation — and a correction of it — is filed under (Phase 7 PR 3): the
+ * fingerprint of its normalized English, with its kept words when it has any. The same key
+ * `translateAll` uses, so a correction made from a page's screen is found when that page renders.
+ */
+export const translationKey = (text: string, glossary: GlossaryMatcher = NO_GLOSSARY): string =>
+  prepare(text, glossary).key
+
+/** Corrections, by key and language (`translation-overrides`). Read-only to the pipeline. */
+export type CorrectionLookup = Pick<TranslationStore, 'find'>
+
 /** A generous default: a whole new site's text in one run, not a runaway corpus. */
 export const DEFAULT_MAX_NEW = 2_000
 
@@ -55,6 +79,7 @@ export const translateAll = async ({
   engine,
   maxNew = DEFAULT_MAX_NEW,
   glossary = NO_GLOSSARY,
+  corrections,
 }: {
   texts: readonly string[]
   locale: Locale
@@ -64,9 +89,11 @@ export const translateAll = async ({
   maxNew?: number
   /** Words kept in English (`./glossary.ts`, Phase 7 PR 2d). */
   glossary?: GlossaryMatcher
+  /** The district's corrections, which win over everything machine-made (PR 3, `08` §3). */
+  corrections?: CorrectionLookup
 }): Promise<TranslateResult> => {
   const translations = new Map<string, string>()
-  const stats: TranslateStats = { stored: 0, translated: 0, failed: 0, deferred: 0 }
+  const stats: TranslateStats = { corrected: 0, stored: 0, translated: 0, failed: 0, deferred: 0 }
 
   // Every input answers, in English unless something better is found below.
   for (const text of texts) translations.set(text, text)
@@ -83,12 +110,8 @@ export const translateAll = async ({
     { source: string; guarded: string; kept: string[]; inputs: string[] }
   >()
   for (const text of texts) {
-    const source = normalizeSource(text)
-    const { text: guarded, kept } = protectTerms(source, glossary)
-    // Tags and markers are not words: "<t1>3</t1>" and a lone school name cost nothing.
-    if (!isTranslatable(guarded.replace(/<\/?[tk]\d+\/?>/g, ''))) continue
-    const hash =
-      kept.length === 0 ? sourceHash(source) : sourceHash(`${source} \u0000 ${kept.join(' | ')}`)
+    const { source, guarded, kept, key: hash, translatable } = prepare(text, glossary)
+    if (!translatable) continue
     const entry = wanted.get(hash)
     if (entry) entry.inputs.push(text)
     else wanted.set(hash, { source, guarded, kept, inputs: [text] })
@@ -97,6 +120,20 @@ export const translateAll = async ({
 
   const answer = (hash: string, translated: string) => {
     for (const input of wanted.get(hash)?.inputs ?? []) translations.set(input, translated)
+  }
+
+  /**
+   * THE DISTRICT'S CORRECTIONS FIRST (`08` §3): one answers its string outright — no stored
+   * translation, no engine. Corrections that cannot be read leave the machine's answers in place.
+   */
+  if (corrections) {
+    const corrected = await corrections.find([...wanted.keys()], locale).catch(() => new Map())
+    for (const [hash, text] of corrected) {
+      answer(hash, text)
+      wanted.delete(hash)
+    }
+    stats.corrected = corrected.size
+    if (wanted.size === 0) return { translations, stats }
   }
 
   /**

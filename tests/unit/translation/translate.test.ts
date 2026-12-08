@@ -4,7 +4,7 @@ import { engineFromEnv, fakeEngine, type TranslationEngine } from '@/lib/transla
 import { glossaryMatcher } from '@/lib/translation/glossary'
 import { sourceHash } from '@/lib/translation/source'
 import { memoryStore } from '@/lib/translation/store'
-import { translateAll } from '@/lib/translation/translate'
+import { translateAll, translationKey } from '@/lib/translation/translate'
 
 /**
  * Resolving translations (`08` §3–§4, §11): the store first, the engine only for what it does not
@@ -246,7 +246,13 @@ describe('translateAll', () => {
       engine: fakeEngine,
       maxNew: 1,
     })
-    expect(outcome.stats).toEqual({ stored: 1, translated: 1, failed: 0, deferred: 1 })
+    expect(outcome.stats).toEqual({
+      corrected: 0,
+      stored: 1,
+      translated: 1,
+      failed: 0,
+      deferred: 1,
+    })
   })
 })
 
@@ -347,5 +353,86 @@ describe('translateAll — words kept in English (Phase 7 PR 2d)', () => {
     })
     expect(result.translations.get('AVID meets Monday.')).toBe('AVID meets Monday.')
     expect(store.rows()).toEqual([])
+  })
+})
+
+/**
+ * The district's corrections (Phase 7 PR 3, `08` §3 and §9): a correction always wins over the
+ * machine — over a stored translation and over the engine — and needs no engine at all. `06` §2:
+ * "override precedence over machine output".
+ */
+describe('translateAll — corrections win', () => {
+  const corrections = (rows: Record<string, string>) => ({
+    find: async (hashes: readonly string[]) =>
+      new Map(hashes.filter((h) => h in rows).map((h) => [h, rows[h]!])),
+  })
+
+  it('a correction beats the stored machine translation, and the engine is not asked', async () => {
+    const store = memoryStore()
+    await translateAll({ texts: ['Menu'], locale: 'es', store, engine: fakeEngine })
+    const engine = spyEngine()
+    const result = await translateAll({
+      texts: ['Menu'],
+      locale: 'es',
+      store,
+      engine,
+      corrections: corrections({ [translationKey('Menu')]: 'Menú del almuerzo' }),
+    })
+    expect(result.translations.get('Menu')).toBe('Menú del almuerzo')
+    expect(result.stats.corrected).toBe(1)
+    expect(engine.calls).toEqual([])
+  })
+
+  it('needs no engine — a correction stands when none is configured', async () => {
+    const result = await translateAll({
+      texts: ['Menu'],
+      locale: 'es',
+      store: memoryStore(),
+      engine: null,
+      corrections: corrections({ [translationKey('Menu')]: 'Menú' }),
+    })
+    expect(result.translations.get('Menu')).toBe('Menú')
+  })
+
+  it('a correction for one string leaves the others to the machine', async () => {
+    const result = await translateAll({
+      texts: ['Menu', 'News'],
+      locale: 'es',
+      store: memoryStore(),
+      engine: fakeEngine,
+      corrections: corrections({ [translationKey('Menu')]: 'Menú' }),
+    })
+    expect(result.translations.get('News')).toBe('[es] News')
+  })
+
+  it('corrections that cannot be read: the machine’s translations, as before', async () => {
+    const result = await translateAll({
+      texts: ['Menu'],
+      locale: 'es',
+      store: memoryStore(),
+      engine: fakeEngine,
+      corrections: {
+        find: async () => {
+          throw new Error('down')
+        },
+      },
+    })
+    expect(result.translations.get('Menu')).toBe('[es] Menu')
+  })
+})
+
+describe('translationKey — what a correction is filed under', () => {
+  it('is the key the store files the machine translation under', async () => {
+    const store = memoryStore()
+    await translateAll({ texts: ['  Lunch   menu '], locale: 'es', store, engine: fakeEngine })
+    expect(store.rows()[0]!.sourceHash).toBe(translationKey('  Lunch   menu '))
+  })
+
+  it('with kept words, it is the key the store uses with them', async () => {
+    const glossary = glossaryMatcher(['AVID'])
+    const store = memoryStore()
+    await translateAll({ texts: ['Join AVID.'], locale: 'es', store, engine: fakeEngine, glossary })
+    expect(store.rows()[0]!.sourceHash).toBe(translationKey('Join AVID.', glossary))
+    expect(translationKey('Join AVID.', glossary)).not.toBe(translationKey('Join AVID.'))
   })
 })
