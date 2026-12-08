@@ -85,6 +85,7 @@ export interface Config {
     resources: Resource;
     'resource-folders': ResourceFolder;
     'audit-events': AuditEvent;
+    translations: Translation;
     search: Search;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -112,6 +113,7 @@ export interface Config {
     resources: ResourcesSelect<false> | ResourcesSelect<true>;
     'resource-folders': ResourceFoldersSelect<false> | ResourceFoldersSelect<true>;
     'audit-events': AuditEventsSelect<false> | AuditEventsSelect<true>;
+    translations: TranslationsSelect<false> | TranslationsSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -1285,6 +1287,20 @@ export interface AuditEvent {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "translations".
+ */
+export interface Translation {
+  id: number;
+  sourceHash: string;
+  locale: string;
+  source: string;
+  text: string;
+  engine: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This is a collection of automatically created search results. These results are used by the global site search and will be updated automatically as documents in the CMS are created or updated.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1526,6 +1542,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-events';
         value: number | AuditEvent;
+      } | null)
+    | ({
+        relationTo: 'translations';
+        value: number | Translation;
       } | null)
     | ({
         relationTo: 'search';
@@ -2235,6 +2255,19 @@ export interface AuditEventsSelect<T extends boolean = true> {
   comment?: T;
   versionId?: T;
   autoApproved?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "translations_select".
+ */
+export interface TranslationsSelect<T extends boolean = true> {
+  sourceHash?: T;
+  locale?: T;
+  source?: T;
+  text?: T;
+  engine?: T;
   updatedAt?: T;
   createdAt?: T;
 }
