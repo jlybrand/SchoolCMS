@@ -20,7 +20,7 @@ import {
 } from '@/lib/translation/tree'
 import { UI_STRINGS, uiStringsFrom, type UiStrings } from '@/lib/ui-strings'
 
-import { payloadTranslationStore } from './translation-store'
+import { payloadCorrections, payloadTranslationStore } from './translation-store'
 import type { NewsItem } from '@/lib/post-url'
 
 import type {
@@ -51,7 +51,7 @@ import type {
  * staff member's name, automatically, and the district's own list (`glossary-terms`). Read once per
  * request, as the platform — names only, all public on the sites already.
  */
-const getGlossary = cache(async (): Promise<GlossaryMatcher> => {
+export const getGlossary = cache(async (): Promise<GlossaryMatcher> => {
   const payload = await getPayload({ config })
   const all = { pagination: false, depth: 0, overrideAccess: true } as const
   const [tenants, settings, people, terms] = await Promise.all([
@@ -80,6 +80,8 @@ const translatorFor =
       store: payloadTranslationStore(payload),
       engine: engineFromEnv(process.env),
       glossary: await getGlossary(),
+      // The district's corrections win over anything machine-made (PR 3, `08` §3).
+      corrections: payloadCorrections(payload),
     })
     return translations
   }
@@ -91,14 +93,14 @@ const translatorFor =
  */
 export type TranslationNotice = { text: string; linkLabel: string }
 
-const NOTICE: TranslationNotice = {
+export const NOTICE: TranslationNotice = {
   text: 'This page was translated automatically, so some words may not be right. The English page is the official version.',
   linkLabel: 'Read this page in English',
 }
 
 type PageView = { page: Page; blocks: ResolvedPageBlock[]; notice: TranslationNotice }
 
-const mapPageView = (view: PageView, fn: TextFn): PageView => ({
+export const mapPageView = (view: PageView, fn: TextFn): PageView => ({
   // The title, and the child pages a section menu lists (Phase 7 PR 2b).
   page: {
     ...view.page,
@@ -152,7 +154,7 @@ const translated = <T>(ctx: ContentContext, value: T, map: (value: T, fn: TextFn
 
 type PostView = { post: Post; notice: TranslationNotice }
 
-const mapPostView = (view: PostView, fn: TextFn): PostView => ({
+export const mapPostView = (view: PostView, fn: TextFn): PostView => ({
   post: mapPost(view.post, fn),
   notice: { text: fn(view.notice.text), linkLabel: fn(view.notice.linkLabel) },
 })

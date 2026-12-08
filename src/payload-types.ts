@@ -87,6 +87,7 @@ export interface Config {
     'audit-events': AuditEvent;
     translations: Translation;
     'glossary-terms': GlossaryTerm;
+    'translation-overrides': TranslationOverride;
     search: Search;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -116,6 +117,7 @@ export interface Config {
     'audit-events': AuditEventsSelect<false> | AuditEventsSelect<true>;
     translations: TranslationsSelect<false> | TranslationsSelect<true>;
     'glossary-terms': GlossaryTermsSelect<false> | GlossaryTermsSelect<true>;
+    'translation-overrides': TranslationOverridesSelect<false> | TranslationOverridesSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -1322,6 +1324,21 @@ export interface GlossaryTerm {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "translation-overrides".
+ */
+export interface TranslationOverride {
+  id: number;
+  sourceHash: string;
+  locale: string;
+  source: string;
+  text: string;
+  correctedBy?: (number | null) | User;
+  correctedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This is a collection of automatically created search results. These results are used by the global site search and will be updated automatically as documents in the CMS are created or updated.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1571,6 +1588,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'glossary-terms';
         value: number | GlossaryTerm;
+      } | null)
+    | ({
+        relationTo: 'translation-overrides';
+        value: number | TranslationOverride;
       } | null)
     | ({
         relationTo: 'search';
@@ -2303,6 +2324,20 @@ export interface TranslationsSelect<T extends boolean = true> {
 export interface GlossaryTermsSelect<T extends boolean = true> {
   term?: T;
   note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "translation-overrides_select".
+ */
+export interface TranslationOverridesSelect<T extends boolean = true> {
+  sourceHash?: T;
+  locale?: T;
+  source?: T;
+  text?: T;
+  correctedBy?: T;
+  correctedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

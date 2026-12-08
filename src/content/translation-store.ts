@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import type { StoredTranslation, TranslationStore } from '@/lib/translation/store'
+import type { CorrectionLookup } from '@/lib/translation/translate'
 
 /**
  * The `translations` collection as a `TranslationStore` (`src/lib/translation/store.ts`).
@@ -13,13 +14,15 @@ import type { StoredTranslation, TranslationStore } from '@/lib/translation/stor
 /** Fingerprints per `in` query, to keep each statement a sensible size. */
 const CHUNK = 500
 
-export const payloadTranslationStore = (payload: Payload): TranslationStore => {
-  const find = async (hashes: readonly string[], locale: string) => {
+/** key -> text, for those of `hashes` held in `locale`, from a collection keyed that way. */
+const findIn =
+  (payload: Payload, collection: 'translations' | 'translation-overrides') =>
+  async (hashes: readonly string[], locale: string) => {
     const found = new Map<string, string>()
     const distinct = [...new Set(hashes)]
     for (let start = 0; start < distinct.length; start += CHUNK) {
       const { docs } = await payload.find({
-        collection: 'translations',
+        collection,
         where: {
           and: [
             { sourceHash: { in: distinct.slice(start, start + CHUNK) } },
@@ -35,6 +38,14 @@ export const payloadTranslationStore = (payload: Payload): TranslationStore => {
     }
     return found
   }
+
+/** The district's corrections (`translation-overrides`, PR 3), read as the platform. */
+export const payloadCorrections = (payload: Payload): CorrectionLookup => ({
+  find: findIn(payload, 'translation-overrides'),
+})
+
+export const payloadTranslationStore = (payload: Payload): TranslationStore => {
+  const find = findIn(payload, 'translations')
 
   return {
     find,

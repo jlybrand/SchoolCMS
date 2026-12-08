@@ -252,6 +252,16 @@ export const PageToolbar = () => {
           Unpublish
         </button>
       ) : null}
+      {/* The page's sentences and their translations, to correct (Phase 7 PR 3) — once it is live. */}
+      {hasPublishedDoc ? (
+        <Link
+          className={styles.button}
+          href={`${adminRoute}/translations?collection=pages&id=${encodeURIComponent(String(id))}`}
+          id="page-toolbar-translations"
+        >
+          Translations
+        </Link>
+      ) : null}
 
       <ConfirmationModal
         body="It leaves the site now and is kept as a draft. Publish it again to bring it back."
