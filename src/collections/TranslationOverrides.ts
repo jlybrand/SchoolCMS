@@ -1,7 +1,9 @@
 import { ValidationError } from 'payload'
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { Access, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 
+import { isDistrictAdmin } from '@/access/predicates'
 import { districtOnly } from '@/access/tenant-scoped'
+import type { AuthUser } from '@/access/types'
 import { revalidateAllSites } from '@/collections/hooks/revalidate-on-publish'
 import { tagsMatch } from '@/lib/translation/tagged'
 
@@ -44,13 +46,34 @@ export const correctionKeepsParts: CollectionBeforeChangeHook = ({ data, origina
   })
 }
 
+/**
+ * Making a correction: the district, saving one (Jason, 2026-12-09). Payload also asks with NO
+ * record — for a "Create new" button on the Dashboard card and the create view — and the answer
+ * there is no: corrections are made on the Translations screen, never on a blank form.
+ */
+export const createCorrection: Access = ({ req, data }) =>
+  isDistrictAdmin(req.user as AuthUser | null) && data != null
+
 export const TranslationOverrides: CollectionConfig = {
   slug: 'translation-overrides',
-  labels: { singular: 'Translation correction', plural: 'Translation corrections' },
-  admin: { hidden: true, useAsTitle: 'source' },
+  // "Translations" under Administration, beside Users (Jason, 2026-12-09) — the way to the
+  // Translations screen, which its list and records open (`ToTranslations`).
+  labels: { singular: 'Translation', plural: 'Translations' },
+  admin: {
+    group: 'Administration',
+    useAsTitle: 'source',
+    hidden: ({ user }) => !isDistrictAdmin(user as AuthUser | null),
+    description: 'Correct the translations of the site’s own words, menus and pages.',
+    components: {
+      views: {
+        list: { Component: '/admin/Translations/ToTranslations#ToTranslations' },
+        edit: { root: { Component: '/admin/Translations/ToTranslations#ToTranslations' } },
+      },
+    },
+  },
   access: {
     read: districtOnly,
-    create: districtOnly,
+    create: createCorrection,
     update: districtOnly,
     delete: districtOnly,
   },

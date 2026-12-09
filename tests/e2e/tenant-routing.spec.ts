@@ -212,12 +212,11 @@ test.describe('per-tenant theme (`02` §4.4)', () => {
   })
 })
 
-test.describe('languages — the preview (Phase 7 PR 2)', () => {
+test.describe('languages (Phase 7 PR 2)', () => {
   /**
-   * Production serves English only (Jason, 2026-11-18) until switching languages on is decided
-   * (Phase 7 PR 6) — `servedLocales`, unit-tested. The e2e server turns every platform language on
-   * with the FAKE engine (`playwright.config.ts`), so translated pages are exercised end to end:
-   * `[es] About Our School` is the fake engine's answer, visibly not a translation.
+   * The seed turns every language on through the district's Languages switch (PR 6), with the
+   * FAKE engine the e2e server runs (`playwright.config.ts`), so translated pages are exercised
+   * end to end: `[es] About Our School` is the fake engine's answer, visibly not a translation.
    */
   test.use(site('a.localhost'))
 

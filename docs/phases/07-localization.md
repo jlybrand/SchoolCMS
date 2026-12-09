@@ -8,7 +8,7 @@ How the platform serves content in other languages without anyone authoring a tr
 3. The district's one-click corrections (`translation_overrides`).
 4. The review hold for `requiresTranslationReview` content.
 5. Alerts translated as any other words are (Jason, 2026-12-09: no separate template library).
-6. Switching languages on, and RTL / CJK checks across every template.
+6. Switching languages on (6a, below), Tier 2 languages (6b), and RTL / CJK checks across every template (6c).
 
 ## 1. The engine (PR 1)
 
@@ -58,13 +58,13 @@ A page at `/{locale}/…` is served in that language: its title, every section's
 | `src/lib/translation/inline.ts`                 | `encodeInline` — a run of inline nodes to one string, formatting and links as numbered tags `<t1>…</t1>` (link first, its formatted children nested; `& < >` escaped). `decodeInline` — back to nodes, or **null** if a tag is missing, invented, repeated, unclosed, crossed, or a link sits inside formatting                                                                                                                               |
 | `src/lib/translation/tree.ts`                   | `TextFn`; `mapRichText` (paragraphs, headings and quotes whole via the tags; list items; image alt; a link's `ariaLabel`), `mapPageBlocks` (every resolved section's visitor-facing words — never an href, id or file; data blocks' headings only; staff names never), `mapPageHead` (title, SEO title/description, Text sections). `translateTree(tree, map, translate)` walks once to collect, translates in one call, walks again to apply |
 | `src/lib/translation/engine.ts`                 | `engineFromEnv`: `TRANSLATION_ENGINE=fake` → `fakeEngine`, else null                                                                                                                                                                                                                                                                                                                                                                          |
-| `src/lib/locales.ts`                            | `servedLocales(env)`: `DD2_PREVIEW_LOCALES=1` → every platform locale, else `['en']`                                                                                                                                                                                                                                                                                                                                                          |
+| `src/lib/locales.ts`                            | `servedLocales(env)` — _replaced in PR 6a by the district's Languages switch (§9)_                                                                                                                                                                                                                                                                                                                                                            |
 | `src/content/settings.ts`                       | `getSettings` → `enabledLocales: servedLocales(process.env)`                                                                                                                                                                                                                                                                                                                                                                                  |
 | `src/content/translate.ts`                      | `translatePage(ctx, page, blocks)` → `{ page, blocks, notice }` (title, sections and the notice's two strings in one `translateAll`; English: unchanged, no notice). `translatePageHead(ctx, page)`. Store: `payloadTranslationStore`; engine: `engineFromEnv(process.env)`                                                                                                                                                                   |
 | `src/app/(frontend)/…/[[...segments]]/page.tsx` | `generateMetadata` builds from `translatePageHead`; the page translates after `resolvePageBlocks` and renders `TranslationNotice` above the `h1` with `englishHref = page.path`                                                                                                                                                                                                                                                               |
 | `src/components/TranslationNotice/`             | `role="note"`: the translated sentence and a link to the English page (`hrefLang="en"`). Stories: Spanish, Arabic                                                                                                                                                                                                                                                                                                                             |
 | `src/components/LanguageSwitcher/`              | Now a drop-down (Jason, 2026-12-08): `<details>`/`<summary>` — a globe, the language being read in its own script (`lang`), a chevron — opening the list of links (`lang`, `hreflang`, `aria-current`) from the end of the line. No `<select>` (3.2.2). Story `Open`                                                                                                                                                                          |
-| `playwright.config.ts`                          | webServer env adds `DD2_PREVIEW_LOCALES=1`, `TRANSLATION_ENGINE=fake`                                                                                                                                                                                                                                                                                                                                                                         |
+| `playwright.config.ts`                          | webServer env adds `TRANSLATION_ENGINE=fake` (`DD2_PREVIEW_LOCALES` removed in PR 6a, §9)                                                                                                                                                                                                                                                                                                                                                     |
 
 `08` §5 and §6 record the decisions: separate addresses, the full RTL flip, the drop-down.
 
@@ -260,3 +260,34 @@ A dismissed banner stays dismissed across languages: `version` is the alert's, n
 "the site-wide list" (alerts showing and to come listed, ended ones not); `tests/e2e/alerts.spec.ts`
 "in another language, the banner is translated" (message, severity word and link label; address
 kept; axe; English unchanged).
+
+## 9. Switching languages on (PR 6a)
+
+Jason, 2026-12-09, option A: one district-wide list on a "Languages" screen, for every site;
+locked until a translation engine is connected; a language turned off redirects to the English.
+Replaces `DD2_PREVIEW_LOCALES` (§2 above — removed).
+
+| File                                 | Does                                                                                                                                                                                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/languages.ts`               | `turnedOnFrom(doc)` (Tier 1 boxes ticked, platform order); `servedLocales({ turnedOn, engineReady })` — English first, the rest only with an engine; `languagesRefusal` + `LANGUAGES_LOCKED`; `languagesChangeSummary` (English names)          |
+| `src/lib/locales.ts`                 | `ENGLISH_LOCALE_NAMES` — the admin's names for each language (`servedLocales` moved out)                                                                                                                                                        |
+| `src/globals/Languages.ts`           | the `languages` global — one checkbox per Tier 1 language, default off; district-only read and update; `lock` (beforeChange) refuses turning any on with no engine, under each box ticked; read-only boxes with no engine; group Administration |
+|                                      | afterChange: `auditGlobalChange('languages')` first (fails closed), then `revalidateAllSites`                                                                                                                                                   |
+| `src/collections/hooks/audit.ts`     | `auditGlobalChange(slug)` — a global's change through the same `write`                                                                                                                                                                          |
+| `src/lib/audit.ts`                   | `languages-change` — "Turned on Korean. Turned off Portuguese.", no site                                                                                                                                                                        |
+| `src/content/settings.ts`            | `getServedLocales()` (request-cached) reads the global as the platform; `getSettings` → `enabledLocales`                                                                                                                                        |
+| `src/content/translate.ts`           | `getUiStrings` translates nothing for a language not served                                                                                                                                                                                     |
+| `sites/[hostname]/[locale]/site.tsx` | `resolveSite(params, englishPath)` — a language not served `redirect`s to `englishPath` (307); without one, null (404). Each route passes its path: the page's, `/news`, `/news/…`, `/search?…` (query kept), `/dd2/pages/:id`                  |
+| `src/admin/Nav/action-menu.ts`       | `nav-menu-languages` → `/admin/globals/languages`, district only, after Translations                                                                                                                                                            |
+| `scripts/seed.ts`                    | turns every Tier 1 language on — only when an engine is configured                                                                                                                                                                              |
+| `playwright.config.ts`, CI seed step | the e2e server and the CI seed run the fake engine; `DD2_PREVIEW_LOCALES` is gone                                                                                                                                                               |
+
+### Tests
+
+`tests/unit/languages.test.ts`; `tests/unit/lib/audit.test.ts` "languages turned on and off";
+`tests/unit/admin/action-menu.test.ts` (the item, its place, not in "Everything else", not a
+school's); `tests/integration/languages.test.ts` (district only — others neither read nor change;
+the lock, under the box; the engine gone → English; off always allowed; the activity log — lock
+and access checked to fail when removed); `tests/e2e/languages.spec.ts` (the screen, axe, under
+Administration on the Dashboard; Korean off → `/ko/about` lands on `/about` and the switcher drops
+it; on again → served; a school manager has none).

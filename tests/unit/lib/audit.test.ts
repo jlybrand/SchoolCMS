@@ -594,3 +594,33 @@ describe('translations checked (Phase 7 PR 4)', () => {
     ])
   })
 })
+
+describe('languages turned on and off (Phase 7 PR 6)', () => {
+  const languages = (
+    previous: Record<string, unknown>,
+    doc: Record<string, unknown>,
+  ): AuditInput => ({
+    collection: 'languages',
+    operation: 'update',
+    previous: { id: 1, ...previous },
+    doc: { id: 1, ...doc },
+    user: district,
+  })
+
+  it('a change is one district-wide entry naming what was turned on and off', () => {
+    expect(auditEntries(languages({ es: true, ko: true }, { es: true, ar: true }))).toEqual([
+      expect.objectContaining({
+        action: 'languages-change',
+        contentType: 'languages',
+        documentTitle: 'Languages',
+        tenant: null,
+        actor: '3',
+        summary: 'Turned on Arabic. Turned off Korean.',
+      }),
+    ])
+  })
+
+  it('a save that changes nothing records nothing', () => {
+    expect(auditEntries(languages({ es: true }, { es: true }))).toEqual([])
+  })
+})

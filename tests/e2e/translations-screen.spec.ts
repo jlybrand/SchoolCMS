@@ -78,10 +78,14 @@ adminTest.describe('correcting a translation', () => {
 
         // From the page's own toolbar.
         await page.goto(`/admin/collections/pages/${doc.id}`)
-        await page.locator('#page-toolbar-translations').click({ timeout: 20_000 })
-        await expect(page).toHaveURL(
-          new RegExp(`/admin/translations\\?collection=pages&id=${doc.id}`),
-        )
+        // Pressed again if a press lands before the page is ready for it (busy runs).
+        const toTranslations = new RegExp(`/admin/translations\\?collection=pages&id=${doc.id}`)
+        await expect(async () => {
+          if (!toTranslations.test(page.url())) {
+            await page.locator('#page-toolbar-translations').click({ timeout: 5_000 })
+          }
+          await expect(page).toHaveURL(toTranslations, { timeout: 5_000 })
+        }).toPass({ timeout: 30_000 })
         await page.goto(`/admin/translations?collection=pages&id=${doc.id}&locale=es`)
         const plainRow = page.getByRole('row').filter({ hasText: plain })
         await expect(plainRow).toContainText('Machine translation', { timeout: 20_000 })

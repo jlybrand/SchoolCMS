@@ -301,7 +301,12 @@ jobs:
         # specs fail rather than skip when the credentials are absent here
         # (tests/e2e/support/admin-session.ts) — a gate that silently stops covering the
         # admin plane while still reporting green is the failure mode being avoided.
+        #
+        # The fake engine, so the seed turns every language on through the district's Languages
+        # switch (Phase 7 PR 6) — the same engine Playwright's server runs with.
         run: pnpm run seed
+        env:
+          TRANSLATION_ENGINE: fake
       - name: E2E + axe gate (zero critical/serious to merge)
         run: pnpm exec playwright test --workers=2
       - uses: actions/upload-artifact@v4

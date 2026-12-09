@@ -24,16 +24,25 @@ describe('DISTRICT_MENU', () => {
       'Events',
       'Alerts',
       'Users',
-      'Translations',
       'Files',
     ])
   })
 
-  /** Jason, 2026-12-09: the district's way to "Site words and menus" (Phase 7 PR 3b). */
-  it('Translations opens the site-wide list, and stays current on any Translations screen', () => {
-    const translations = item(DISTRICT_MENU, 'Translations')
-    expect(translations).toMatchObject({ id: 'nav-menu-translations', href: '/admin/translations' })
-    expect(isCurrent(translations, '/admin/translations')).toBe(true)
+  /**
+   * Jason, 2026-12-09: Translations and Languages belong under Administration, in "Everything
+   * else" with Users and the activity log — not in the short menu of actions.
+   */
+  it('Translations and Languages are under Administration, not in the menu', () => {
+    expect(DISTRICT_MENU.map((i) => i.label)).not.toContain('Translations')
+    expect(DISTRICT_MENU.map((i) => i.label)).not.toContain('Languages')
+    const admin = {
+      label: 'Administration',
+      entities: [
+        { slug: 'translation-overrides', label: 'Translations', type: 'collections' as const },
+        { slug: 'languages', label: 'Languages', type: 'globals' as const },
+      ],
+    }
+    expect(everythingElse([admin], DISTRICT_MENU)).toEqual([admin])
   })
 
   it('Pages, Posts, Events and Files open the panel beside the menu', () => {
@@ -133,10 +142,7 @@ describe('everythingElse — the fold lists only what the menu does not', () => 
     expect(slugs(everythingElse([group('Content', 'pages', 'posts')], DISTRICT_MENU))).toEqual([])
   })
 
-  it('every menu item but the two screens — Approvals and Translations — names its collection', () => {
-    expect(DISTRICT_MENU.filter((i) => !i.collection).map((i) => i.label)).toEqual([
-      'Approvals',
-      'Translations',
-    ])
+  it('every menu item but the Approvals screen names its collection', () => {
+    expect(DISTRICT_MENU.filter((i) => !i.collection).map((i) => i.label)).toEqual(['Approvals'])
   })
 })

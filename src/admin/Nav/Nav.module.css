@@ -252,6 +252,35 @@
 }
 
 /*
+ * The categories inside it — Administration, Content, Site, Staff directory — read as headings
+ * over their links (Jason, 2026-12-09): bold capitals with a little tracking, a rule and space
+ * between groups, and each group's links indented under its name. Still 16px, the floor for all
+ * admin text (2026-12-02); set apart by weight, case and spacing, not by size.
+ */
+.fold :global(.nav-group) {
+  margin-block-start: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid color-mix(in srgb, var(--theme-text) 25%, transparent);
+}
+
+.fold :global(.nav-group:first-of-type) {
+  margin-block-start: 4px;
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.fold :global(.nav-group__label) {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--theme-text);
+}
+
+.fold :global(.nav-group__content) {
+  padding-inline-start: 12px;
+}
+
+/*
  * The panel's levels (`SiteFlyout`, Jason 2026-11-18): drilling in is a button styled as a row;
  * leaving is a link. A row's note (a page's status, a file's kind) is quieter; a level under a
  * row is indented with a rule down its start edge, as on a site's pages.

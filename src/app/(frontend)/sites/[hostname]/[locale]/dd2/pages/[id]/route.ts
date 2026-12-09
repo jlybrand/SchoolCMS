@@ -30,7 +30,7 @@ export async function GET(
   const id = parsePermalinkId(raw)
   if (id === null) return NOT_FOUND()
 
-  const site = await resolveSite(siteParams)
+  const site = await resolveSite(siteParams, `/dd2/pages/${raw}`)
   if (!site) return NOT_FOUND()
 
   /**

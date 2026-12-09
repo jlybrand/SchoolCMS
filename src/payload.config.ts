@@ -16,6 +16,7 @@ import { Translations } from './collections/Translations'
 import { GlossaryTerms } from './collections/GlossaryTerms'
 import { TranslationOverrides } from './collections/TranslationOverrides'
 import { TranslationVerifications } from './collections/TranslationVerifications'
+import { Languages } from './globals/Languages'
 import { Navigation } from './collections/Navigation'
 import { SCHEDULE_CRON } from './lib/schedule-step'
 import { Pages } from './collections/Pages'
@@ -192,6 +193,9 @@ export default buildConfig({
     TranslationOverrides,
     TranslationVerifications,
   ],
+
+  // One record for the whole platform: the district's Languages list (Phase 7 PR 6).
+  globals: [Languages],
 
   // Postgres, never Mongo — portability is a hard requirement (`00`, ADR-10).
   db: postgresAdapter({

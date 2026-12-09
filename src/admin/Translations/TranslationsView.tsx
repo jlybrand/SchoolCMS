@@ -1,3 +1,4 @@
+import { inPayloadFrame } from '@/admin/frame'
 import { Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -34,7 +35,8 @@ const searchValue = (value: unknown): string | null =>
       ? value[0]
       : null
 
-export const TranslationsView = async ({ initPageResult, searchParams }: AdminViewServerProps) => {
+export const TranslationsView = async (props: AdminViewServerProps) => {
+  const { initPageResult, searchParams } = props
   const { req } = initPageResult
   if (!isDistrictAdmin(req.user as AuthUser | null)) redirect('/admin')
 
@@ -58,7 +60,9 @@ export const TranslationsView = async ({ initPageResult, searchParams }: AdminVi
     return `/admin/translations?${params.toString()}`
   }
 
-  return (
+  // In Payload's frame — the side menu and top bar — as Languages is (Jason, 2026-12-09).
+  return inPayloadFrame(
+    props,
     <Gutter>
       <div className={styles.view} id="translations">
         <h1 className={styles.title}>
@@ -153,6 +157,6 @@ export const TranslationsView = async ({ initPageResult, searchParams }: AdminVi
           </>
         )}
       </div>
-    </Gutter>
+    </Gutter>,
   )
 }

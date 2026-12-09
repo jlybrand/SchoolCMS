@@ -458,6 +458,12 @@ other locale prefix 404s and nothing advertises another language — no `hreflan
 sitemap entry, no switcher. The locale routing itself is unchanged and ready. Which languages DD2
 must offer remains a Title VI decision for counsel (`08` §10), recorded, not resolved here.
 
+*(As built, Phase 7 PR 6 — Jason, 2026-12-09:)* languages are turned on for **every site at once**
+on the district's **Languages** screen — the `languages` global (one record; district-only;
+locked until a translation engine is connected; changes audited). `enabledLocales` is now English
+plus the languages turned on, while an engine is connected; a language turned off redirects to the
+English page.
+
 **Expand, not yet contract.** The one-box `contact.address` and the per-site `enabledLocales`
 checkboxes are hidden, not removed: a row saved before the split still shows its old address
 until any part is filled, and nothing reads the checkboxes. Their columns are dropped once real

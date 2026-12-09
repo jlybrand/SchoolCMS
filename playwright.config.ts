@@ -75,15 +75,14 @@ export default defineConfig({
      * A reused local server (`reuseExistingServer`) keeps whatever it was started with.
      */
     /**
-     * Every platform language served, through the FAKE engine (Phase 7 PR 2): translated pages,
-     * the language switcher, `dir="rtl"` on Arabic and the translation notice are exercised —
-     * and the public-page axe checks run with the switcher on every page. Production serves English
-     * only until switching languages on is decided (`servedLocales`, unit-tested).
+     * The FAKE engine (Phase 7 PR 2), so the seed can turn every language on through the
+     * district's Languages switch (PR 6): translated pages, the language switcher, `dir="rtl"` on
+     * Arabic and the translation notice are exercised — and the public-page axe checks run with
+     * the switcher on every page. With no engine every site is English (`servedLocales`).
      */
     env: {
       SITE_INDEXING: 'allow',
       RESEND_API_KEY: '',
-      DD2_PREVIEW_LOCALES: '1',
       TRANSLATION_ENGINE: 'fake',
     },
   },
