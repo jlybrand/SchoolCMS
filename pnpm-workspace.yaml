@@ -12,8 +12,9 @@ allowBuilds:
 # inside its parent's major unless noted. Remove an entry once the parent ships the fix itself —
 # check with `pnpm why <name>` after a bump. The audit job then flags anything new.
 overrides:
-  # Runtime, via @payloadcms/ui and richtext-lexical (the admin). XSS in sanitising.
-  dompurify@<3.4.17: 3.4.17
+  # Runtime, via @payloadcms/ui and richtext-lexical (the admin). XSS in sanitising; raised to
+  # 3.5.0 on 2026-12-09 for the SAFE_FOR_TEMPLATES bypass.
+  dompurify@<3.5.0: 3.5.0
   # Runtime, via Payload (ajv) and stylelint.
   fast-uri@>=3.0.0 <3.1.7: 3.1.8
   # Runtime, via Payload and eslint.
@@ -28,10 +29,15 @@ overrides:
   vite@>=8.2.0 <8.2.4: 8.2.4
   # Dev-only: eslint, Storybook.
   brace-expansion@<1.1.20: 1.1.21
+  # Dev-only: eslint and the tooling (2026-12-09). Command and argument injection on Windows.
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
   brace-expansion@>=4.0.0 <5.0.11: 5.0.12
   # Dev-only: Lighthouse CI (@lhci/cli) and eslint-config-next.
   proxy-addr@<2.0.8: 2.0.8
   body-parser@<1.20.9: 1.20.9
   zod@<4.6.6: 4.6.7
+  # Runtime, via Payload; and jsdom/happy-dom in tests. Memory exhaustion via unbounded automatic
+  # pong (2026-12-09).
+  ws@>=8.0.0 <8.23.0: 8.23.0
   # A MAJOR (5 → 6), dev-only: Lighthouse's proxy agent. No 5.x fix exists.
   basic-ftp@<6.2.1: 6.2.3
