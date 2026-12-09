@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { getServedLocales } from '@/content/settings'
 import { getUiStrings } from '@/content/translate'
 import { LANGUAGES_LOCKED } from '@/lib/languages'
+import { localeFieldName, TIER_1_LOCALES } from '@/lib/locales'
 import { UI_STRINGS } from '@/lib/ui-strings'
 
 import { getTestPayload, seed, type Fixtures } from '../helpers/payload'
@@ -28,7 +29,7 @@ const withEngine = (on: boolean) => {
   else delete process.env.TRANSLATION_ENGINE
 }
 
-const allOff = { es: false, zhHans: false, ko: false, pt: false, ar: false }
+const allOff = Object.fromEntries(TIER_1_LOCALES.map((l) => [localeFieldName(l), false]))
 
 afterEach(async () => {
   withEngine(true)

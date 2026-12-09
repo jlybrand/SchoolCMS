@@ -4,7 +4,7 @@ import { districtOnly } from '@/access/tenant-scoped'
 import { libraryImageField } from '@/collections/fields/library-image'
 import { SOCIAL_PLATFORMS } from '@/content/site-settings'
 import { toEmailHref, toPhoneHref, toSocialHref, toStateCode, toZipCode } from '@/lib/contact'
-import { LOCALE_NAMES, TIER_1_LOCALES, localeFieldName } from '@/lib/locales'
+import { LOCALE_NAMES, localeFieldName } from '@/lib/locales'
 
 /**
  * `settings` — a tenant's site title, contact block, social links, default description and
@@ -207,7 +207,9 @@ export const Settings: CollectionConfig = {
       type: 'group',
       label: 'Languages',
       admin: { hidden: true },
-      fields: TIER_1_LOCALES.map((locale) => ({
+      // Frozen at the five it was built with: nothing reads it, so the languages added on
+      // 2026-12-09 get no columns here (they live on the Languages screen).
+      fields: (['es', 'zh-Hans', 'ko', 'pt', 'ar'] as const).map((locale) => ({
         name: localeFieldName(locale),
         type: 'checkbox' as const,
         label: LOCALE_NAMES[locale] ?? locale,

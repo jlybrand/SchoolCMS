@@ -256,7 +256,8 @@ test.describe('languages (Phase 7 PR 2)', () => {
     // A drop-down (Jason, 2026-12-08): closed, it shows the language being read.
     await expect(switcher.getByRole('link')).toHaveCount(0)
     await switcher.locator('summary').click()
-    await expect(switcher.getByRole('link')).toHaveCount(6)
+    // English and the ten Tier 1 languages (Jason, 2026-12-09).
+    await expect(switcher.getByRole('link')).toHaveCount(11)
     await expect(switcher.getByRole('link', { name: 'Español' })).toHaveAttribute(
       'href',
       '/es/about',
@@ -458,13 +459,13 @@ test.describe('search engines and link previews (`01` §3 item 13)', () => {
       const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
 
       /**
-       * 3 seeded pages plus the announcement list, each in every language served — six in the
-       * e2e preview (`playwright.config.ts`). Announcements themselves are left out of the count:
+       * 3 seeded pages plus the announcement list, each in every language served — eleven with
+       * the seed's languages all on (English and the ten Tier 1). Announcements themselves are left out of the count:
        * specs running alongside publish and delete them on this site. The front page is `/`,
        * never `/home`.
        */
       const notPosts = locs.filter((loc) => !/\/news\/[^/]+$/.test(loc ?? ''))
-      expect(notPosts).toHaveLength(4 * 6)
+      expect(notPosts).toHaveLength(4 * 11)
       expect(locs).toContain('http://a.localhost/es/about')
       expect(locs).toContain('http://a.localhost/news')
       expect(locs).toContain('http://a.localhost/')

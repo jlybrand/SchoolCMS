@@ -13,14 +13,28 @@ import type { Locale } from '@/content/types'
 export const DEFAULT_LOCALE: Locale = 'en'
 
 /**
- * Tier 1 (`08` §2) — pre-rendered for high-traffic pages, per-locale glossary, font stack
- * tested, in the QA matrix, emergency alert templates human-verified.
+ * Tier 1 (`08` §2) — the languages the district takes responsibility for: correctable on the
+ * Translations screen, held for review where flagged, font stack and layout tested on every
+ * template. Each starts OFF; the district turns it on on the Languages screen (Phase 7 PR 6).
  *
- * Tier 2 is any additional locale in `settings.enabledLocales`, generated on demand and
- * labelled as machine translation. Adding one is configuration, not a build change, which
- * is what makes "as many as possible" affordable.
+ * Ten since 2026-12-09 (Jason): the design's five, and French, Italian, Russian, Tagalog and
+ * Japanese — the languages DD2 already translates for — as Tier 1 rather than Tier 2. No Tier 2
+ * language is offered for now. Tagalog is `tl`; an engine's own code for it (Azure: `fil`) is
+ * mapped in its client.
  */
-export const TIER_1_LOCALES: readonly Locale[] = ['es', 'zh-Hans', 'ko', 'pt', 'ar'] as const
+export const TIER_1_LOCALES: readonly Locale[] = [
+  'es',
+  'zh-Hans',
+  'ko',
+  'pt',
+  'ar',
+  // The languages DD2 already translates for, made Tier 1 rather than Tier 2 (Jason, 2026-12-09).
+  'fr',
+  'it',
+  'ru',
+  'tl',
+  'ja',
+] as const
 
 /** Right-to-left scripts. Drives `dir` on `<html>` — release-blocking (`08` §6). */
 export const RTL_LOCALES: readonly Locale[] = ['ar'] as const
@@ -35,6 +49,11 @@ export const LOCALE_NAMES: Readonly<Record<string, string>> = {
   ko: '한국어',
   pt: 'Português',
   ar: 'العربية',
+  fr: 'Français',
+  it: 'Italiano',
+  ru: 'Русский',
+  tl: 'Tagalog',
+  ja: '日本語',
 }
 
 /**
@@ -49,6 +68,11 @@ export const ENGLISH_LOCALE_NAMES: Readonly<Record<string, string>> = {
   ko: 'Korean',
   pt: 'Portuguese',
   ar: 'Arabic',
+  fr: 'French',
+  it: 'Italian',
+  ru: 'Russian',
+  tl: 'Tagalog',
+  ja: 'Japanese',
 }
 
 /**

@@ -8,7 +8,7 @@ How the platform serves content in other languages without anyone authoring a tr
 3. The district's one-click corrections (`translation_overrides`).
 4. The review hold for `requiresTranslationReview` content.
 5. Alerts translated as any other words are (Jason, 2026-12-09: no separate template library).
-6. Switching languages on (6a, §9), Tier 2 languages (6b), and RTL / CJK checks across every template (6c, §10).
+6. Switching languages on (6a, §9), five more Tier 1 languages (6b, §11), and RTL / CJK checks across every template (6c, §10).
 
 ## 1. The engine (PR 1)
 
@@ -315,3 +315,26 @@ proper-name exception). Screen-reader passes in `es` and `ar` (`05` Phase 7) are
 an announcement, search results) × English and the five Tier 1 languages: `lang`/`dir`; no sideways
 scroll on a desktop, on a phone, and on a phone with every text 30% longer and 30% shorter; axe; no
 web font downloaded. CJK: computed `line-break`, `word-break`, line height and the leading face.
+
+## 11. Five more Tier 1 languages (PR 6b)
+
+Jason, 2026-12-09: French, Italian, Russian, Tagalog and Japanese — the languages DD2 already
+translates for — are Tier 1, like the first five, not Tier 2. Ten Tier 1; no Tier 2 offered. Each
+starts off on the Languages screen.
+
+| File                          | Does                                                                                                                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/locales.ts`          | `TIER_1_LOCALES` + `fr`, `it`, `ru`, `tl`, `ja`; `LOCALE_NAMES` (Français, Italiano, Русский, Tagalog, 日本語) and `ENGLISH_LOCALE_NAMES`. Tagalog is `tl`; an engine's own code (Azure: `fil`) belongs in its client |
+| `src/globals/Languages.ts`    | a box per language, from the list — five new `languages` columns, default off                                                                                                                                         |
+| `src/collections/Settings.ts` | the withdrawn, hidden per-site `enabledLocales` group frozen at its original five, so it gains no columns                                                                                                             |
+| `src/styles/`                 | Japanese: its own system font stack (Hiragino Sans, Noto Sans CJK JP, Yu Gothic…), line height 1.8, strict line breaking                                                                                              |
+
+Everything else follows the list: the switcher, `hreflang`, the sitemap, the Translations screen's
+languages, the review hold, the seed.
+
+### Tests
+
+`tests/unit/locales.test.ts` (the ten, their names, only Arabic RTL);
+`tests/e2e/localized-templates.spec.ts` now covers all eleven languages (Japanese with the CJK
+checks); `tenant-routing.spec.ts` counts eleven in the switcher and the sitemap;
+`languages.spec.ts` checks all ten boxes; stories list all eleven for the component axe gate.

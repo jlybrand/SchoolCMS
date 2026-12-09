@@ -4,9 +4,9 @@ import { expectNoBlockingViolations } from './support/fixture-pages'
 import { dropPost, makePost, type FixturePost } from './support/fixture-posts'
 
 /**
- * EVERY TEMPLATE IN EVERY LANGUAGE (Phase 7 PR 6c; `06` §2.5, `08` §7). The seed turns every Tier 1
+ * EVERY TEMPLATE IN EVERY LANGUAGE (Phase 7 PR 6c; `06` §2.5, `08` §7) — the ten Tier 1 since 6b. The seed turns every Tier 1
  * language on with the fake engine (`[es] …`), so each public template is rendered in English and
- * all five Tier 1 languages and checked for what a translation can break:
+ * all ten Tier 1 languages and checked for what a translation can break:
  *
  *   - `lang` and `dir` on `<html>` — Arabic right to left;
  *   - no sideways scrolling, on a desktop and on a phone — and none with every text 30% LONGER
@@ -22,7 +22,7 @@ import { dropPost, makePost, type FixturePost } from './support/fixture-posts'
  * component axe gate in LTR and RTL.
  */
 
-const LOCALES = ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar'] as const
+const LOCALES = ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar', 'fr', 'it', 'ru', 'tl', 'ja'] as const
 type Locale = (typeof LOCALES)[number]
 
 const prefixed = (locale: Locale, path: string) =>
@@ -113,7 +113,7 @@ for (const locale of LOCALES) {
       })
     }
 
-    if (locale === 'zh-Hans' || locale === 'ko') {
+    if (locale === 'zh-Hans' || locale === 'ko' || locale === 'ja') {
       test('CJK: strict line breaks, no Latin word-breaking, taller lines, its own faces first', async ({
         page,
       }) => {
@@ -131,7 +131,11 @@ for (const locale of LOCALES) {
         expect(style.wordBreak).toBe('normal')
         expect(style.lineHeight).toBeCloseTo(1.8, 1)
         expect(style.fontFamily).toMatch(
-          locale === 'zh-Hans' ? /^system-ui, "PingFang SC"/ : /^system-ui, "Apple SD Gothic Neo"/,
+          {
+            'zh-Hans': /^system-ui, "PingFang SC"/,
+            ko: /^system-ui, "Apple SD Gothic Neo"/,
+            ja: /^system-ui, "Hiragino Sans"/,
+          }[locale],
         )
       })
     }

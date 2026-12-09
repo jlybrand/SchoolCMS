@@ -2488,6 +2488,11 @@ export interface Language {
   ko?: boolean | null;
   pt?: boolean | null;
   ar?: boolean | null;
+  fr?: boolean | null;
+  it?: boolean | null;
+  ru?: boolean | null;
+  tl?: boolean | null;
+  ja?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2519,6 +2524,11 @@ export interface LanguagesSelect<T extends boolean = true> {
   ko?: T;
   pt?: T;
   ar?: T;
+  fr?: T;
+  it?: T;
+  ru?: T;
+  tl?: T;
+  ja?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

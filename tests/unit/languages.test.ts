@@ -31,7 +31,7 @@ describe('turnedOnFrom — the Languages record', () => {
   })
 
   it('never English (always served) nor a language the platform does not have', () => {
-    expect(turnedOnFrom({ en: true, fr: true })).toEqual([])
+    expect(turnedOnFrom({ en: true, de: true })).toEqual([])
   })
 })
 
