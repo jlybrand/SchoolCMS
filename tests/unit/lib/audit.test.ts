@@ -540,3 +540,57 @@ describe('files in the library (Jason, 2026-11-13): no approval, nothing unseen'
     expect(auditEntries(files({ operation: 'update', previous: file }))[0]?.summary).toBe('')
   })
 })
+
+/**
+ * A translation marked checked (Phase 7 PR 4; Jason, 2026-12-09: "in the activity log"). Filed
+ * under the page or post itself, so it reads with that document's history.
+ */
+describe('translations checked (Phase 7 PR 4)', () => {
+  const check = {
+    id: 40,
+    docCollection: 'pages',
+    docId: '12',
+    docTitle: 'Kindergarten registration',
+    tenant: 7,
+    locale: 'es',
+  }
+  const verifications = (over: Partial<AuditInput>): AuditInput => ({
+    collection: 'translation-verifications',
+    operation: 'create',
+    previous: null,
+    doc: check,
+    user: district,
+    ...over,
+  })
+
+  it('marking one checked is an entry for the page, in the language’s own name', () => {
+    expect(auditEntries(verifications({}))).toEqual([
+      expect.objectContaining({
+        action: 'verify-translation',
+        contentType: 'pages',
+        documentId: '12',
+        documentTitle: 'Kindergarten registration',
+        tenant: '7',
+        actor: '3',
+        summary: 'Checked the Español translation',
+      }),
+    ])
+  })
+
+  it('checked again after the English changed reads the same way', () => {
+    expect(auditEntries(verifications({ operation: 'update', previous: check }))).toEqual([
+      expect.objectContaining({ action: 'verify-translation', documentId: '12' }),
+    ])
+  })
+
+  it('a check taken back says so', () => {
+    expect(
+      auditEntries(verifications({ operation: 'delete', doc: null, previous: check })),
+    ).toEqual([
+      expect.objectContaining({
+        action: 'verify-translation',
+        summary: 'Took back the check of the Español translation',
+      }),
+    ])
+  })
+})

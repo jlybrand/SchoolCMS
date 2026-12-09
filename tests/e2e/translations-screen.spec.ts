@@ -179,6 +179,84 @@ adminTest.describe('site words and menus (PR 3b)', () => {
   )
 })
 
+adminTest.describe('the review hold (PR 4)', () => {
+  adminTest.skip(credentials === null, SKIP)
+
+  adminTest(
+    '@a11y held in English until checked; checked, it is translated; changed, held again',
+    async ({ page, baseURL }) => {
+      const id = stamp()
+      const body = (t: string) => [
+        {
+          blockType: 'richText',
+          content: { root: { type: 'root', version: 1, children: [paragraph([text(t)])] } },
+        },
+      ]
+      const made = await page.request.post('/api/pages?depth=0', {
+        data: {
+          tenant: await tenantIdFor(page.request, SCHOOL_HOSTNAME),
+          title: `Enrollment ${id}`,
+          slug: `enrollment-${id}`,
+          visibility: 'public',
+          requiresTranslationReview: true,
+          _status: 'published',
+          layout: body(`Bring a birth certificate ${id}.`),
+        },
+      })
+      expect(made.ok(), await made.text()).toBe(true)
+      const doc = (await made.json()).doc as { id: number; slug: string }
+      const spanish = siteUrl(baseURL, SCHOOL_HOSTNAME, `/es/${doc.slug}`)
+      const screen = `/admin/translations?collection=pages&id=${doc.id}&locale=es`
+      try {
+        // Held: English, said so, and marked English for screen readers.
+        await page.goto(spanish)
+        await expect(page.getByRole('note')).toContainText('[es] This page has not been checked')
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Enrollment ${id}`)
+        await expect(page.locator('div[lang="en"] h1')).toHaveCount(1)
+        await expectNoBlockingViolations(page, 'body')
+
+        // Checked on its Translations screen.
+        await page.goto(screen)
+        const review = page.locator('#translation-review')
+        await expect(review).toContainText('Held in English in Español', { timeout: 20_000 })
+        // Something to check, though visitors have only seen the English: translated on opening.
+        await expect(
+          page.getByRole('row').filter({ hasText: `Bring a birth certificate ${id}.` }),
+        ).toContainText('Machine translation')
+        await expectNoBlockingViolations(page, '#translations')
+        await review.getByRole('button', { name: 'Mark as checked' }).click()
+        await expect(review).toContainText('Checked by', { timeout: 20_000 })
+
+        await expect(async () => {
+          await page.goto(spanish)
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+            `[es] Enrollment ${id}`,
+            {
+              timeout: 2_000,
+            },
+          )
+        }).toPass({ timeout: 20_000 })
+
+        // The English changes: the check no longer covers it.
+        const changed = await page.request.patch(`/api/pages/${doc.id}?depth=0`, {
+          data: {
+            layout: body(`Bring a birth certificate and a lease ${id}.`),
+            _status: 'published',
+          },
+        })
+        expect(changed.ok(), await changed.text()).toBe(true)
+        await page.goto(screen)
+        await expect(page.locator('#translation-review')).toContainText(
+          'The English changed after it was checked',
+          { timeout: 20_000 },
+        )
+      } finally {
+        await page.request.delete(`/api/pages/${doc.id}`)
+      }
+    },
+  )
+})
+
 schoolTest.describe('a school manager', () => {
   schoolTest.skip(credentials === null, SKIP)
 

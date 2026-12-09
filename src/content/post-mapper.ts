@@ -58,6 +58,7 @@ export const toPost = (
     image: images.get(relationshipIdOf(doc.heroImage as never) ?? '') ?? null,
     // Filled by the content layer, which reads the tenants; this mapper is pure.
     homeHostname: null,
+    ...(doc.requiresTranslationReview === true ? { requiresTranslationReview: true as const } : {}),
     ...(doc.linkMode === 'redirect'
       ? { sendsReadersTo: { path: pathOf(doc.linkTarget, paths) } }
       : {}),

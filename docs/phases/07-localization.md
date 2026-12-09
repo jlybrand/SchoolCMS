@@ -210,3 +210,32 @@ Tests: `tests/unit/admin/action-menu.test.ts` (the item, its place, current on t
 `tests/integration/translation-overrides.test.ts` "the site-wide list" (contents, search, a
 correction shown); `tests/e2e/translations-screen.spec.ts` "site words and menus" (found by
 search, axe, corrected, shown on the Spanish page's skip link, removed).
+
+## 7. The review hold (PR 4)
+
+Jason, 2026-12-09: the flag is on pages and posts (`08` §8.1 corrected); no language-assistance
+contact yet; checked with "Mark as checked" on the Translations screen.
+
+| File                                          | Does                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/translation/verification.ts`         | `contentKey(keys)` (SHA-256 of the sorted, distinct sentence keys); `isHeld({ flagged, locale, checked, current })` — flagged, Tier 1, and no check of exactly the current content                                                                                                                            |
+| `src/collections/TranslationVerifications.ts` | `translation-verifications`: `docCollection`, `docId`, `locale` (unique together), and — stamped by `stampVerification`, never the request — `docTitle`, `tenant`, `contentKey`, `verifiedBy`, `verifiedAt`; only a document on the website; district-only; audit + `revalidateAllSites` on change and delete |
+| `src/lib/audit.ts`                            | `verify-translation` — "Checked the Español translation" / "Took back the check …", filed under the page or post                                                                                                                                                                                              |
+| `src/content/translate.ts`                    | `viewContentKey(view, map)` — the ONE key both the hold and the check use; `isPageHeld` / `isPostHeld`; `translatePage` / `translatePost` return `held` and, when held, the English with `HELD_NOTICE` (translated, no link); `translatorFor` exported                                                        |
+| `src/content/translation-screen.ts`           | `getDocumentSentences` returns `contentKey` and `review: { flagged, check }` (`ReviewCheck`: who, when, `current`); sentences not translated yet are translated on opening (a held page never is otherwise)                                                                                                   |
+| `src/content/post-mapper.ts`, `types.ts`      | `Post.requiresTranslationReview?: true`                                                                                                                                                                                                                                                                       |
+| Page and post routes                          | Held: the `<head>` stays English (`headHeld` resolves the sections only for a flagged page in another language); the heading and body in a `lang="en"` element                                                                                                                                                |
+| `src/components/TranslationNotice/`           | The link is optional — a held page is the English already                                                                                                                                                                                                                                                     |
+| `src/admin/Translations/ReviewControls.tsx`   | For a flagged document: held / checked by … on … / the English changed after it was checked; Mark as checked (POST, or PATCH a stale one) / Take back the check (DELETE)                                                                                                                                      |
+
+Not held: Tier 2 languages (machine only, labelled), and lists of announcements (a held post's
+headline and summary are translated where it is listed).
+
+### Tests
+
+`tests/unit/translation/verification.test.ts`; `tests/unit/lib/audit.test.ts` "translations
+checked"; `tests/integration/translation-review-hold.test.ts` (held until checked, lapses when the
+English changes, unflagged never held; stamped not forged, in the activity log; only a page on the
+website; others refused — checked to fail when opened); `tests/e2e/translations-screen.spec.ts`
+"the review hold" (held page English with the notice and `lang="en"`, axe; screen held, sentences
+translated on opening, axe; Mark as checked → translated on the site; English changed → lapsed).

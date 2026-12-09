@@ -88,6 +88,7 @@ export interface Config {
     translations: Translation;
     'glossary-terms': GlossaryTerm;
     'translation-overrides': TranslationOverride;
+    'translation-verifications': TranslationVerification;
     search: Search;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -118,6 +119,7 @@ export interface Config {
     translations: TranslationsSelect<false> | TranslationsSelect<true>;
     'glossary-terms': GlossaryTermsSelect<false> | GlossaryTermsSelect<true>;
     'translation-overrides': TranslationOverridesSelect<false> | TranslationOverridesSelect<true>;
+    'translation-verifications': TranslationVerificationsSelect<false> | TranslationVerificationsSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -1339,6 +1341,23 @@ export interface TranslationOverride {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "translation-verifications".
+ */
+export interface TranslationVerification {
+  id: number;
+  docCollection: string;
+  docId: string;
+  locale: string;
+  docTitle?: string | null;
+  tenant?: (number | null) | Tenant;
+  contentKey?: string | null;
+  verifiedBy?: (number | null) | User;
+  verifiedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This is a collection of automatically created search results. These results are used by the global site search and will be updated automatically as documents in the CMS are created or updated.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1592,6 +1611,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'translation-overrides';
         value: number | TranslationOverride;
+      } | null)
+    | ({
+        relationTo: 'translation-verifications';
+        value: number | TranslationVerification;
       } | null)
     | ({
         relationTo: 'search';
@@ -2338,6 +2361,22 @@ export interface TranslationOverridesSelect<T extends boolean = true> {
   text?: T;
   correctedBy?: T;
   correctedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "translation-verifications_select".
+ */
+export interface TranslationVerificationsSelect<T extends boolean = true> {
+  docCollection?: T;
+  docId?: T;
+  locale?: T;
+  docTitle?: T;
+  tenant?: T;
+  contentKey?: T;
+  verifiedBy?: T;
+  verifiedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

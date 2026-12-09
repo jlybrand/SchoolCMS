@@ -15,6 +15,7 @@ import { AuditEvents } from './collections/AuditEvents'
 import { Translations } from './collections/Translations'
 import { GlossaryTerms } from './collections/GlossaryTerms'
 import { TranslationOverrides } from './collections/TranslationOverrides'
+import { TranslationVerifications } from './collections/TranslationVerifications'
 import { Navigation } from './collections/Navigation'
 import { SCHEDULE_CRON } from './lib/schedule-step'
 import { Pages } from './collections/Pages'
@@ -189,6 +190,7 @@ export default buildConfig({
     Translations,
     GlossaryTerms,
     TranslationOverrides,
+    TranslationVerifications,
   ],
 
   // Postgres, never Mongo — portability is a hard requirement (`00`, ADR-10).

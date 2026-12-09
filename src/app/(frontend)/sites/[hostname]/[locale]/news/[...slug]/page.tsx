@@ -79,7 +79,7 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
     redirect(localizedPath(sends.path, site.ctx.locale))
   }
   // In the visitor's language (Phase 7 PR 2c), with the notice that says so.
-  const { post, notice } = await translatePost(site.ctx, resolved.post)
+  const { post, notice, held } = await translatePost(site.ctx, resolved.post)
   const date = formatPostDate(post.publishedDate, site.ctx.locale)
 
   return (
@@ -97,21 +97,26 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
               text={notice.text}
             />
           ) : null}
-          <Stack space="xs">
-            {/* The headline is the page's only `h1`; `RichText` clamps the body to h2 and below. */}
-            <Heading level={PAGE_TITLE_LEVEL}>{post.title}</Heading>
-            {date && post.publishedDate ? (
-              <PublishedDate iso={post.publishedDate} label={date} />
-            ) : null}
-          </Stack>
-          {/* Its image (Jason, 2026-11-13), under the headline, with the library's alt text. */}
-          {post.image ? (
-            <LibraryImage
-              block={{ kind: 'image', id: 'post-image', image: post.image, caption: null }}
-              priority
-            />
-          ) : null}
-          <RichText content={post.body} />
+          {/* Held in English until checked (Phase 7 PR 4): English words, marked so (3.1.2). */}
+          <div lang={held ? 'en' : undefined}>
+            <Stack space="lg">
+              <Stack space="xs">
+                {/* The headline is the page's only `h1`; `RichText` clamps the body to h2 and below. */}
+                <Heading level={PAGE_TITLE_LEVEL}>{post.title}</Heading>
+                {date && post.publishedDate ? (
+                  <PublishedDate iso={post.publishedDate} label={date} />
+                ) : null}
+              </Stack>
+              {/* Its image (Jason, 2026-11-13), under the headline, with the library's alt text. */}
+              {post.image ? (
+                <LibraryImage
+                  block={{ kind: 'image', id: 'post-image', image: post.image, caption: null }}
+                  priority
+                />
+              ) : null}
+              <RichText content={post.body} />
+            </Stack>
+          </div>
           <p>
             <Link href={localizedPath(NEWS_PATH, site.ctx.locale)}>{ui().allNews}</Link>
           </p>

@@ -11,7 +11,14 @@ import { getPageByPath, getPagePathById } from './pages'
 import { getPostBySlug } from './posts'
 import { resolvePageBlocks } from './resolve-blocks'
 import { listActiveTenants } from './tenants'
-import { getGlossary, mapPageView, mapPostView, NOTICE } from './translate'
+import {
+  getGlossary,
+  mapPageView,
+  mapPostView,
+  NOTICE,
+  translatorFor,
+  viewContentKey,
+} from './translate'
 import { payloadTranslationStore } from './translation-store'
 import type { ContentContext } from './types'
 
@@ -46,7 +53,15 @@ export type SentenceRow = {
 export const getDocumentSentences = async (
   doc: { collection: 'pages' | 'posts'; id: string },
   locale: string,
-): Promise<{ title: string; sentences: SentenceRow[] } | null> => {
+): Promise<{
+  title: string
+  tenantId: string
+  /** What "Mark as checked" stores: the shared `viewContentKey` of the published view. */
+  contentKey: string
+  /** Flagged "Requires Translation Review", and this language's check if there is one (PR 4). */
+  review: { flagged: boolean; check: ReviewCheck | null }
+  sentences: SentenceRow[]
+} | null> => {
   const payload = await getPayload({ config })
   const row = (await payload
     .findByID({ collection: doc.collection, id: doc.id, depth: 0, overrideAccess: true })
@@ -61,6 +76,8 @@ export const getDocumentSentences = async (
   const texts: string[] = []
   const record: TextFn = (source) => (texts.push(source), source)
   let title: string
+  let key: string
+  let flagged: boolean
   if (doc.collection === 'pages') {
     const path = await getPagePathById(ctx, doc.id)
     const page = path === null ? null : await getPageByPath(ctx, path)
@@ -69,23 +86,79 @@ export const getDocumentSentences = async (
       serverUrl: process.env.NEXT_PUBLIC_SERVER_URL ?? '',
     })
     mapPageView({ page, blocks, notice: NOTICE }, record)
+    key = await viewContentKey({ page, blocks, notice: NOTICE }, mapPageView)
     mapPageHead(page, record)
     title = page.title
+    flagged = page.requiresTranslationReview
   } else {
     const post = typeof row.slug === 'string' ? await getPostBySlug(ctx, row.slug) : null
     if (!post) return null
     mapPostView({ post, notice: NOTICE }, record)
+    key = await viewContentKey({ post, notice: NOTICE }, mapPostView)
     title = post.title
+    flagged = post.requiresTranslationReview === true
   }
 
   // The notice is the site's own sentence, not this document's (Jason, 2026-12-09: not listed here).
   const notice = new Set([NOTICE.text, NOTICE.linkLabel])
   return {
     title,
-    sentences: await rowsFor(
+    tenantId: tenant.id,
+    contentKey: key,
+    review: { flagged, check: await reviewCheck(doc, locale, key) },
+    sentences: await rowsTranslated(
       texts.filter((text) => !notice.has(text.trim())),
-      locale,
+      { tenant, locale },
     ),
+  }
+}
+
+/**
+ * Rows with every sentence translated: one not translated yet is asked for now. A page held until
+ * it is checked (PR 4) is shown in English, so nothing would ever translate it — the person
+ * checking it would find nothing to check. The public page is untouched.
+ */
+const rowsTranslated = async (texts: readonly string[], ctx: ContentContext) => {
+  const rows = await rowsFor(texts, ctx.locale)
+  const missing = rows.filter((row) => row.machine === null && row.correction === null)
+  if (missing.length === 0 || ctx.locale === DEFAULT_LOCALE) return rows
+  await translatorFor(ctx)(missing.map((row) => row.source))
+  return rowsFor(texts, ctx.locale)
+}
+
+/** A language's check (PR 4): who, when, and whether it still covers what is shown. */
+export type ReviewCheck = { id: string; by: string; at: string; current: boolean }
+
+const reviewCheck = async (
+  doc: { collection: 'pages' | 'posts'; id: string },
+  locale: string,
+  key: string,
+): Promise<ReviewCheck | null> => {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.find({
+    collection: 'translation-verifications',
+    where: {
+      and: [
+        { docCollection: { equals: doc.collection } },
+        { docId: { equals: doc.id } },
+        { locale: { equals: locale } },
+      ],
+    },
+    limit: 1,
+    depth: 1,
+    overrideAccess: true,
+  })
+  const found = docs[0]
+  if (!found) return null
+  const by = found.verifiedBy as { email?: unknown; name?: unknown } | number | null | undefined
+  return {
+    id: String(found.id),
+    by:
+      typeof by === 'object' && by !== null
+        ? String((typeof by.name === 'string' && by.name) || by.email || 'Someone')
+        : 'Someone',
+    at: String(found.verifiedAt ?? ''),
+    current: found.contentKey === key,
   }
 }
 
