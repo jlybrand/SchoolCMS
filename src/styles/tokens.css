@@ -113,12 +113,22 @@
   --radius: 4px;
 }
 
-/* CJK line-height and font stack (`08` §7). Applied by locale in Phase 7. */
-:root:lang(zh-Hans),
+/*
+ * CJK line-height and font stacks (`08` §7; Phase 7 PR 6c). SYSTEM fonts only: a full CJK webfont
+ * runs to megabytes and would break the LCP budget (`01` §6). Each language lists its own script's
+ * faces first — Simplified Chinese and Korean share Han characters but draw them differently, so a
+ * Korean page must not fall to a Chinese face first.
+ */
+:root:lang(zh-Hans) {
+  --line-height-base: 1.8;
+  --font-family-locale:
+    system-ui, 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+
 :root:lang(ko) {
   --line-height-base: 1.8;
   --font-family-locale:
-    system-ui, 'Noto Sans CJK SC', 'Noto Sans CJK KR', 'Microsoft YaHei', 'Malgun Gothic',
+    system-ui, 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR', 'Malgun Gothic',
     sans-serif;
 }
 

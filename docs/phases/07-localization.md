@@ -8,7 +8,7 @@ How the platform serves content in other languages without anyone authoring a tr
 3. The district's one-click corrections (`translation_overrides`).
 4. The review hold for `requiresTranslationReview` content.
 5. Alerts translated as any other words are (Jason, 2026-12-09: no separate template library).
-6. Switching languages on (6a, below), Tier 2 languages (6b), and RTL / CJK checks across every template (6c).
+6. Switching languages on (6a, §9), Tier 2 languages (6b), and RTL / CJK checks across every template (6c, §10).
 
 ## 1. The engine (PR 1)
 
@@ -291,3 +291,27 @@ the lock, under the box; the engine gone → English; off always allowed; the ac
 and access checked to fail when removed); `tests/e2e/languages.spec.ts` (the screen, axe, under
 Administration on the Dashboard; Korean off → `/ko/about` lands on `/about` and the switcher drops
 it; on again → served; a school manager has none).
+
+## 10. Every template in every language (PR 6c)
+
+`06` §2.5 and `08` §7, checked in the browser. No decision needed.
+
+| File                                        | Does                                                                                                                                                                                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/styles/tokens.css`                     | a font stack per CJK language, each led by its own script's system faces (`zh-Hans`: PingFang SC, Noto Sans CJK SC…; `ko`: Apple SD Gothic Neo, Noto Sans CJK KR…); line height 1.8. System fonts only — no web font is downloaded in any language |
+| `src/styles/globals.css`                    | `html:lang(zh-Hans)`, `html:lang(ko)`: `line-break: strict; word-break: normal`                                                                                                                                                                    |
+| `src/components/SearchForm/`, `SiteHeader/` | found by the new spec: on a phone, with longer words, the header's search row could not shrink and scrolled the page sideways (every language, English too). The field is `inline-size: 100%`; the tools column `min-inline-size: 0`               |
+| `playwright.config.ts`                      | project `languages-switch` runs `languages.spec.ts` alone, after everything else (it turns Korean off for every site for a moment); `chromium` ignores it. `--no-deps` runs it by itself                                                           |
+
+Directional icons: none on the public side (the calendar's month buttons are words; the filter,
+print, subscribe and drop-down icons have no direction), so nothing mirrors. Dates follow the page's
+language already (`formatPostDate`, `toEventOccurrences`, `weekdayNames`, `toGridMonths` take
+`ctx.locale`). Kept-English words are not marked `lang="en"` (Jason, 2026-12-08: WCAG 3.1.2's
+proper-name exception). Screen-reader passes in `es` and `ar` (`05` Phase 7) are manual.
+
+### Tests
+
+`tests/e2e/localized-templates.spec.ts` — six templates (front page, page, staff page, news list,
+an announcement, search results) × English and the five Tier 1 languages: `lang`/`dir`; no sideways
+scroll on a desktop, on a phone, and on a phone with every text 30% longer and 30% shorter; axe; no
+web font downloaded. CJK: computed `line-break`, `word-break`, line height and the leading face.

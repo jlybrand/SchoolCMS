@@ -177,6 +177,9 @@ These are WCAG criteria, not polish:
 - Layout is tested in RTL as part of the visual regression suite, not spot-checked.
 
 ### CJK (Simplified Chinese, Korean)
+*(As built, Phase 7 PR 6c: system font stacks per language — no CJK webfont at all; strict line
+breaking; checked on every template in every language with text at 130% and 70%,
+`tests/e2e/localized-templates.spec.ts`.)*
 - **Font weight is a real performance concern.** Full CJK webfonts run to several
   megabytes and will break the LCP budget in `01` §6. Approach: a system font stack for
   CJK locales by default, with optional subset webfonts loaded per-locale via

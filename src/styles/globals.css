@@ -21,6 +21,16 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/*
+ * CJK line breaking (`08` §7; Phase 7 PR 6c): the strict rules — no line opening on a closing
+ * mark or a small kana — and no Latin word-breaking rules applied to CJK text.
+ */
+html:lang(zh-Hans),
+html:lang(ko) {
+  line-break: strict;
+  word-break: normal;
+}
+
 body {
   margin: 0;
   padding: 0;

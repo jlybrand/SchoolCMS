@@ -40,6 +40,19 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
       dependencies: ['admin-setup'],
+      testIgnore: /languages\.spec\.ts/,
+    },
+    /**
+     * The district's Languages switch (Phase 7 PR 6). Its spec turns a language OFF for every site
+     * for a moment, so it runs ALONE, after everything else: a routing, sitemap or switcher test
+     * running beside it would otherwise count one language fewer. Naming this spec alone runs
+     * every other one first (its dependency); add `--no-deps` to run it by itself.
+     */
+    {
+      name: 'languages-switch',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: /languages\.spec\.ts/,
+      dependencies: ['chromium'],
     },
     // `08` §7 — RTL is tested from the first component, not at localization time.
     // The locale renders untranslated until Phase 7; the direction plumbing is what
