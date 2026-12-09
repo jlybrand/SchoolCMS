@@ -2476,7 +2476,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * The languages every site offers besides English. Each one is translated automatically, says so on every page, and can be corrected on Translations.
+ * The languages every site offers besides English. Each one is translated automatically, says so on every page, and can be corrected on Translations. A language can be turned on only once a translation service is connected; until then the boxes cannot be ticked.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "languages".

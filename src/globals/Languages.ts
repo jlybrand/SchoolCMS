@@ -46,8 +46,10 @@ export const Languages: GlobalConfig = {
     // Under Administration on the Dashboard, beside Users — never Payload's word "Globals".
     group: 'Administration',
     hidden: ({ user }) => !isDistrictAdmin(user as AuthUser | null),
+    // Fixed words: anything that varies with the server's environment would leak into the
+    // generated types (`payload-types.ts`), which CI checks are current.
     description:
-      'The languages every site offers besides English. Each one is translated automatically, says so on every page, and can be corrected on Translations.',
+      'The languages every site offers besides English. Each one is translated automatically, says so on every page, and can be corrected on Translations. A language can be turned on only once a translation service is connected; until then the boxes cannot be ticked.',
   },
   access: { read: districtOnly, update: districtOnly },
   hooks: {
@@ -60,12 +62,7 @@ export const Languages: GlobalConfig = {
     type: 'checkbox' as const,
     label: ENGLISH_LOCALE_NAMES[locale] ?? locale,
     defaultValue: false,
-    admin: {
-      // Locked until a translation service is connected (read when the server starts).
-      readOnly: !engineReady(),
-      ...(engineReady()
-        ? {}
-        : { description: 'A translation service must be connected before this can be turned on.' }),
-    },
+    // Locked until a translation service is connected (read when the server starts).
+    admin: { readOnly: !engineReady() },
   })),
 }
