@@ -36,7 +36,7 @@ export const recordHref = (kind: SiteRecordKind, docId: string | null): string =
 /**
  * Each collection's LIST address goes to the chooser instead (`next.config.mjs` `redirects`) — so
  * the side menu, the Dashboard's cards and a record's breadcrumb all ask "Which site?". A record's
- * own address is untouched.
+ * own address is untouched. Listed with the admin's other redirects in `admin-redirects.ts`.
  */
 export const SITE_RECORD_REDIRECTS = KINDS.map((kind) => ({
   source: `/admin/collections/${SITE_RECORDS[kind].collection}`,

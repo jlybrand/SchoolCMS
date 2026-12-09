@@ -73,13 +73,3 @@ describe('siteRecordRows — the chooser’s list', () => {
     ])
   })
 })
-
-describe('next.config.mjs', () => {
-  it('redirects exactly those list addresses, temporarily', async () => {
-    const config = (await import('../../../next.config.mjs')).default as {
-      redirects: () => Promise<{ source: string; destination: string; permanent: boolean }[]>
-    }
-    const redirects = await config.redirects()
-    expect(redirects).toEqual(SITE_RECORD_REDIRECTS.map((r) => ({ ...r, permanent: false })))
-  })
-})

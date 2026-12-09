@@ -57,19 +57,13 @@ export const createCorrection: Access = ({ req, data }) =>
 export const TranslationOverrides: CollectionConfig = {
   slug: 'translation-overrides',
   // "Translations" under Administration, beside Users (Jason, 2026-12-09) — the way to the
-  // Translations screen, which its list and records open (`ToTranslations`).
+  // Translations screen: its list and records are redirected there (`src/admin/admin-redirects.ts`).
   labels: { singular: 'Translation', plural: 'Translations' },
   admin: {
     group: 'Administration',
     useAsTitle: 'source',
     hidden: ({ user }) => !isDistrictAdmin(user as AuthUser | null),
     description: 'Correct the translations of the site’s own words, menus and pages.',
-    components: {
-      views: {
-        list: { Component: '/admin/Translations/ToTranslations#ToTranslations' },
-        edit: { root: { Component: '/admin/Translations/ToTranslations#ToTranslations' } },
-      },
-    },
   },
   access: {
     read: districtOnly,
