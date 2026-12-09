@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ResolvedPageBlock, RichText } from '@/content/types'
 import {
+  mapAlerts,
   mapNavigation,
   mapPageBlocks,
   mapPageHead,
@@ -329,6 +330,58 @@ describe('mapNavigation — a site’s menus (Phase 7 PR 2b)', () => {
     const out = mapNavigation(nav, shout)
     expect(out.primary[0]).toEqual({ id: '1', label: 'ABOUT', href: '/about', newTab: false })
     expect(out.utility[0]).toMatchObject({ label: 'STAFF EMAIL', href: 'https://mail.example.org' })
+  })
+})
+
+describe('mapAlerts — the alert banners (Phase 7 PR 5; Jason, 2026-12-09)', () => {
+  // Alerts translate as any other words do: no separate template library.
+  const alerts = [
+    {
+      id: '1',
+      severity: 'emergency',
+      text: 'All schools are closed today.',
+      link: { href: 'https://example.org/closures', label: 'Closure details' },
+      dismissible: false,
+      version: '2026-12-09',
+    },
+    {
+      id: '2',
+      severity: 'info',
+      text: 'Picture day is Friday.',
+      link: { href: '/pictures', label: null },
+      dismissible: true,
+      version: 'v',
+    },
+    {
+      id: '3',
+      severity: 'warning',
+      text: 'Buses run late.',
+      link: null,
+      dismissible: true,
+      version: 'w',
+    },
+  ] as const
+
+  it('collects each message and link label, and no address, id or setting', () => {
+    const { seen, fn } = collect()
+    mapAlerts(alerts as never, fn)
+    expect(seen).toEqual([
+      'All schools are closed today.',
+      'Closure details',
+      'Picture day is Friday.',
+      'Buses run late.',
+    ])
+  })
+
+  it('puts them back; a missing label stays missing (the bar says "More information")', () => {
+    const out = mapAlerts(alerts as never, shout)
+    expect(out[0]).toEqual({
+      ...alerts[0],
+      text: 'ALL SCHOOLS ARE CLOSED TODAY.',
+      link: { href: 'https://example.org/closures', label: 'CLOSURE DETAILS' },
+    })
+    expect(out[1]?.link).toEqual({ href: '/pictures', label: null })
+    expect(out[2]).toEqual({ ...alerts[2], text: 'BUSES RUN LATE.' })
   })
 })
 

@@ -216,7 +216,8 @@ it survives a CMS change untouched, it covers UI chrome that never lives in Payl
 documents, it deduplicates across 28 near-identical tenants, and it cannot drift from
 source.
 
-**Payload's built-in field localization is enabled on a narrow set only** — the
+*(As built, Phase 7: on none — alerts and flagged documents are handled without it, `08`
+§7.2 and §8.1.)* **Payload's built-in field localization is enabled on a narrow set only** — the
 `alertTemplates` collection and documents flagged `requiresTranslationReview` — where a
 human translator's editing interface is genuinely wanted (`08` §7). Everything else,
 including the entire Tier 2 language long tail, goes through the pipeline.

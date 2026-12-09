@@ -226,6 +226,9 @@ _(Revised 2026-11-13, Jason: **one** library, as Finalsite's Resources, in place
 
 ### `alertTemplates`
 
+*(As built: not a collection. The templates are fixed in code (`src/lib/alerts.ts`) and an
+alert's words are translated as any other words are — Jason, 2026-12-09; `08` §7.2.)*
+
 - `key`, `severity`, `body` (with named `{{variables}}`), `variableSchema`.
 - **Payload field localization is enabled on this collection** for Tier 1 locales (`08`
   §7.2). Each template is human-verified once, up front, so an emergency alert publishes in
@@ -507,6 +510,8 @@ export const access = {
 
 ### 6.3 Localization access
 
+*(As built, Phase 7: Payload field localization is enabled nowhere — alerts translate through
+the pipeline, and flagged documents are checked per language (`08` §7.2, §8.1).)*
 Payload field localization is enabled only on `alertTemplates` and on documents flagged
 `requiresTranslationReview`. Editing a non-default locale value requires `district-admin`
 (or a future dedicated `translator` role). Everything else translates through the pipeline

@@ -130,7 +130,8 @@ Real browser flows, multi-tenant and multi-role:
 - Language switcher: each option in its own script, with `lang`, keyboard-operable, and
   announced correctly.
 - Emergency alert templates: verified translation present for every Tier 1 locale before
-  release.
+  release. *(Dropped with the template library, Jason 2026-12-09 — `08` §7.2. Instead: an
+  alert is translated in every language, and listed for correction.)*
 
 ### 2.6 Performance
 

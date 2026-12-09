@@ -112,6 +112,51 @@ adminTest.describe('posting an alert', () => {
     },
   )
 
+  // Phase 7 PR 5 (Jason, 2026-12-09): an alert is translated as any other words are — no separate
+  // template library. The e2e server's FAKE engine answers `[es] …`, visibly not a translation.
+  adminTest('@a11y in another language, the banner is translated', async ({ page, baseURL }) => {
+    const admin = await asDistrict(baseURL)
+    const tenant = await tenantIdFor(admin, SCHOOL_HOSTNAME)
+    const reason = uniqueTitle('ice')
+    const made = await admin.post('/api/alerts?depth=0', {
+      data: {
+        kind: 'template',
+        template: 'closure',
+        date: 'Monday',
+        reason,
+        linkUrl: 'https://example.org/closures',
+        linkLabel: 'Closure details',
+        siteScope: 'chosen',
+        sites: [tenant],
+        pageScope: 'every',
+      },
+    })
+    expect(made.ok(), await made.text()).toBe(true)
+    const id = ((await made.json()).doc as { id: number }).id
+    try {
+      await page.goto(siteUrl(baseURL, SCHOOL_HOSTNAME, '/es/about'))
+      const alerts = page.getByRole('region', { name: '[es] Alerts' })
+      const closure = alerts.locator('[data-severity]').filter({ hasText: reason })
+      await expect(closure).toContainText(
+        `[es] Emergency: [es] Schools are closed on Monday because of ${reason}.`,
+      )
+      await expect(closure.getByRole('link', { name: '[es] Closure details' })).toHaveAttribute(
+        'href',
+        'https://example.org/closures',
+      )
+      expect(await blockingViolations(page)).toEqual([])
+
+      // In English, as written.
+      await page.goto(siteUrl(baseURL, SCHOOL_HOSTNAME, '/about'))
+      await expect(page.getByRole('region', { name: 'Alerts' })).toContainText(
+        `Emergency: Schools are closed on Monday because of ${reason}.`,
+      )
+    } finally {
+      await admin.delete(`/api/alerts/${id}`)
+      await admin.dispose()
+    }
+  })
+
   // The schedule refreshes the sites on the five (`src/lib/schedule-step.ts`, 2026-11-13), so the
   // Starts and Ends lists offer only those times — none between.
   adminTest('Starts and Ends list times in five-minute steps', async ({ page }) => {

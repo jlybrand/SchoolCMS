@@ -177,7 +177,8 @@ Phase 2; the structural CSS work from Phase 3.
 - **Payload field localization enabled on `alertTemplates` and `requiresTranslationReview`
   content only** (`08` §3); verification workflow on the district dashboard.
 - **Emergency alert template library** authored and human-verified in all Tier 1 locales
-  (`08` §8.2).
+  (`08` §8.2). *(Dropped, Jason 2026-12-09: alerts translate as any other words, with the
+  district's corrections — `08` §7.2.)*
 - Accessible language switcher; RTL and CJK rendering verified across all templates.
 
 **Exit:** every template renders correctly in all five Tier 1 locales with correct `lang`
@@ -246,7 +247,7 @@ two custom admin planes, and the localization pipeline went in.
 ## Parallelization
 
 With a single developer this is a straight line, but two things can move if capacity
-appears: the **emergency alert template translations** (§Phase 7) are a procurement and
+appears: the **emergency alert template translations** (§Phase 7; *dropped 2026-12-09*) are a procurement and
 translator task that can start any time after the template list is written, and the
 **template census** (§Phase 9) is inventory work that can begin during Phase 3 — earlier is
 better, since it tests a load-bearing assumption.

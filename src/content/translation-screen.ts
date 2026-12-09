@@ -210,22 +210,41 @@ const rowsFor = async (texts: readonly string[], locale: string): Promise<Senten
 
 /**
  * "SITE WORDS AND MENUS" (Phase 7 PR 3b; Jason, 2026-12-09) — what no single page owns: the site's
- * own words (`UI_STRINGS`), the translation notice, and every site's menu labels, once each (a
- * label is one translation for every site that uses it), A to Z by the English. `query` keeps
- * those whose English holds it, case ignored.
+ * own words (`UI_STRINGS`), the translation notice, every site's menu labels, and the alerts'
+ * words (PR 5), once each (a label is one translation for every site that uses it), A to Z by the
+ * English. `query` keeps those whose English holds it, case ignored.
  */
 export const getSiteSentences = async (
   locale: string,
   query: string | null,
 ): Promise<SentenceRow[]> => {
   const payload = await getPayload({ config })
-  const { docs } = await payload.find({
-    collection: 'navigation',
-    pagination: false,
-    depth: 0,
-    overrideAccess: true,
-    select: { primary: true, utility: true, footer: true },
-  })
+  const [{ docs }, alerts] = await Promise.all([
+    payload.find({
+      collection: 'navigation',
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      select: { primary: true, utility: true, footer: true },
+    }),
+    // The alerts' words (PR 5): those showing now and those still to come, so a message can be
+    // corrected before it goes up; not ended ones.
+    payload.find({
+      collection: 'alerts',
+      where: {
+        or: [{ endAt: { exists: false } }, { endAt: { greater_than: new Date().toISOString() } }],
+      },
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      select: { text: true, linkUrl: true, linkLabel: true },
+    }),
+  ])
+  const alertWords = alerts.docs.flatMap((doc) => [
+    typeof doc.text === 'string' ? doc.text : '',
+    // A label is shown only with a link (`getAlerts`).
+    doc.linkUrl && typeof doc.linkLabel === 'string' ? doc.linkLabel.trim() : '',
+  ])
   const labels = docs.flatMap((doc) =>
     (['primary', 'utility', 'footer'] as const).flatMap((menu) =>
       (Array.isArray(doc[menu]) ? doc[menu] : []).map((link) =>
@@ -235,7 +254,13 @@ export const getSiteSentences = async (
       ),
     ),
   )
-  const texts = [...Object.values(UI_STRINGS), NOTICE.text, NOTICE.linkLabel, ...labels]
+  const texts = [
+    ...Object.values(UI_STRINGS),
+    NOTICE.text,
+    NOTICE.linkLabel,
+    ...labels,
+    ...alertWords,
+  ]
   const wanted = query?.trim().toLowerCase() ?? ''
   const matching =
     wanted === '' ? texts : texts.filter((text) => text.toLowerCase().includes(wanted))

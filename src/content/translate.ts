@@ -9,6 +9,7 @@ import { glossaryMatcher, type GlossaryMatcher } from '@/lib/translation/glossar
 import { translateAll, translationKey } from '@/lib/translation/translate'
 import { contentKey, isHeld } from '@/lib/translation/verification'
 import {
+  mapAlerts,
   mapNavigation,
   mapPageBlocks,
   mapPageHead,
@@ -31,6 +32,7 @@ import type {
   Post,
   ResolvedPageBlock,
   SearchResult,
+  SiteAlert,
 } from './types'
 
 /**
@@ -188,6 +190,13 @@ export const translatePost = async (
     held: false,
   }
 }
+
+/**
+ * The alert banners in the request's language (PR 5; Jason, 2026-12-09): translated as any other
+ * words, the district's corrections first — no separate template library (`08` §7.2 as built).
+ */
+export const translateAlerts = (ctx: ContentContext, alerts: SiteAlert[]) =>
+  translated(ctx, alerts, mapAlerts)
 
 /** Announcements as a list shows them, in the request's language. */
 export const translateNewsItems = (ctx: ContentContext, items: NewsItem[]) =>
