@@ -90,15 +90,13 @@ adminTest.describe('the district’s side navigation', () => {
       'Events',
       'Alerts',
       'Users',
-      'Translations',
       'Files',
     ])
     await expect(page.locator('#nav-approvals')).toHaveAttribute('href', '/admin/approvals')
-    // Site words and menus (Jason, 2026-12-09; Phase 7 PR 3b).
-    await expect(page.locator('#nav-menu-translations')).toHaveAttribute(
-      'href',
-      '/admin/translations',
-    )
+    // Translations and Languages under Administration, in the fold (Jason, 2026-12-09).
+    const fold = page.locator('#nav-everything-else')
+    await expect(fold.locator('#nav-translation-overrides')).toHaveText('Translations')
+    await expect(fold.locator('#nav-global-languages')).toHaveText('Languages')
     // Files asks for the site first, as Pages does.
     await expect(page.locator('#nav-file-library')).toHaveAttribute('aria-controls', 'site-flyout')
     // Payload's own groups are drawn once, inside the fold, and nowhere else.

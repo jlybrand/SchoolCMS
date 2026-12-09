@@ -81,18 +81,6 @@ export const DISTRICT_MENU: readonly MenuItem[] = [
     collection: 'alerts',
   },
   { id: 'nav-menu-users', label: 'Users', href: '/admin/collections/users', collection: 'users' },
-  /**
-   * Translations (Jason, 2026-12-09; Phase 7 PR 3b): "Site words and menus" — buttons, labels, the
-   * notice and every menu, corrected for every site. A page's or post's own list is reached from its
-   * toolbar. District only: the school menu has no such item.
-   */
-  {
-    id: 'nav-menu-translations',
-    label: 'Translations',
-    href: '/admin/translations',
-    // Its corrections. "Words to keep in English" stays under "Everything else".
-    covers: ['translation-overrides'],
-  },
   FILES,
 ]
 

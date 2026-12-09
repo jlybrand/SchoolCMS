@@ -44,8 +44,20 @@ type Props = {
 const defaultScopeFor = (type: 'district' | 'school'): SearchScope =>
   type === 'district' ? 'all' : 'site'
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const site = await resolveSite(await params)
+/** The same search in English, its words kept — for a language turned off (Phase 7 PR 6). */
+const englishSearchPath = async (searchParams: Props['searchParams']): Promise<string> => {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(await searchParams)) {
+    for (const one of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+      query.append(key, one)
+    }
+  }
+  const tail = query.toString()
+  return tail === '' ? '/search' : `/search?${tail}`
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const site = await resolveSite(await params, await englishSearchPath(searchParams))
   if (!site) return {}
   const metadata = buildPageMetadata({
     tenant: { name: site.siteName, hostname: site.tenant.hostname },
@@ -65,7 +77,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function SearchPage({ params, searchParams }: Props) {
-  const site = await resolveSite(await params)
+  const site = await resolveSite(await params, await englishSearchPath(searchParams))
   if (!site) notFound()
 
   const locale = site.ctx.locale

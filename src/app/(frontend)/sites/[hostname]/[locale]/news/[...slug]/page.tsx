@@ -33,7 +33,7 @@ export const revalidate = 3600
 type Params = SiteParams & { slug: string[] }
 
 const resolve = async (params: Params) => {
-  const site = await resolveSite(params)
+  const site = await resolveSite(params, `/news/${params.slug.join('/')}`)
   if (!site) return null
   const slug = params.slug.map((part) => decodeURIComponent(part)).join('/')
   const post = await getPostBySlug(site.ctx, slug)

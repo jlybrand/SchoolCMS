@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { AlertBar } from '@/components/AlertBar'
@@ -39,17 +40,26 @@ export type Site = {
 /**
  * The site for a request, or null to 404.
  *
- * An unknown host is NEVER served a default tenant's content (`02` §4.1). A locale this tenant
- * has not enabled is not a page either (`03` §5, `08` §2): the proxy, at the edge with no
- * database, recognises every platform locale, and the per-tenant answer is given here. A tenant
- * with no `settings` row gets every platform locale, never null.
+ * An unknown host is NEVER served a default tenant's content (`02` §4.1). The proxy, at the edge
+ * with no database, recognises every platform locale; whether one is served is answered here.
+ *
+ * A language the district has turned off (Phase 7 PR 6; Jason, 2026-12-09) SENDS THE VISITOR TO
+ * THE ENGLISH PAGE — `englishPath`, the same page unprefixed — so a link someone shared keeps
+ * working. A temporary redirect: the language can be turned on again. With no `englishPath` it is
+ * a 404.
  */
-export const resolveSite = async (params: SiteParams): Promise<Site | null> => {
+export const resolveSite = async (
+  params: SiteParams,
+  englishPath?: string,
+): Promise<Site | null> => {
   const tenant = await getTenantByHostname(decodeURIComponent(params.hostname))
   if (!tenant) return null
 
   const settings = await getSettings({ tenant })
-  if (!settings.enabledLocales.includes(params.locale)) return null
+  if (!settings.enabledLocales.includes(params.locale)) {
+    if (englishPath !== undefined) redirect(englishPath)
+    return null
+  }
 
   // The site's own words in this language, for `ui()` in every component (Phase 7 PR 2b).
   setUi(await getUiStrings(params.locale))

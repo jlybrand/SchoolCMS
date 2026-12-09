@@ -22,6 +22,7 @@ import {
 } from '@/lib/translation/tree'
 import { UI_STRINGS, uiStringsFrom, type UiStrings } from '@/lib/ui-strings'
 
+import { getServedLocales } from './settings'
 import { payloadCorrections, payloadTranslationStore } from './translation-store'
 import type { NewsItem } from '@/lib/post-url'
 
@@ -150,6 +151,8 @@ export const translatePageHead = async (ctx: ContentContext, page: Page): Promis
  */
 export const getUiStrings = cache(async (locale: string): Promise<UiStrings> => {
   if (locale === DEFAULT_LOCALE) return UI_STRINGS
+  // A language turned off is redirected to English by the page; translate nothing for it (PR 6).
+  if (!(await getServedLocales()).includes(locale)) return UI_STRINGS
   const translations = await translatorFor({ locale } as ContentContext)(Object.values(UI_STRINGS))
   return uiStringsFrom((english) => translations.get(english) ?? english)
 })

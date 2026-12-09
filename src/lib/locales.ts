@@ -38,6 +38,20 @@ export const LOCALE_NAMES: Readonly<Record<string, string>> = {
 }
 
 /**
+ * Each language's name in English, for the admin (Phase 7 PR 6): the district reads its screens in
+ * English, and an admin label cannot carry a `lang` of its own (`08` §6 keeps endonyms for the
+ * public switcher).
+ */
+export const ENGLISH_LOCALE_NAMES: Readonly<Record<string, string>> = {
+  en: 'English',
+  es: 'Spanish',
+  'zh-Hans': 'Chinese (Simplified)',
+  ko: 'Korean',
+  pt: 'Portuguese',
+  ar: 'Arabic',
+}
+
+/**
  * The name a locale is stored under in `settings.enabledLocales`. A field name cannot carry
  * a hyphen, so the script subtag is camel-cased — `zh-Hans` -> `zhHans` — in storage and
  * nowhere else: URLs, `lang` and `hreflang` keep the BCP 47 tag.
@@ -116,12 +130,3 @@ export const localizedPath = (path: string, locale: Locale): string => {
   const normalized = path === '/' ? '' : path
   return `/${locale}${normalized}`
 }
-
-/**
- * The languages every site is served in. English only (Jason, 2026-11-18) until switching
- * languages on is decided (Phase 7 PR 6); `DD2_PREVIEW_LOCALES=1` serves every platform language so
- * translated pages can be built and tested. A development and test switch — never set in
- * production.
- */
-export const servedLocales = (env: Readonly<Record<string, string | undefined>>): Locale[] =>
-  env.DD2_PREVIEW_LOCALES === '1' ? [...ALL_LOCALES] : [DEFAULT_LOCALE]

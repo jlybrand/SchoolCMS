@@ -2,6 +2,7 @@ import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
   CollectionAfterLoginHook,
+  GlobalAfterChangeHook,
   PayloadRequest,
 } from 'payload'
 
@@ -113,6 +114,23 @@ export const auditChange =
       scheduledRun: scheduledRunOf(req) ?? undefined,
       comment: changeCommentFor(req, collection, doc.id),
       versionId: await newestVersionId(req, collection, doc),
+    })
+    return doc
+  }
+
+/**
+ * A change to a global — one record for the whole platform (the district's Languages, Phase 7
+ * PR 6). Same transaction, same failing closed, as a collection's.
+ */
+export const auditGlobalChange =
+  (slug: string): GlobalAfterChangeHook =>
+  async ({ doc, previousDoc, req }) => {
+    await write(req, {
+      collection: slug,
+      operation: 'update',
+      previous: previousDoc ?? null,
+      doc: { ...doc, id: doc.id ?? slug },
+      user: userOf(req),
     })
     return doc
   }

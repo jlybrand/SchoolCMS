@@ -96,7 +96,11 @@ describe('one per sentence and language', () => {
 })
 
 describe('the public site uses it', () => {
-  it('ahead of the machine — with no engine configured at all', async () => {
+  it('ahead of the machine', async () => {
+    // Spanish served (Phase 7 PR 6): an engine connected and the language turned on.
+    const engine = process.env.TRANSLATION_ENGINE
+    process.env.TRANSLATION_ENGINE = 'fake'
+    await payload.updateGlobal({ slug: 'languages', data: { es: true }, overrideAccess: true })
     const made = await payload.create({
       collection: 'translation-overrides',
       data: correction(UI_STRINGS.moreNews, 'Más noticias') as never,
@@ -110,6 +114,9 @@ describe('the public site uses it', () => {
         id: made.id,
         overrideAccess: true,
       })
+      await payload.updateGlobal({ slug: 'languages', data: { es: false }, overrideAccess: true })
+      if (engine === undefined) delete process.env.TRANSLATION_ENGINE
+      else process.env.TRANSLATION_ENGINE = engine
     }
   })
 })

@@ -1,8 +1,11 @@
 import { getPayload } from 'payload'
+import { cache } from 'react'
 
 import config from '@payload-config'
 
-import { servedLocales } from '@/lib/locales'
+import { servedLocales, turnedOnFrom } from '@/lib/languages'
+import type { Locale } from './types'
+import { engineFromEnv } from '@/lib/translation/engine'
 
 import { toSiteSettings } from './site-settings'
 import type { ContentContext, SiteSettings } from './types'
@@ -39,9 +42,19 @@ export const getSettings = async (ctx: Pick<ContentContext, 'tenant'>): Promise<
     overrideAccess: true,
   })
 
-  /**
-   * The languages served: English only, unless the development and test preview switch is on
-   * (`servedLocales`, Phase 7 PR 2) — until switching languages on is decided (PR 6).
-   */
-  return { ...toSiteSettings(docs[0]), enabledLocales: servedLocales(process.env) }
+  return { ...toSiteSettings(docs[0]), enabledLocales: await getServedLocales() }
 }
+
+/**
+ * The languages every site is served in (Phase 7 PR 6): English, and those the district turned on
+ * on its Languages screen — only while a translation engine is connected (`servedLocales`). Read
+ * once per request, as the platform.
+ */
+export const getServedLocales = cache(async (): Promise<Locale[]> => {
+  const payload = await getPayload({ config })
+  const languages = await payload.findGlobal({ slug: 'languages', depth: 0, overrideAccess: true })
+  return servedLocales({
+    turnedOn: turnedOnFrom(languages as unknown as Record<string, unknown>),
+    engineReady: engineFromEnv(process.env) !== null,
+  })
+})

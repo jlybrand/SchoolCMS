@@ -132,9 +132,11 @@ export interface Config {
   };
   fallbackLocale: null;
   globals: {
+    languages: Language;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
+    languages: LanguagesSelect<false> | LanguagesSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -1326,6 +1328,8 @@ export interface GlossaryTerm {
   createdAt: string;
 }
 /**
+ * Correct the translations of the site’s own words, menus and pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "translation-overrides".
  */
@@ -2472,6 +2476,22 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * The languages every site offers besides English. Each one is translated automatically, says so on every page, and can be corrected on Translations. A language can be turned on only once a translation service is connected; until then the boxes cannot be ticked.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "languages".
+ */
+export interface Language {
+  id: number;
+  es?: boolean | null;
+  zhHans?: boolean | null;
+  ko?: boolean | null;
+  pt?: boolean | null;
+  ar?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
@@ -2488,6 +2508,20 @@ export interface PayloadJobsStat {
     | null;
   updatedAt?: string | null;
   createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "languages_select".
+ */
+export interface LanguagesSelect<T extends boolean = true> {
+  es?: T;
+  zhHans?: T;
+  ko?: T;
+  pt?: T;
+  ar?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

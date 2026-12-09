@@ -31,7 +31,7 @@ export async function generateMetadata({
 }: {
   params: Promise<SiteParams>
 }): Promise<Metadata> {
-  const site = await resolveSite(await params)
+  const site = await resolveSite(await params, '/news')
   if (!site) return {}
   return buildPageMetadata({
     tenant: { name: site.siteName, hostname: site.tenant.hostname },
@@ -50,7 +50,7 @@ export async function generateMetadata({
 }
 
 export default async function NewsPage({ params }: { params: Promise<SiteParams> }) {
-  const site = await resolveSite(await params)
+  const site = await resolveSite(await params, '/news')
   if (!site) notFound()
 
   const english = toNewsItems(await listPosts(site.ctx, { limit: LIMIT }), {

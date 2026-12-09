@@ -60,7 +60,7 @@ type Resolved = Site & { page: Page }
 
 /** The site (`resolveSite`: unknown host or locale is null), then the page at the path. */
 const resolve = async (params: Params): Promise<Resolved | null> => {
-  const site = await resolveSite(params)
+  const site = await resolveSite(params, pathOf(params.segments))
   if (!site) return null
 
   const page = await getPageByPath(site.ctx, pathOf(params.segments))

@@ -13,6 +13,13 @@ Source content changes; translations regenerate.
 > turns a language on, so `/es`, `/ar` … are 404s. Meanwhile RTL is held by the component axe gate
 > (every story, LTR and RTL) and the logical-properties lint, not by a served Arabic page. Which
 > languages DD2 must serve is still the Title VI question in §10 — for counsel, not for code.
+>
+> **As built, Phase 7 PR 6 (Jason, 2026-12-09, option A):** the district turns languages on and
+> off on one **Languages** screen (side menu), one list for every site. It is **locked until a
+> translation engine is connected** — no language can be turned on without one, and with none every
+> site is English whatever the list says. A language turned off **redirects to the English page**
+> (temporary, so a shared `/es/…` link keeps working). Each change refreshes every site and is in
+> the activity log. Production stays English until a real engine is connected.
 
 ## 1. Why not per-field localization
 
@@ -31,7 +38,7 @@ derived from it.
 |---|---|---|
 | **Source** | `en` | Authored. The only language anyone edits. |
 | **Tier 1** | `es` (Spanish), `zh-Hans` (Simplified Chinese), `ko` (Korean), `pt` (Portuguese), `ar` (Arabic) | Pre-rendered for high-traffic pages, per-locale glossary, font stack tested, in the QA matrix (`06`), screen-reader verified in at least `es` and `ar`. Emergency alert templates human-verified (§7) — *as built, machine-translated with corrections (§7.2)*. |
-| **Tier 2** | Any additional locale enabled for a site — the per-site `settings.enabledLocales` choice was withdrawn 2026-11-18 and every site is English only until it is replaced (`03` §5) | Generated on demand, machine-only, labelled as machine translation. No pre-render, no glossary obligation, not in the QA matrix. |
+| **Tier 2** | Any additional locale turned on — for every site, on the district's Languages screen (PR 6; the per-site `settings.enabledLocales` choice was withdrawn 2026-11-18, `03` §5). *Adding Tier 2 languages to that screen is Phase 7 PR 6b.* | Generated on demand, machine-only, labelled as machine translation. No pre-render, no glossary obligation, not in the QA matrix. |
 
 **Adding a Tier 2 language is a configuration change**, not a migration or a build change.
 This is what makes "as many as possible" affordable: the translation cache is keyed by

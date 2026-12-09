@@ -1,5 +1,6 @@
 import { GRANT_SCOPES } from '@/access/auto-approval'
 import { relationshipIdOf, tenantIdOf } from '@/access/predicates'
+import { languagesChangeSummary, turnedOnFrom } from '@/lib/languages'
 import { LOCALE_NAMES } from '@/lib/locales'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 
@@ -38,6 +39,8 @@ export type AuditAction =
   | 'grant-change'
   /** A translation marked checked by a person, or the check taken back (Phase 7 PR 4). */
   | 'verify-translation'
+  /** Languages turned on or off for every site (Phase 7 PR 6). */
+  | 'languages-change'
 
 export type AuditEntry = {
   action: AuditAction
@@ -256,7 +259,26 @@ export const auditEntries = (input: AuditInput): AuditEntry[] => {
   if (input.collection === 'alerts') return forAlert(input)
   if (input.collection === 'resources') return forResource(input)
   if (input.collection === 'translation-verifications') return forVerification(input)
+  if (input.collection === 'languages') return forLanguages(input)
   return []
+}
+
+/**
+ * The district's Languages list (Phase 7 PR 6; Jason, 2026-12-09) — one record for every site, so
+ * one entry with no site, naming each language turned on or off in its own name. A save that
+ * changes nothing is not recorded.
+ */
+const forLanguages = (input: AuditInput): AuditEntry[] => {
+  if (!input.doc) return []
+  const summary = languagesChangeSummary(turnedOnFrom(input.previous), turnedOnFrom(input.doc))
+  if (summary === null) return []
+  return [
+    entry(input, input.doc, 'languages-change', {
+      documentTitle: 'Languages',
+      tenant: null,
+      summary,
+    }),
+  ]
 }
 
 /**

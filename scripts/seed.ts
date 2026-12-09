@@ -6,6 +6,8 @@ import { ensureMainCalendars } from '../src/collections/hooks/event-hooks'
 import { mockStaffSource } from '../src/sync/csi-mock'
 import { runStaffSync } from '../src/sync/staff-sync'
 import { ROOT_SLUG } from '../src/lib/slug'
+import { localeFieldName, TIER_1_LOCALES } from '../src/lib/locales'
+import { engineFromEnv } from '../src/lib/translation/engine'
 
 /**
  * Seeds the local/CI database with tenants, a front page per tenant, and a district admin.
@@ -443,6 +445,22 @@ const run = async () => {
    */
   const staffSync = await runStaffSync(payload, mockStaffSource, new Date())
   payload.logger.info(`mock CSI staff: ${JSON.stringify(staffSync)}`)
+
+  /**
+   * EVERY LANGUAGE ON (Phase 7 PR 6) — only where a translation engine is connected: development
+   * and the e2e run (the fake engine). The district's Languages screen refuses it otherwise, and
+   * every site stays English, as production does until a real engine exists.
+   */
+  if (engineFromEnv(process.env)) {
+    await payload.updateGlobal({
+      slug: 'languages',
+      data: Object.fromEntries(TIER_1_LOCALES.map((locale) => [localeFieldName(locale), true])),
+      overrideAccess: true,
+    })
+    payload.logger.info(`turned on ${TIER_1_LOCALES.join(', ')}`)
+  } else {
+    payload.logger.info('no translation engine — every site stays English')
+  }
 
   payload.logger.info('seed complete')
   process.exit(0)

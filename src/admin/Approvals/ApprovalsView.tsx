@@ -1,3 +1,4 @@
+import { inPayloadFrame } from '@/admin/frame'
 import { Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -22,14 +23,17 @@ import styles from './Approvals.module.css'
  * District only. A school manager is sent to their own home screen; the approve endpoint
  * refuses them independently, so this redirect is navigation, not the guarantee.
  */
-export const ApprovalsView = async ({ initPageResult, searchParams }: AdminViewServerProps) => {
+export const ApprovalsView = async (props: AdminViewServerProps) => {
+  const { initPageResult, searchParams } = props
   const { req } = initPageResult
   if (!isDistrictAdmin(req.user as AuthUser | null)) redirect('/admin')
 
   const kind = queueKindFrom(searchParams)
   const items = filterQueue(await loadQueue(req), kind)
 
-  return (
+  // In Payload's frame — the side menu and top bar — as Languages is (Jason, 2026-12-09).
+  return inPayloadFrame(
+    props,
     <Gutter>
       <div className={styles.view} id="approvals">
         <h1 className={styles.title}>Waiting for approval</h1>
@@ -48,6 +52,6 @@ export const ApprovalsView = async ({ initPageResult, searchParams }: AdminViewS
           ))}
         </div>
       </div>
-    </Gutter>
+    </Gutter>,
   )
 }
