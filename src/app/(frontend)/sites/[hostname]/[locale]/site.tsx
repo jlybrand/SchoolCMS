@@ -8,7 +8,7 @@ import { getAlerts } from '@/content/alerts'
 import { getNavigation } from '@/content/navigation'
 import { getSettings } from '@/content/settings'
 import { getTenantByHostname } from '@/content/tenants'
-import { getUiStrings, translateNavigation } from '@/content/translate'
+import { getUiStrings, translateAlerts, translateNavigation } from '@/content/translate'
 import { setUi } from '@/lib/request-ui'
 import type {
   AlertPageRef,
@@ -94,7 +94,8 @@ export const SiteFrame = async ({
     await Promise.all([
       // The menus in the visitor's language (Phase 7 PR 2b).
       getNavigation(site.ctx).then((nav) => translateNavigation(site.ctx, nav)),
-      getAlerts(site.ctx, alertPage),
+      // The banners too, in the visitor's language (Phase 7 PR 5).
+      getAlerts(site.ctx, alertPage).then((alerts) => translateAlerts(site.ctx, alerts)),
     ])
   return (
     <>

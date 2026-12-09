@@ -7,6 +7,7 @@ import type {
   PageLink,
   Post,
   SearchResult,
+  SiteAlert,
   RichText,
   RichTextBlock,
   RichTextInline,
@@ -203,6 +204,18 @@ export const mapNavigation = (nav: Navigation, fn: TextFn): Navigation => {
   const menu = (links: MenuLink[]) => links.map((link) => ({ ...link, label: fn(link.label) }))
   return { primary: menu(nav.primary), utility: menu(nav.utility), footer: menu(nav.footer) }
 }
+
+/**
+ * The alert banners (Phase 7 PR 5; Jason, 2026-12-09): each message and link label, translated as
+ * any other words are — corrections included — rather than from a separate template library. A
+ * missing label stays missing: the bar says "More information" in the page's language.
+ */
+export const mapAlerts = (alerts: readonly SiteAlert[], fn: TextFn): SiteAlert[] =>
+  alerts.map((alert) => ({
+    ...alert,
+    text: fn(alert.text),
+    link: alert.link ? { ...alert.link, label: opt(alert.link.label, fn) } : null,
+  }))
 
 /** Pages as a section menu lists them: each title (Phase 7 PR 2b). */
 export const mapPageLinks = (links: readonly PageLink[], fn: TextFn): PageLink[] =>

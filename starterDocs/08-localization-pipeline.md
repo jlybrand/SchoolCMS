@@ -30,7 +30,7 @@ derived from it.
 | Tier | Locales | Treatment |
 |---|---|---|
 | **Source** | `en` | Authored. The only language anyone edits. |
-| **Tier 1** | `es` (Spanish), `zh-Hans` (Simplified Chinese), `ko` (Korean), `pt` (Portuguese), `ar` (Arabic) | Pre-rendered for high-traffic pages, per-locale glossary, font stack tested, in the QA matrix (`06`), screen-reader verified in at least `es` and `ar`. Emergency alert templates human-verified (§7). |
+| **Tier 1** | `es` (Spanish), `zh-Hans` (Simplified Chinese), `ko` (Korean), `pt` (Portuguese), `ar` (Arabic) | Pre-rendered for high-traffic pages, per-locale glossary, font stack tested, in the QA matrix (`06`), screen-reader verified in at least `es` and `ar`. Emergency alert templates human-verified (§7) — *as built, machine-translated with corrections (§7.2)*. |
 | **Tier 2** | Any additional locale enabled for a site — the per-site `settings.enabledLocales` choice was withdrawn 2026-11-18 and every site is English only until it is replaced (`03` §5) | Generated on demand, machine-only, labelled as machine translation. No pre-render, no glossary obligation, not in the QA matrix. |
 
 **Adding a Tier 2 language is a configuration change**, not a migration or a build change.
@@ -59,8 +59,8 @@ Payload provides field-level, per-locale storage with a human authoring each val
 - **No cross-tenant dedup.** Shared boilerplate across 28 near-identical sites would be
   translated 28 times instead of once.
 
-**Where it is used.** *(As built, Phase 7 PR 4: verification-flagged content does not use Payload localization —
-see §8.1.)* Payload localization is enabled on exactly two surfaces, because it
+**Where it is used.** *(As built, Phase 7 PRs 4–5: neither surface uses Payload localization —
+verification-flagged content: see §8.1; alert templates: see §7.2. Nothing in v1 does.)* Payload localization is enabled on exactly two surfaces, because it
 provides one thing worth having — a real translator's editing interface with locale
 switching, versioning, and permissions:
 
@@ -211,6 +211,13 @@ every staff bio.
 
 ### 7.2 Emergency alerts — pre-translated templates
 
+*(As built, Phase 7 PR 5 — Jason, 2026-12-09: no pre-translated template library. Alerts are translated as any other words are — the district's corrections first, then the machine — see §7.2.)*
+*The district accepted the trade: an alert's words are machine-translated when it goes up. It
+can correct any of them on Translations → "Site words and menus", which lists every alert
+showing or still to come — so one scheduled ahead can be corrected before it shows. A
+correction is per sentence: one made for "Schools are closed on Monday because of snow." does
+not carry to the same template on Tuesday. The text below is the original design.*
+
 **The most important part of this document.** A closure notice cannot wait for a
 translator at 5am, and machine-translating an emergency instruction is the highest-risk
 translation on the site.
@@ -274,4 +281,5 @@ Built in two stages (`05`):
   locale routing, the switcher, and font strategy. These are structural and must not be
   retrofitted.
 - **As its own slice (later phase):** extraction, hashing, cache, engine client, glossary,
-  overrides, backfill job, alert template library, and review workflow.
+  overrides, backfill job, alert template library, and review workflow. *(As built: no alert
+  template library — §7.2.)*

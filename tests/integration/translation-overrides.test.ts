@@ -174,6 +174,48 @@ describe('the site-wide list', () => {
     expect(rows.map((row) => row.source)).toEqual(['Staff email'])
   })
 
+  it('lists the alerts’ words — showing or still to come — but not ended ones (PR 5)', async () => {
+    const alert = (message: string, over: Record<string, unknown> = {}) =>
+      payload.create({
+        collection: 'alerts',
+        data: {
+          kind: 'custom',
+          message,
+          severity: 'info',
+          confirmCustom: true,
+          siteScope: 'all',
+          pageScope: 'every',
+          linkUrl: 'https://example.org/more',
+          linkLabel: `Details ${message}`,
+          ...over,
+        } as never,
+        overrideAccess: true,
+      })
+    const stamp = Date.now()
+    const day = 24 * 60 * 60 * 1000
+    const made = await Promise.all([
+      alert(`Showing now ${stamp}.`),
+      alert(`Still to come ${stamp}.`, { startAt: new Date(stamp + day).toISOString() }),
+      alert(`Over already ${stamp}.`, {
+        startAt: new Date(stamp - 2 * day).toISOString(),
+        endAt: new Date(stamp - day).toISOString(),
+      }),
+    ])
+    try {
+      const sources = (await getSiteSentences('es', String(stamp))).map((row) => row.source)
+      expect(sources).toEqual([
+        `Details Showing now ${stamp}.`,
+        `Details Still to come ${stamp}.`,
+        `Showing now ${stamp}.`,
+        `Still to come ${stamp}.`,
+      ])
+    } finally {
+      for (const doc of made) {
+        await payload.delete({ collection: 'alerts', id: doc.id, overrideAccess: true })
+      }
+    }
+  })
+
   it('shows a correction where there is one', async () => {
     const made = await payload.create({
       collection: 'translation-overrides',

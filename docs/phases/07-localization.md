@@ -7,7 +7,7 @@ How the platform serves content in other languages without anyone authoring a tr
 2. Translated rendering, the glossary and `lang` on kept-English words.
 3. The district's one-click corrections (`translation_overrides`).
 4. The review hold for `requiresTranslationReview` content.
-5. The emergency alert templates in every Tier 1 language.
+5. Alerts translated as any other words are (Jason, 2026-12-09: no separate template library).
 6. Switching languages on, and RTL / CJK checks across every template.
 
 ## 1. The engine (PR 1)
@@ -239,3 +239,24 @@ English changes, unflagged never held; stamped not forged, in the activity log; 
 website; others refused — checked to fail when opened); `tests/e2e/translations-screen.spec.ts`
 "the review hold" (held page English with the notice and `lang="en"`, axe; screen held, sentences
 translated on opening, axe; Mark as checked → translated on the site; English changed → lapsed).
+
+## 8. Alerts (PR 5)
+
+Jason, 2026-12-09: an alert is translated as any other words are — no pre-translated template
+library (`08` §7.2 as built).
+
+| File                                 | Does                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/translation/tree.ts`        | `mapAlerts` — each alert's message and link label; never its address, id, severity or version. A missing label stays missing ("More information")       |
+| `src/content/translate.ts`           | `translateAlerts(ctx, alerts)` — through `translatorFor`, so the district's corrections win; English as it is                                           |
+| `sites/[hostname]/[locale]/site.tsx` | `getAlerts(…).then(translateAlerts)`, alongside the menus                                                                                               |
+| `src/content/translation-screen.ts`  | `getSiteSentences` adds every alert not yet ended — showing or still to come — to "Site words and menus", so one scheduled ahead can be corrected first |
+
+A dismissed banner stays dismissed across languages: `version` is the alert's, not its words'.
+
+### Tests
+
+`tests/unit/translation/tree.test.ts` "mapAlerts"; `tests/integration/translation-overrides.test.ts`
+"the site-wide list" (alerts showing and to come listed, ended ones not); `tests/e2e/alerts.spec.ts`
+"in another language, the banner is translated" (message, severity word and link label; address
+kept; axe; English unchanged).
