@@ -29,6 +29,12 @@
   color: var(--color-text);
   flex: 1 1 auto;
   font: inherit;
+  /*
+   * A percentage, so the field's built-in width (about 20 characters) never sets how narrow the
+   * row can be: on a phone, with the button's word translated longer, it shrinks instead of
+   * pushing the header sideways (Phase 7 PR 6c, 1.4.10).
+   */
+  inline-size: 100%;
   min-inline-size: 0;
   padding-block: var(--space-xs);
   padding-inline: var(--space-sm);

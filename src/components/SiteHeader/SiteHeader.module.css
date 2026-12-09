@@ -58,5 +58,8 @@
   align-items: end;
   display: flex;
   flex-direction: column;
+  /* May be narrower than its widest word or field: it wraps on a phone, never scrolls (1.4.10). */
+  max-inline-size: 100%;
+  min-inline-size: 0;
   row-gap: var(--space-xs);
 }
