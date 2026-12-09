@@ -13,18 +13,24 @@ import styles from './TranslationNotice.module.css'
  */
 export type TranslationNoticeProps = {
   readonly text: string
-  readonly linkLabel: string
+  /** Empty for a page held in English (Phase 7 PR 4): it is the English already. */
+  readonly linkLabel?: string
   /** The English page: the same page without its language prefix. */
-  readonly englishHref: string
+  readonly englishHref?: string
 }
 
 export const TranslationNotice = ({ text, linkLabel, englishHref }: TranslationNoticeProps) => (
   <div className={styles.notice} role="note">
     <p className={styles.text}>
-      {text}{' '}
-      <Link href={englishHref} hrefLang="en">
-        {linkLabel}
-      </Link>
+      {text}
+      {linkLabel && englishHref ? (
+        <>
+          {' '}
+          <Link href={englishHref} hrefLang="en">
+            {linkLabel}
+          </Link>
+        </>
+      ) : null}
     </p>
   </div>
 )

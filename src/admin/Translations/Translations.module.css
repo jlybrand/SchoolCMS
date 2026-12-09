@@ -141,3 +141,18 @@
 .search :global(.btn) {
   margin: 0;
 }
+
+/* The review hold's status, above the sentences (PR 4). */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  border-inline-start: 4px solid var(--theme-elevation-800);
+  background: var(--theme-elevation-50);
+}
+
+.review p {
+  margin: 0;
+}

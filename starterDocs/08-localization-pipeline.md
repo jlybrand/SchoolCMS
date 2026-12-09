@@ -59,7 +59,8 @@ Payload provides field-level, per-locale storage with a human authoring each val
 - **No cross-tenant dedup.** Shared boilerplate across 28 near-identical sites would be
   translated 28 times instead of once.
 
-**Where it is used.** Payload localization is enabled on exactly two surfaces, because it
+**Where it is used.** *(As built, Phase 7 PR 4: verification-flagged content does not use Payload localization —
+see §8.1.)* Payload localization is enabled on exactly two surfaces, because it
 provides one thing worth having — a real translator's editing interface with locale
 switching, versioning, and permissions:
 
@@ -188,16 +189,22 @@ dates. Note Arabic-Indic numeral preferences are a locale option, not an assumpt
 Machine translation is the default. Two exceptions.
 
 ### 7.1 High-stakes pages
-A `requires_translation_review` flag on `pages` and `documents`, set for content with legal
+A `requires_translation_review` flag on `pages` and **`posts`**, set for content with legal
 or safety consequence: enrollment, registration, discipline, special education, Title IX,
-health, and transportation.
+health, and transportation. *(Jason, 2026-12-09: posts, not documents — documents are not
+machine-translated at all (§10), so a flag on them would hold nothing, while an announcement
+can carry exactly this weight.)*
 
 - The page publishes in English immediately.
 - Tier 1 locale variants **hold** until a human verifies the translation.
-- Until verified, the locale variant serves the English content with a translated notice
-  and the district's language-assistance contact.
-- Verification is recorded in `translation_overrides` with `corrected_by` and
-  `corrected_at`, and appears in the audit trail.
+- Until verified, the locale variant serves the English content with a translated notice.
+  *(The district's language-assistance contact is left off until DD2 has one — Jason,
+  2026-12-09.)*
+- Verification is "Mark as checked", per language, on the page's or post's Translations
+  screen, after reviewing and correcting its sentences (corrections: `translation_overrides`).
+  It is recorded in `translation_verifications` — who, when, and a fingerprint of exactly the
+  sentences checked, so a change to the English makes it lapse — and appears in the audit
+  trail. *(Not Payload's per-locale fields, which §3 warns collide with drafts and versions.)*
 
 This keeps the review burden on the small set of pages where it matters, rather than on
 every staff bio.

@@ -10,7 +10,7 @@ import { TranslationNotice } from '@/components/TranslationNotice'
 import { getPageByPath } from '@/content/pages'
 import { mapBlockLinks } from '@/content/rehome-links'
 import { resolvePageBlocks } from '@/content/resolve-blocks'
-import { translatePage, translatePageHead } from '@/content/translate'
+import { isPageHeld, translatePage, translatePageHead } from '@/content/translate'
 import type { Page } from '@/content/types'
 import { documentTag, tenantTag } from '@/lib/cache-tags'
 import { isLocalHost, redirectHref, withLocalPort } from '@/lib/linked-page'
@@ -69,6 +69,21 @@ const resolve = async (params: Params): Promise<Resolved | null> => {
   return { ...site, page }
 }
 
+/**
+ * Whether the page's `<head>` stays English: held until checked (Phase 7 PR 4). Only a flagged page
+ * in another language resolves its sections here, which the hold's content key needs.
+ */
+const headHeld = async (resolved: Resolved): Promise<boolean> =>
+  resolved.page.requiresTranslationReview &&
+  resolved.ctx.locale !== 'en' &&
+  (await isPageHeld(
+    resolved.ctx,
+    resolved.page,
+    await resolvePageBlocks(resolved.ctx, resolved.page.layout, {
+      serverUrl: process.env.NEXT_PUBLIC_SERVER_URL ?? '',
+    }),
+  ))
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const resolved = await resolve(await params)
   // The component 404s on the same condition; emitting no metadata is the honest answer for
@@ -90,7 +105,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return buildPageMetadata({
     tenant: { name: siteName, hostname: tenant.hostname },
     // In the visitor's language (Phase 7): title, description, and the words it falls back to.
-    page: await translatePageHead(resolved.ctx, page),
+    // English when the page is held until its translation is checked (Phase 7 PR 4).
+    page: (await headHeld(resolved)) ? page : await translatePageHead(resolved.ctx, page),
     locale,
     locales: settings.enabledLocales,
     indexable: indexingAllowed(process.env),
@@ -159,7 +175,12 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
    * IN THE VISITOR'S LANGUAGE (Phase 7, `08` §4): the title and every section's words, through
    * the translation store, with a notice that says so. English is returned as it is, no notice.
    */
-  const { page: shown, blocks, notice } = await translatePage(resolved.ctx, page, resolvedBlocks)
+  const {
+    page: shown,
+    blocks,
+    notice,
+    held,
+  } = await translatePage(resolved.ctx, page, resolvedBlocks)
 
   return (
     /**
@@ -189,14 +210,22 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
             reach the element and therefore cannot produce a heading-order violation
             (`03` §3, `07` §3).
           */}
-          <Heading level={PAGE_TITLE_LEVEL}>{shown.title}</Heading>
-
           {/*
-            Every page is composed (Jason, 2026-11-04): its words are Text sections among its
-            components. `BlockList` renders nothing for an empty layout, and the mapper already
-            dropped sections that would have rendered empty.
+            Held in English until a person checks its translation (Phase 7 PR 4): the words are
+            English inside a page in another language, so they say so — `lang="en"` (WCAG 3.1.2).
           */}
-          <BlockList blocks={blocks} childPages={shown.children} />
+          <div lang={held ? 'en' : undefined}>
+            <Stack space="lg">
+              <Heading level={PAGE_TITLE_LEVEL}>{shown.title}</Heading>
+
+              {/*
+                Every page is composed (Jason, 2026-11-04): its words are Text sections among its
+                components. `BlockList` renders nothing for an empty layout, and the mapper already
+                dropped sections that would have rendered empty.
+              */}
+              <BlockList blocks={blocks} childPages={shown.children} />
+            </Stack>
+          </div>
         </Stack>
       </Container>
     </SiteFrame>

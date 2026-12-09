@@ -826,6 +826,11 @@ export type Post = {
    * link to; the post's route sends the visitor on.
    */
   sendsReadersTo?: { path: string | null }
+  /**
+   * Present (true) only on a post flagged "Requires Translation Review" (`08` §8.1, Phase 7 PR 4):
+   * held in English in each Tier 1 language until a person checks it.
+   */
+  requiresTranslationReview?: true
 }
 
 /**

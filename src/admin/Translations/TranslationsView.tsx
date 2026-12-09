@@ -8,6 +8,7 @@ import type { AuthUser } from '@/access/types'
 import { getDocumentSentences, getSiteSentences } from '@/content/translation-screen'
 import { LOCALE_NAMES, TIER_1_LOCALES } from '@/lib/locales'
 
+import { ReviewControls } from './ReviewControls'
 import { SentenceRow } from './SentenceRow'
 import styles from './Translations.module.css'
 
@@ -112,6 +113,16 @@ export const TranslationsView = async ({ initPageResult, searchParams }: AdminVi
                 ))}
               </ul>
             </nav>
+            {/* The review hold, for a flagged page or post (Phase 7 PR 4). */}
+            {forDocument && found?.review.flagged && id ? (
+              <ReviewControls
+                check={found.review.check}
+                docCollection={collection}
+                docId={id}
+                language={language}
+                locale={locale}
+              />
+            ) : null}
             {rows.length === 0 ? (
               <p role="status">Nothing matches “{query}”.</p>
             ) : (

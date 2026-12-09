@@ -3,10 +3,11 @@ import { cache } from 'react'
 
 import config from '@payload-config'
 
-import { DEFAULT_LOCALE } from '@/lib/locales'
+import { DEFAULT_LOCALE, TIER_1_LOCALES } from '@/lib/locales'
 import { engineFromEnv } from '@/lib/translation/engine'
 import { glossaryMatcher, type GlossaryMatcher } from '@/lib/translation/glossary'
-import { translateAll } from '@/lib/translation/translate'
+import { translateAll, translationKey } from '@/lib/translation/translate'
+import { contentKey, isHeld } from '@/lib/translation/verification'
 import {
   mapNavigation,
   mapPageBlocks,
@@ -70,7 +71,7 @@ export const getGlossary = cache(async (): Promise<GlossaryMatcher> => {
 })
 
 /** Translates a batch of English strings into the request's language. */
-const translatorFor =
+export const translatorFor =
   (ctx: ContentContext) =>
   async (texts: string[]): Promise<ReadonlyMap<string, string>> => {
     const payload = await getPayload({ config })
@@ -119,9 +120,21 @@ export const translatePage = async (
   ctx: ContentContext,
   page: Page,
   blocks: ResolvedPageBlock[],
-): Promise<{ page: Page; blocks: ResolvedPageBlock[]; notice: TranslationNotice | null }> => {
-  if (ctx.locale === DEFAULT_LOCALE) return { page, blocks, notice: null }
-  return translateTree({ page, blocks, notice: NOTICE }, mapPageView, translatorFor(ctx))
+): Promise<{
+  page: Page
+  blocks: ResolvedPageBlock[]
+  notice: TranslationNotice | null
+  held: boolean
+}> => {
+  if (ctx.locale === DEFAULT_LOCALE) return { page, blocks, notice: null, held: false }
+  // Held in English until a person checks it (PR 4).
+  if (await isPageHeld(ctx, page, blocks)) {
+    return { page, blocks, notice: await heldNotice(ctx), held: true }
+  }
+  return {
+    ...(await translateTree({ page, blocks, notice: NOTICE }, mapPageView, translatorFor(ctx))),
+    held: false,
+  }
 }
 
 /** What a page's `<head>` describes, in the request's language (`mapPageHead`). */
@@ -166,9 +179,14 @@ export const mapPostView = (view: PostView, fn: TextFn): PostView => ({
 export const translatePost = async (
   ctx: ContentContext,
   post: Post,
-): Promise<{ post: Post; notice: TranslationNotice | null }> => {
-  if (ctx.locale === DEFAULT_LOCALE) return { post, notice: null }
-  return translateTree({ post, notice: NOTICE }, mapPostView, translatorFor(ctx))
+): Promise<{ post: Post; notice: TranslationNotice | null; held: boolean }> => {
+  if (ctx.locale === DEFAULT_LOCALE) return { post, notice: null, held: false }
+  // Held in English until a person checks it (PR 4).
+  if (await isPostHeld(ctx, post)) return { post, notice: await heldNotice(ctx), held: true }
+  return {
+    ...(await translateTree({ post, notice: NOTICE }, mapPostView, translatorFor(ctx))),
+    held: false,
+  }
 }
 
 /** Announcements as a list shows them, in the request's language. */
@@ -188,3 +206,88 @@ export const getTranslationNotice = (ctx: ContentContext): Promise<TranslationNo
         (notice, fn) => ({ text: fn(notice.text), linkLabel: fn(notice.linkLabel) }),
         translatorFor(ctx),
       )
+
+// ---------------------------------------------------------------------------------------------
+// THE REVIEW HOLD (`08` §8.1, Phase 7 PR 4; Jason, 2026-12-09)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Shown in place of a held page's translation, in the visitor's language. No language-assistance
+ * contact yet (Jason, 2026-12-09: DD2 has none to give — add it here when there is one). No link:
+ * the page below is already the English.
+ */
+export const HELD_NOTICE: TranslationNotice = {
+  text: 'This page has not been checked in your language yet, so it is shown in English.',
+  linkLabel: '',
+}
+
+const heldNotice = (ctx: ContentContext): Promise<TranslationNotice> =>
+  translateTree(
+    HELD_NOTICE,
+    (notice, fn) => ({ text: fn(notice.text), linkLabel: notice.linkLabel }),
+    translatorFor(ctx),
+  )
+
+/**
+ * The content key (`contentKey`) of what a view shows — every sentence the walk collects, the
+ * notice left out. ONE function for both sides: "Mark as checked" stores it
+ * (`src/content/translation-screen.ts`), the hold compares against it, so they cannot disagree.
+ */
+export const viewContentKey = async <T>(
+  view: T,
+  map: (view: T, fn: TextFn) => T,
+): Promise<string> => {
+  const texts: string[] = []
+  map(view, (source) => (texts.push(source), source))
+  const glossary = await getGlossary()
+  const notice = new Set([NOTICE.text, NOTICE.linkLabel])
+  const keys = texts
+    .map((text) => text.trim())
+    .filter((text) => text !== '' && !notice.has(text) && /\p{L}/u.test(text))
+    .map((text) => translationKey(text, glossary))
+  return contentKey(keys)
+}
+
+/** The content key a person checked for a document in a language, or null if never. */
+const checkedKey = async (
+  docCollection: 'pages' | 'posts',
+  docId: string,
+  locale: string,
+): Promise<string | null> => {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.find({
+    collection: 'translation-verifications',
+    where: {
+      and: [
+        { docCollection: { equals: docCollection } },
+        { docId: { equals: docId } },
+        { locale: { equals: locale } },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const key = docs[0]?.contentKey
+  return typeof key === 'string' ? key : null
+}
+
+/** Whether a page is held in English in the request's language (`isHeld`). */
+export const isPageHeld = async (
+  ctx: ContentContext,
+  page: Page,
+  blocks: ResolvedPageBlock[],
+): Promise<boolean> => {
+  if (!page.requiresTranslationReview || !TIER_1_LOCALES.includes(ctx.locale)) return false
+  const current = await viewContentKey({ page, blocks, notice: NOTICE }, mapPageView)
+  const checked = await checkedKey('pages', page.id, ctx.locale)
+  return isHeld({ flagged: true, locale: ctx.locale, checked, current })
+}
+
+/** Whether a post is held in English in the request's language. */
+export const isPostHeld = async (ctx: ContentContext, post: Post): Promise<boolean> => {
+  if (!post.requiresTranslationReview || !TIER_1_LOCALES.includes(ctx.locale)) return false
+  const current = await viewContentKey({ post, notice: NOTICE }, mapPostView)
+  const checked = await checkedKey('posts', post.id, ctx.locale)
+  return isHeld({ flagged: true, locale: ctx.locale, checked, current })
+}

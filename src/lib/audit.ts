@@ -1,5 +1,6 @@
 import { GRANT_SCOPES } from '@/access/auto-approval'
 import { relationshipIdOf, tenantIdOf } from '@/access/predicates'
+import { LOCALE_NAMES } from '@/lib/locales'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 
 /**
@@ -35,6 +36,8 @@ export type AuditAction =
   | 'user-change'
   | 'user-delete'
   | 'grant-change'
+  /** A translation marked checked by a person, or the check taken back (Phase 7 PR 4). */
+  | 'verify-translation'
 
 export type AuditEntry = {
   action: AuditAction
@@ -252,7 +255,34 @@ export const auditEntries = (input: AuditInput): AuditEntry[] => {
   if (input.collection === 'users') return forUser(input)
   if (input.collection === 'alerts') return forAlert(input)
   if (input.collection === 'resources') return forResource(input)
+  if (input.collection === 'translation-verifications') return forVerification(input)
   return []
+}
+
+/**
+ * A translation checked (Phase 7 PR 4; Jason, 2026-12-09): filed under the page or post it is for,
+ * so it reads with that document's history; the language in its own name. Taking a check back is
+ * the same action, said so.
+ */
+const forVerification = (input: AuditInput): AuditEntry[] => {
+  const check = input.operation === 'delete' ? (input.doc ?? input.previous) : input.doc
+  if (!check) return []
+  const language = LOCALE_NAMES[text(check.locale)] ?? text(check.locale)
+  const base = entry(input, check, 'verify-translation', {
+    documentTitle: text(check.docTitle) || `Page ${String(check.docId)}`,
+    tenant: tenantIdOf(check.tenant as never),
+    summary:
+      input.operation === 'delete'
+        ? `Took back the check of the ${language} translation`
+        : `Checked the ${language} translation`,
+  })
+  return [
+    {
+      ...base,
+      contentType: text(check.docCollection) || 'pages',
+      documentId: String(check.docId),
+    },
+  ]
 }
 
 /**
