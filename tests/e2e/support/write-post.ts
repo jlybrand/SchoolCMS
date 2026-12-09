@@ -39,9 +39,17 @@ export const writeNewPost = async (
  * optional comment for the district, as Publish does). `comment` is typed into it when given.
  */
 export const sendForApproval = async (page: Page, comment?: string): Promise<void> => {
-  await page.locator('#action-send-for-approval').click()
   const dialog = page.getByRole('dialog', { name: 'Send for approval' })
-  await expect(dialog).toBeVisible({ timeout: 10_000 })
+  // Payload's rich-text editor hands its words to the form when the browser is next idle (up to
+  // 500 ms later — `useRunDeprioritized`, Payload 3.93). Send checks the form for words before its
+  // dialog opens, so a press straight after typing can be refused with "Write the post before
+  // sending it". Press again until the dialog opens, as a person would.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) {
+      await page.locator('#action-send-for-approval').click({ timeout: 2_000 })
+    }
+    await expect(dialog).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
   if (comment) await dialog.getByLabel('Comment for the district').fill(comment)
   await dialog.locator('#send-for-approval-confirm').click()
 }
