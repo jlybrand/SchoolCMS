@@ -80,6 +80,7 @@ import { UploadFileView as UploadFileView_b874b44d70a837a4c4c39977426847f4 } fro
 import { ReplaceFileView as ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2 } from '../../../admin/SchoolPlane/ReplaceFileView'
 import { FileLibraryView as FileLibraryView_abd7db7d83f01cafd93c729291562fd6 } from '../../../admin/Resources/FileLibraryView'
 import { SitePagesView as SitePagesView_86571b3400ea7cc926c9b7183b97fb32 } from '../../../admin/SitePages/SitePagesView'
+import { ChooseSiteView as ChooseSiteView_a0746f25962cc2a28e612f8a3cbd6688 } from '../../../admin/SiteRecords/ChooseSiteView'
 import { TranslationsView as TranslationsView_41df9f0624f2151b29cf4e8e0f13afea } from '../../../admin/Translations/TranslationsView'
 import { ApprovalsView as ApprovalsView_24670674c7de4661a804a1c4ad51ba6b } from '../../../admin/Approvals/ApprovalsView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -168,6 +169,7 @@ export const importMap = {
   "/admin/SchoolPlane/ReplaceFileView#ReplaceFileView": ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2,
   "/admin/Resources/FileLibraryView#FileLibraryView": FileLibraryView_abd7db7d83f01cafd93c729291562fd6,
   "/admin/SitePages/SitePagesView#SitePagesView": SitePagesView_86571b3400ea7cc926c9b7183b97fb32,
+  "/admin/SiteRecords/ChooseSiteView#ChooseSiteView": ChooseSiteView_a0746f25962cc2a28e612f8a3cbd6688,
   "/admin/Translations/TranslationsView#TranslationsView": TranslationsView_41df9f0624f2151b29cf4e8e0f13afea,
   "/admin/Approvals/ApprovalsView#ApprovalsView": ApprovalsView_24670674c7de4661a804a1c4ad51ba6b,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1

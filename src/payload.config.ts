@@ -114,6 +114,11 @@ export default buildConfig({
           Component: '/admin/SitePages/SitePagesView#SitePagesView',
           path: '/site-pages',
         },
+        /** "Which site?" for Menus, Colors and Site settings (Jason, 2026-12-09). */
+        chooseSite: {
+          Component: '/admin/SiteRecords/ChooseSiteView#ChooseSiteView',
+          path: '/choose-site',
+        },
         /** A page's or post's sentences and their translations (Phase 7 PR 3). */
         translations: {
           Component: '/admin/Translations/TranslationsView#TranslationsView',

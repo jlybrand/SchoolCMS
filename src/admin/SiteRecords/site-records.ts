@@ -1,0 +1,71 @@
+import type { SiteChoice } from '@/admin/SitePages/site-pages'
+
+/**
+ * MENUS, COLORS, SITE SETTINGS — "Which site?" (Jason, 2026-12-09). Each is ONE record per site
+ * (plugin `isGlobal`). Opened from the side menu or the Dashboard, the plugin used to reload the page
+ * onto whichever site the tenant box last held — or the first site. Now each asks which site, in
+ * the admin's frame (`ChooseSiteView`), and opens that site's record in place.
+ *
+ * PURE: the three kinds, the addresses, and which record each site opens.
+ */
+
+export const SITE_RECORDS = {
+  menus: { collection: 'navigation', label: 'Menus' },
+  colors: { collection: 'theme', label: 'Colors' },
+  settings: { collection: 'settings', label: 'Site settings' },
+} as const
+
+export type SiteRecordKind = keyof typeof SITE_RECORDS
+
+export const CHOOSE_SITE_PATH = '/admin/choose-site'
+
+const KINDS = Object.keys(SITE_RECORDS) as SiteRecordKind[]
+
+/** The kind an address asks for (`?for=`), or null. */
+export const recordKindFrom = (value: unknown): SiteRecordKind | null => {
+  const first = Array.isArray(value) ? value[0] : value
+  return KINDS.find((kind) => kind === first) ?? null
+}
+
+export const chooseSiteHref = (kind: SiteRecordKind): string => `${CHOOSE_SITE_PATH}?for=${kind}`
+
+/** A site's record, or the form for a new one when the site has none yet. */
+export const recordHref = (kind: SiteRecordKind, docId: string | null): string =>
+  `/admin/collections/${SITE_RECORDS[kind].collection}/${docId ?? 'create'}`
+
+/**
+ * Each collection's LIST address goes to the chooser instead (`next.config.mjs` `redirects`) — so
+ * the side menu, the Dashboard's cards and a record's breadcrumb all ask "Which site?". A record's
+ * own address is untouched.
+ */
+export const SITE_RECORD_REDIRECTS = KINDS.map((kind) => ({
+  source: `/admin/collections/${SITE_RECORDS[kind].collection}`,
+  destination: chooseSiteHref(kind),
+}))
+
+const idOf = (value: unknown): string | null => {
+  if (typeof value === 'number' || typeof value === 'string') return String(value)
+  if (typeof value === 'object' && value !== null && 'id' in value)
+    return String((value as { id: unknown }).id)
+  return null
+}
+
+export type SiteRecordRow = { site: SiteChoice; href: string; exists: boolean }
+
+/** Every site, in the sites' order, with the record it opens. */
+export const siteRecordRows = (
+  kind: SiteRecordKind,
+  sites: readonly SiteChoice[],
+  docs: readonly { id: unknown; tenant?: unknown }[],
+): SiteRecordRow[] => {
+  const bySite = new Map<string, string>()
+  for (const doc of docs) {
+    const site = idOf(doc.tenant)
+    const id = idOf(doc.id)
+    if (site !== null && id !== null && !bySite.has(site)) bySite.set(site, id)
+  }
+  return sites.map((site) => {
+    const id = bySite.get(site.id) ?? null
+    return { site, href: recordHref(kind, id), exists: id !== null }
+  })
+}
