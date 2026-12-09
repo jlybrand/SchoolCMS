@@ -26,7 +26,8 @@ html {
  * mark or a small kana — and no Latin word-breaking rules applied to CJK text.
  */
 html:lang(zh-Hans),
-html:lang(ko) {
+html:lang(ko),
+html:lang(ja) {
   line-break: strict;
   word-break: normal;
 }

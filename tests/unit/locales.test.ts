@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ALL_LOCALES,
+  ENGLISH_LOCALE_NAMES,
+  LOCALE_NAMES,
   DEFAULT_LOCALE,
   dirFor,
   isRtlLocale,
@@ -27,12 +29,25 @@ describe('locale tiers', () => {
     expect(DEFAULT_LOCALE).toBe('en')
   })
 
-  it('carries the five Tier 1 locales from `08` §2', () => {
-    expect(TIER_1_LOCALES).toEqual(['es', 'zh-Hans', 'ko', 'pt', 'ar'])
+  it('carries the ten Tier 1 locales (`08` §2; Jason, 2026-12-09)', () => {
+    // The first five from the design; five more, the languages DD2 already translates for, made
+    // Tier 1 rather than Tier 2 (Jason, 2026-12-09).
+    expect(TIER_1_LOCALES).toEqual([
+      'es',
+      'zh-Hans',
+      'ko',
+      'pt',
+      'ar',
+      'fr',
+      'it',
+      'ru',
+      'tl',
+      'ja',
+    ])
   })
 
   it('marks Arabic as RTL', () => {
-    expect(RTL_LOCALES).toContain('ar')
+    expect(RTL_LOCALES).toEqual(['ar'])
   })
 })
 
@@ -119,5 +134,32 @@ describe('localizedPath', () => {
         expect(localeFromPathname(built)).toEqual({ locale, rest: path })
       }
     }
+  })
+})
+
+describe('each language named (Phase 7 PR 6b)', () => {
+  it('in its own words, for the switcher — and in English, for the admin', () => {
+    for (const locale of ALL_LOCALES) {
+      expect(LOCALE_NAMES[locale], locale).toBeTruthy()
+      expect(ENGLISH_LOCALE_NAMES[locale], locale).toBeTruthy()
+    }
+    expect([
+      LOCALE_NAMES.fr,
+      LOCALE_NAMES.it,
+      LOCALE_NAMES.ru,
+      LOCALE_NAMES.tl,
+      LOCALE_NAMES.ja,
+    ]).toEqual(['Français', 'Italiano', 'Русский', 'Tagalog', '日本語'])
+    expect(['fr', 'it', 'ru', 'tl', 'ja'].map((l) => ENGLISH_LOCALE_NAMES[l])).toEqual([
+      'French',
+      'Italian',
+      'Russian',
+      'Tagalog',
+      'Japanese',
+    ])
+  })
+
+  it('only Arabic reads right to left', () => {
+    for (const locale of ['fr', 'it', 'ru', 'tl', 'ja']) expect(isRtlLocale(locale)).toBe(false)
   })
 })

@@ -43,7 +43,18 @@ adminTest.describe('the district turns languages on and off', () => {
         )
         await page.goto('/admin/globals/languages')
         // Each language by its English name, all on as seeded.
-        for (const name of ['Spanish', 'Chinese (Simplified)', 'Korean', 'Portuguese', 'Arabic']) {
+        for (const name of [
+          'Spanish',
+          'Chinese (Simplified)',
+          'Korean',
+          'Portuguese',
+          'Arabic',
+          'French',
+          'Italian',
+          'Russian',
+          'Tagalog',
+          'Japanese',
+        ]) {
           await expect(page.getByRole('checkbox', { name })).toBeChecked({ timeout: 20_000 })
         }
         await expectNoBlockingViolations(page, 'body')

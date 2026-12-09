@@ -20,12 +20,18 @@ export const Default: Story = {}
  * from the end of the line, which is the left. Each link has its own `lang`.
  */
 export const EveryLanguage: Story = {
-  args: { locales: ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar'], locale: 'ar' },
+  args: {
+    locales: ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar', 'fr', 'it', 'ru', 'tl', 'ja'],
+    locale: 'ar',
+  },
 }
 
 /** Open, as a visitor sees it after pressing the button. */
 export const Open: Story = {
-  args: { locales: ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar'], locale: 'es' },
+  args: {
+    locales: ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar', 'fr', 'it', 'ru', 'tl', 'ja'],
+    locale: 'es',
+  },
   play: async ({ canvasElement }) => {
     canvasElement.querySelector('summary')?.click()
   },

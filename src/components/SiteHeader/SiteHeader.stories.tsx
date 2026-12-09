@@ -67,7 +67,7 @@ export const FullMenus: Story = {
       link('Report an absence', '/absence'),
       link('Employment', 'https://jobs.example.org', true),
     ],
-    locales: ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar'],
+    locales: ['en', 'es', 'zh-Hans', 'ko', 'pt', 'ar', 'fr', 'it', 'ru', 'tl', 'ja'],
   },
 }
 
