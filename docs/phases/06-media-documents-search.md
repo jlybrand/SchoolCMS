@@ -1591,3 +1591,25 @@ page or post the plugin's `TenantField` puts the select back on the document's s
 selection changes while its form is on screen. Already on the dashboard, it runs at once. Tests: `tests/e2e/dashboard-nav.spec.ts` (district: cleared from a list screen and
 from the dashboard itself, chosen in the select, and from an open page and post — the select shows no
 site and the cookie is gone; school: their site stays chosen).
+
+## 28. Menus, Colors, Site settings ask "Which site?" (Jason, 2026-12-09)
+
+Each is one record per site (plugin `isGlobal`). Opened from "Everything else → Site" or the
+Dashboard, the plugin reloaded onto whichever site the tenant box held — or the first site. Now
+each asks which site first, in the admin's frame, and opens that site's record in place. "Filter by
+Tenant" stays (Jason: keep it unless it is no longer needed at all).
+
+| File                                       | Does                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/admin/SiteRecords/site-records.ts`    | PURE: `SITE_RECORDS` (menus → `navigation`, colors → `theme`, settings → `settings`), `recordKindFrom`, `chooseSiteHref`, `recordHref` (a site's record, or `/create`), `SITE_RECORD_REDIRECTS`, `siteRecordRows`                                                                             |
+| `src/admin/admin-redirects.ts`             | `ADMIN_REDIRECTS` — every admin address that goes straight to a DD2 screen: the three below, and "Translations" (the `translation-overrides` list and any record) → `/admin/translations`, so no Payload list view starts and is thrown away (it looked like a second load on the dev server) |
+| `next.config.mjs` `redirects()`            | the three LIST addresses → `/admin/choose-site?for=…` (307) — the side menu's links, the Dashboard's cards, a record's breadcrumb. Kept equal to `ADMIN_REDIRECTS` by a unit test                                                                                                             |
+| `src/admin/SiteRecords/ChooseSiteView.tsx` | `/admin/choose-site` (registered view), in `inPayloadFrame`; district only, unknown `for` → home; every site (`siteChoices`: district first, A–Z), read as the user; "— not set up yet" for a site with no record                                                                             |
+| `src/admin/SiteRecords/SiteRecordLink.tsx` | a `Link` whose click first sets the plugin's tenant (`useTenantSelection().setTenant({ id, refresh: false })`) — so the plugin's `GlobalViewRedirect` keeps the record opened. The id is passed as a NUMBER: the plugin matches with `===`, and a string falls back to the first site         |
+
+### Tests
+
+`tests/unit/admin/site-records.test.ts` (kinds, addresses, rows, and `next.config.mjs` equal to
+`SITE_RECORD_REDIRECTS`); `tests/e2e/site-chooser.spec.ts` (each list address asks, in the frame,
+axe; School A then School B each open their own menus and stay; unknown `for` → home; a school
+manager is sent home).
