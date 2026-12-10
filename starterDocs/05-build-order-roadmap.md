@@ -184,6 +184,9 @@ Phase 2; the structural CSS work from Phase 3.
 **Exit:** every template renders correctly in all five Tier 1 locales with correct `lang`
 and `dir`; an emergency alert publishes in every Tier 1 language from a template in under
 60 seconds; a Tier 2 locale can be enabled by configuration alone.
+*(Closed 2026-12-09 as built — ten Tier 1 languages, alerts translated like any words, every
+language switched on and off on the Languages screen, no Tier 2: `docs/phases/07-localization.md`
+§12.)*
 
 ## Phase 8 — Hardening, a11y audit & performance *(est. ~2 weeks)*
 

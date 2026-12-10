@@ -8,16 +8,19 @@ Guidance for Claude Code working in this repository.
 district domain and 27 school subdomains (**28 tenants**) from a single codebase and
 deployment. It replaces the rented Finalsite Composer CMS.
 
-**Status: Phases 0–6 complete; Phase 7 next.** Phase 0 (scaffold + guardrails), Phase 1
+**Status: Phases 0–7 complete; Phase 8 next.** Phase 0 (scaffold + guardrails), Phase 1
 (tenancy, roles, access control, the adversarial isolation suite), Phase 2 (edge tenant
 routing, locale plumbing, the content-access layer, cache tags), Phase 3 (components,
 `pages`, the block library, navigation, theme, SEO, settings), Phase 4 (review state, the
 school and district planes, the approval queue, auto-approval grants with none issued,
 notifications, whole-screen axe on both planes), Phase 5 (the audit trail, announcements,
-calendars and events, alerts, staff directories with the CSI sync) and Phase 6 (the Resources
-library, image and document blocks, the not-checked work queue, site search) have landed. Phase
-6's close-out, with what it carries forward, is `docs/phases/06-media-documents-search.md` §10;
-Phase 5's is `docs/phases/05-content-modules.md` §41. Authentication
+calendars and events, alerts, staff directories with the CSI sync), Phase 6 (the Resources
+library, image and document blocks, the not-checked work queue, site search) and Phase 7 (the
+translation pipeline behind a fake engine, corrections, the review hold, ten Tier 1 languages
+switched on per district on a locked Languages screen) have landed. Phase 7's close-out, with what
+it carries forward — above all a real translation engine — is `docs/phases/07-localization.md`
+§12; Phase 6's is `docs/phases/06-media-documents-search.md` §10; Phase 5's is
+`docs/phases/05-content-modules.md` §41. Authentication
 is on an **interim local-auth posture** — see "Authentication" below. `starterDocs/` holds the 12-document
 design suite (v2.1, August 2026) and is the specification. Treat it as authoritative; when
 code and docs disagree, that is a bug in one of them — say which.
