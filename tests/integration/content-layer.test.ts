@@ -578,6 +578,8 @@ describe('getSettings', () => {
       secondaryLogo: null,
       primaryThumbnail: null,
       secondaryThumbnail: null,
+      // The header’s second line (Jason, 2026-12-10): none, so the name stands on one line.
+      header: { secondLine: null, secondLineToDistrict: false },
     })
   })
 
@@ -658,6 +660,8 @@ describe('getSettings', () => {
       secondaryLogo: null,
       primaryThumbnail: null,
       secondaryThumbnail: null,
+      // The header’s second line (Jason, 2026-12-10): none, so the name stands on one line.
+      header: { secondLine: null, secondLineToDistrict: false },
     })
   })
 })
