@@ -247,26 +247,26 @@
   }
 }
 
-/* THE SEARCH OVERLAY — a native dialog over the dimmed page. */
+/*
+ * THE SEARCH OVERLAY — a native dialog over the WHOLE SCREEN (Jason, 2026-12-10), its contents in a
+ * centered column near the top.
+ */
 .dialog {
-  inline-size: min(100% - 2 * var(--space-md), 40rem);
+  inline-size: 100%;
   max-inline-size: none;
-  margin-block: 12vh auto;
-  margin-inline: auto;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-text);
-  box-shadow: var(--shadow-card-hover);
-}
-
-.dialog::backdrop {
-  background: var(--backdrop);
 }
 
 .dialogBox {
-  padding: var(--space-lg);
+  inline-size: min(100% - 2 * var(--page-gutter), 48rem);
+  margin-inline: auto;
+  padding-block: var(--space-xl);
 }
 
 .dialogHead {
@@ -279,7 +279,9 @@
 
 .dialogTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-heading);
 }
 
 .closeButton {

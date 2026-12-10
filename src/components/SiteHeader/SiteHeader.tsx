@@ -142,6 +142,7 @@ export const SiteHeader = ({
       <SearchForm
         action={localizedPath(SEARCH_PATH, locale)}
         autoFocus
+        fullWidth
         id="site-search"
         landmark={ui().siteSearch}
       />

@@ -6,8 +6,9 @@ import styles from './SiteHeader.module.css'
 
 /**
  * THE SEARCH OVERLAY (Jason, 2026-12-10): the header's search icon opens the search box over the
- * page. A native `<dialog>` opened with `showModal()`, which gives the rest for free and right:
- * the page behind is inert, Escape closes it, and focus returns to the button that opened it.
+ * WHOLE SCREEN. A native `<dialog>` opened with `showModal()`, which gives the rest for free and
+ * right: the page behind is inert, Escape closes it, and focus returns to the button that opened
+ * it. The ✕ closes it too; there is no "outside" to click.
  *
  * Two openers point at one dialog: the header shows the phone's or the desktop's, never both
  * (CSS), so each sits where it reads in order. The words are props: this runs in the browser,
@@ -53,15 +54,7 @@ export const SearchDialog = ({
   /** The search form. */
   children: ReactNode
 }) => (
-  <dialog
-    aria-labelledby={`${id}-title`}
-    className={styles.dialog}
-    id={id}
-    // A click on the dimmed page behind — the dialog element itself, outside its box — closes it.
-    onClick={(event) => {
-      if (event.target === event.currentTarget) event.currentTarget.close()
-    }}
-  >
+  <dialog aria-labelledby={`${id}-title`} className={styles.dialog} id={id}>
     <div className={styles.dialogBox}>
       <div className={styles.dialogHead}>
         <h2 className={styles.dialogTitle} id={`${id}-title`}>

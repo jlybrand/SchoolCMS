@@ -55,3 +55,13 @@
   /* Derived per school with the label color (`brandFillTokens`), so the pair always reads. */
   background-color: var(--color-brand-hover);
 }
+
+/* Full width, with a taller field and button: the header's full-screen search overlay. */
+.form[data-full-width='true'] .row {
+  max-inline-size: none;
+}
+
+.form[data-full-width='true'] .input,
+.form[data-full-width='true'] .button {
+  min-block-size: 3rem;
+}
