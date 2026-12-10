@@ -5,8 +5,12 @@ import { RTL_LOCALES } from '@/lib/locales'
 
 import {
   localesWithTypographyOverrides,
+  paletteUsesOutsideTokens,
   readLocaleTokenBlocks,
+  readRawRootTokens,
   readRootTokens,
+  tokensSharedWithPayload,
+  unresolvedTokenReferences,
 } from '../helpers/tokens'
 
 /**
@@ -42,6 +46,31 @@ describe('design tokens: contrast (`07` §3)', () => {
     expect(tokens['--color-surface']).toBe('#ffffff')
   })
 
+  it('resolves a purpose-named token through the raw palette (three tiers, 2026-12-10)', () => {
+    // semantic.css says `--color-brand: var(--palette-navy-700)`; the contrast suite must see
+    // the hex it resolves to, or every pair below would be judging the string "var(...)".
+    expect(readRawRootTokens()['--color-brand']).toMatch(/^var\(--palette-/)
+    expect(tokens['--color-brand']).toBe('#2b3170')
+  })
+
+  it('every var() in the token files points at a token that exists', () => {
+    // A misspelt palette name resolves to nothing in the browser — the color silently drops.
+    expect(unresolvedTokenReferences()).toEqual([])
+  })
+
+  it('no token shares a name with Payload’s own admin variables', () => {
+    // The admin loads these tokens. A shared name restyles the admin: `--gutter` (2026-12-10)
+    // moved every admin page's margins and failed the admin axe gate. `--color-text` predates
+    // the check: Payload reads it once (a drawer link's color), and ours is near-black too.
+    expect(tokensSharedWithPayload()).toEqual(['--color-text'])
+  })
+
+  it('the raw palette is never used by name outside the token files', () => {
+    // Components speak in purposes (--color-brand), never in raw colors (--palette-navy-700):
+    // that is what lets one school's theme change a purpose everywhere at once.
+    expect(paletteUsesOutsideTokens()).toEqual([])
+  })
+
   it('declares a pair for every color token that carries meaning', () => {
     /**
      * A color token nobody checks is a color token free to drift below AA, so the
@@ -52,6 +81,7 @@ describe('design tokens: contrast (`07` §3)', () => {
     const UNPAIRED_BY_DESIGN = [
       '--color-surface',
       '--color-surface-raised',
+      '--color-page',
       '--color-border',
       // Decorative rules only, like `--color-border` — see its declaration in tokens.css.
       '--color-accent',

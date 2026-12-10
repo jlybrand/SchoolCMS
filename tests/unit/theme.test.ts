@@ -149,11 +149,31 @@ describe('textOn — the text that reads on a fill', () => {
 
 describe('brandFillTokens — everything that sits ON the brand color, derived', () => {
   it('a dark brand: white text, a dark hover, a white focus ring', () => {
-    expect(brandFillTokens('#0f4c81')).toEqual({
+    expect(brandFillTokens('#0f4c81')).toMatchObject({
       '--color-brand-contrast': '#ffffff',
-      '--color-brand-hover': '#14171c',
+      '--color-brand-hover': '#14172e',
       '--focus-ring-color-on-brand': '#ffffff',
     })
+  })
+
+  it('a light TINT of the brand, for icon chips and photo placeholders (Bold Plus, 2026-12-10)', () => {
+    // 88% of the way to white: #0f4c81 → #e2eaf0. Light enough that body text reads on it.
+    expect(brandFillTokens('#0f4c81')['--color-brand-tint']).toBe('#e2eaf0')
+    expect(brandFillTokens('#2b3170')['--color-brand-tint']).toBe('#e6e6ee')
+  })
+
+  it('BRAND AS TEXT keeps the brand color when it already reads on every light surface', () => {
+    expect(brandFillTokens('#2b3170')['--color-brand-text']).toBe('#2b3170')
+    expect(brandFillTokens('#7a1f2b')['--color-brand-text']).toBe('#7a1f2b')
+  })
+
+  it('BRAND AS TEXT darkens a light brand until it reads — the footer never shows faint text', () => {
+    for (const brand of ['#ffcc00', '#1e891e', '#99a1e7', '#ffffff']) {
+      const text = brandFillTokens(brand)['--color-brand-text']!
+      for (const surface of ['#ffffff', '#f5f6fb', '#f6f7f9']) {
+        expect(contrastRatio(text, surface), `${brand} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
   })
 
   it('a light brand: black text, a LIGHTER hover (more contrast, not less), a black ring', () => {
@@ -196,9 +216,13 @@ describe('brandTextWarnings — a warning, never a refusal', () => {
     expect(brandTextWarnings({ primaryColor: 'blue' })).toEqual([])
   })
 
-  it('#1e891e: fine on white, under 4.5:1 on the raised surface — and says so', () => {
+  it('#1e891e: fine on white, under 4.5:1 on the grey surfaces — and says so', () => {
     const warnings = brandTextWarnings({ primaryColor: '#1e891e' })
-    expect(warnings.map((w) => w.label)).toEqual(['link text on raised surface'])
+    // The page behind Bold Plus's cards is a grey surface too (2026-12-10).
+    expect(warnings.map((w) => w.label)).toEqual([
+      'link text on raised surface',
+      'link text on the page',
+    ])
     expect(warnings[0]!.ratio).toBeLessThan(4.5)
     expect(warnings[0]!.ratio).toBeGreaterThan(4)
   })

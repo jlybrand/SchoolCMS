@@ -1,0 +1,38 @@
+/**
+ * Per-language typography (`08` §7) — the third token file (2026-12-10).
+ *
+ * Each block overrides BOTH tokens, the font stack and the line height: half an override renders
+ * cramped text that no automated check catches (`tests/unit/tokens.test.ts`). The defaults are
+ * declared in `semantic.css`.
+ */
+
+/*
+ * CJK line-height and font stacks (`08` §7; Phase 7 PR 6c, Japanese in 6b). SYSTEM fonts only: a
+ * full CJK webfont runs to megabytes and would break the LCP budget (`01` §6). Each language lists
+ * its own script's faces first — Chinese, Korean and Japanese share Han characters but draw them
+ * differently, so a Korean or Japanese page must not fall to a Chinese face first.
+ */
+:root:lang(zh-Hans) {
+  --line-height-base: 1.8;
+  --font-family-locale:
+    system-ui, 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+
+:root:lang(ko) {
+  --line-height-base: 1.8;
+  --font-family-locale:
+    system-ui, 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR', 'Malgun Gothic',
+    sans-serif;
+}
+
+:root:lang(ja) {
+  --line-height-base: 1.8;
+  --font-family-locale:
+    system-ui, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Noto Sans JP',
+    'Yu Gothic', 'Meiryo', sans-serif;
+}
+
+:root:lang(ar) {
+  --font-family-locale: system-ui, 'Noto Naskh Arabic', 'Segoe UI', sans-serif;
+  --line-height-base: 1.8;
+}

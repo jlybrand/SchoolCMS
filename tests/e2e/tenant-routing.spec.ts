@@ -207,7 +207,8 @@ test.describe('per-tenant theme (`02` §4.4)', () => {
 
     test("@smoke renders the default palette — never a neighbour's color", async ({ page }) => {
       await page.goto('/about')
-      expect(await brandOf(page)).toEqual({ link: 'rgb(15, 76, 129)', rule: 'rgb(211, 215, 222)' })
+      // The platform's defaults (Bold Plus, 2026-12-10): DDTwo navy, and its lavender as the rule.
+      expect(await brandOf(page)).toEqual({ link: 'rgb(43, 49, 112)', rule: 'rgb(153, 161, 231)' })
     })
   })
 })

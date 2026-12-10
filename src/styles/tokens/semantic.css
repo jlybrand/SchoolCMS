@@ -1,0 +1,120 @@
+/**
+ * PURPOSE NAMES — the second of three token tiers, and the only one components use (Bold Plus,
+ * 2026-12-10; `02` §4.4).
+ *
+ * Each names what a value is FOR (`--color-brand`, `--page-gutter`), pointing at the raw palette in
+ * `primitives.css`. Per-site themes override a few of these VALUES at render from the site's
+ * colors — never the stylesheet: one design system, 28 brands.
+ *
+ * Contrast is validated at token level (`07` §3). `tests/unit/tokens.test.ts` asserts every pair in
+ * `REQUIRED_CONTRAST_PAIRS` (`src/lib/contrast.ts`) meets 4.5:1 for body text and 3:1 for large
+ * text, interactive boundaries and focus indicators, resolving each `var()` to its hex. The ratios
+ * quoted below are what that suite computes; a color token without a pair fails the suite.
+ * `DEFAULT_COLOR_TOKENS` (`src/lib/theme.ts`) mirrors these values and is held to them.
+ */
+:root {
+  /* --- Color: neutrals ------------------------------------------------ */
+  /* Cards, panels, the header and footer: white. */
+  --color-surface: var(--palette-white);
+  --color-surface-raised: var(--palette-gray-50);
+  /* The page behind the cards — Bold Plus's light slate. */
+  --color-page: var(--palette-slate-50);
+  /**
+   * Decorative hairline — separators and card edges only. Not contrast-checked: 1.4.11 covers the
+   * boundaries of interactive components and meaningful graphics, not every rule on a page.
+   * Anything a user can operate uses --color-border-strong.
+   */
+  --color-border: var(--palette-slate-100);
+  /* Interactive boundaries (inputs, controls). 3.96:1 on surface, 3.67:1 on the page. */
+  --color-border-strong: var(--palette-slate-500);
+  /* 17.6:1 on surface, 16.3:1 on the page. */
+  --color-text: var(--palette-ink-900);
+  /* 8.0:1 on surface, 7.4:1 on the page. */
+  --color-text-muted: var(--palette-slate-600);
+  /*
+   * The matched words in a search result (2026-11-16): `<mark>`'s fill, with --color-text on it.
+   * Not the only cue — `<mark>` is announced as highlighted, and the words are the search's own.
+   */
+  --color-highlight: var(--palette-yellow-100);
+
+  /* --- Color: brand (per-site override target) ----------------------- */
+  /* DDTwo navy by default. 11.8:1 on surface. */
+  --color-brand: var(--palette-navy-700);
+  /**
+   * What sits ON a brand fill — its text, its hover fill, the focus ring — is DERIVED per site from
+   * the brand color (`brandFillTokens`, `src/lib/theme.ts`; Jason, 2026-11-18), so any brand color
+   * gives a fill that reads. These are the values for the default brand.
+   */
+  --color-brand-contrast: var(--palette-white);
+  --color-brand-hover: var(--palette-ink-900);
+  /**
+   * Derived per site too (Bold Plus, 2026-12-10): the brand's light TINT — icon chips, photo
+   * placeholders, quiet fills; body text reads on it for any brand — and the brand AS TEXT — the
+   * brand color itself when it reads on every light surface, darkened until it does when not, so
+   * a footer in a school's yellow is never faint.
+   */
+  --color-brand-tint: var(--palette-navy-50);
+  --color-brand-text: var(--palette-navy-700);
+  /**
+   * A site's SECOND color (per-site override target). DECORATIVE ONLY — a rule under the header,
+   * the accent lines in a figures band — and, like --color-border, not contrast-checked for that
+   * reason: 1.4.11 does not cover decoration, which is what lets a school's gold or sky blue be
+   * used at all. Never text, never behind text, never the only boundary of a control.
+   * DDTwo lavender by default.
+   */
+  --color-accent: var(--palette-lavender-300);
+
+  /* --- Color: alert severity (`03` §2 — never color-only, `07` §3) --- */
+  --color-info: var(--palette-blue-700);
+  --color-warning: var(--palette-amber-800);
+  --color-emergency: var(--palette-red-800);
+
+  /* --- Focus (2.4.11 focus appearance, `07` §3) ---------------------- */
+  /* 6.4:1 on surface, 5.9:1 on the page. */
+  --focus-ring-color: var(--palette-blue-600);
+  /**
+   * The ring for controls on the alert banners' fixed dark fills, where the dark ring above is
+   * effectively invisible.
+   */
+  --focus-ring-color-inverse: var(--palette-white);
+  /* The ring on a BRAND fill (the skip link) — derived per site with the fill's text. */
+  --focus-ring-color-on-brand: var(--palette-white);
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+
+  /* --- Type ----------------------------------------------------------- */
+  /**
+   * Per-locale typography (`08` §7): overridden per language in `locale.css`. CJK glyphs need
+   * more line height than Latin, and a CJK webfont would break the LCP budget (`01` §6), so CJK
+   * locales ride a system stack.
+   */
+  --line-height-base: 1.6;
+  --font-family-locale: var(--font-family-base);
+  --line-height-heading: 1.2;
+  --line-height-tight: 1.1;
+  --letter-spacing-tight: -0.01em;
+  /* Body copy in a section: 18px. */
+  --font-size-body: var(--font-size-md);
+  /* The site's name in the header: 20px on a phone → 26px. */
+  --font-size-site-name: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
+  /* A section's heading: 26px on a phone → 34px. */
+  --font-size-section: clamp(1.625rem, 1.3rem + 1.1vw, 2.125rem);
+  /* A lead story's headline: 24px → 32px. */
+  --font-size-lead: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+  /* A card's headline: 21px. */
+  --font-size-card: 1.3125rem;
+  /* A big number in a figures band: 32px → 40px. */
+  --font-size-figure: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
+
+  /* --- Layout --------------------------------------------------------- */
+  /* Reading measure for prose. `Container` is the single consumer (`width="prose"`). */
+  --measure: 68ch;
+  /* Composition width for block layouts that hold more than one column of content. */
+  --measure-wide: 72rem;
+  /* The centered column (news, Bold Plus): 1200px. */
+  --measure-narrow: 75rem;
+  /* The wide layout's side margin: 16px on a phone, growing to 96px on a large screen. */
+  --page-gutter: clamp(1rem, 6.2vw - 0.5rem, 6rem);
+  /* The space between sections. */
+  --section-gap: var(--space-2xl);
+}
