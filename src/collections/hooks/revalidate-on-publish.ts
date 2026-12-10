@@ -297,6 +297,43 @@ export const revalidateAllSites = async (
 }
 
 /**
+ * A site's own settings changed — its colors (Jason, 2026-12-10: moved into Site settings), name,
+ * logo or contact details: refresh that site, layout-deep, so its pages and its `/theme.css` show
+ * the change in seconds rather than within the hour. Settings have no drafts, so every save
+ * counts. Never fails the write.
+ */
+export const makeRevalidateOwnSite =
+  ({
+    revalidate,
+    hostnameFor,
+  }: Pick<RevalidateDeps, 'revalidate' | 'hostnameFor'>): CollectionAfterChangeHook =>
+  async ({ doc, req }) => {
+    try {
+      const own = relationshipIdOf((doc as { tenant?: unknown }).tenant as never)
+      const hostname = own === null ? null : await hostnameFor(own, req)
+      if (hostname) await revalidate(tenantSitePath(hostname), 'layout')
+    } catch (err) {
+      if (OUTSIDE_NEXT.test((err as Error).message)) {
+        req.payload.logger.debug('revalidateOwnSite: not in a Next request; skipped')
+        return doc
+      }
+      req.payload.logger.error(
+        `revalidateOwnSite: could not revalidate ${String(doc.id)}: ${(err as Error).message}`,
+      )
+    }
+    return doc
+  }
+
+/** As `settings` registers it. */
+export const revalidateOwnSite = makeRevalidateOwnSite({
+  revalidate: async (path, type) => {
+    const { revalidatePath } = await import('next/cache')
+    revalidatePath(path, type)
+  },
+  hostnameFor: tenantHostname,
+})
+
+/**
  * A library file changed, replaced or removed (Jason, 2026-11-16) — refresh the sites it shows
  * on (`fileRevalidationTargets`). It matters most for a REPLACEMENT: Payload deletes the old file,
  * so a cached page would show a broken image or link until it was rebuilt. A changed description

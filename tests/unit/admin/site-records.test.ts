@@ -11,24 +11,25 @@ import {
 } from '@/admin/SiteRecords/site-records'
 
 /**
- * MENUS, COLORS, SITE SETTINGS — "Which site?" (Jason, 2026-12-09). Each is one record per site.
+ * MENUS, SITE SETTINGS — "Which site?" (Jason, 2026-12-09; Colors joined Site settings 2026-12-10). Each is one record per site.
  * Opening one used to reload the page onto whichever site the tenant box last held — or the first
  * site, Alston Middle School. Now each asks which site first, in the admin's frame, and opens that
  * site's record in place. PURE: the kinds, the addresses, and each site's record.
  */
 
-describe('the three kinds', () => {
+describe('the two kinds — Colors joined Site settings (Jason, 2026-12-10)', () => {
   it('each names its collection and its words', () => {
     expect(SITE_RECORDS).toEqual({
       menus: { collection: 'navigation', label: 'Menus' },
-      colors: { collection: 'theme', label: 'Colors' },
       settings: { collection: 'settings', label: 'Site settings' },
     })
   })
 
   it('reads a kind from the address; anything else is none', () => {
-    expect(recordKindFrom('colors')).toBe('colors')
-    expect(recordKindFrom(['menus', 'colors'])).toBe('menus')
+    expect(recordKindFrom('settings')).toBe('settings')
+    expect(recordKindFrom(['menus', 'settings'])).toBe('menus')
+    // The old kind is gone: an old address asking for colors is none.
+    expect(recordKindFrom('colors')).toBeNull()
     expect(recordKindFrom('pages')).toBeNull()
     expect(recordKindFrom(undefined)).toBeNull()
   })
@@ -42,14 +43,15 @@ describe('addresses', () => {
 
   it("a site's record, or a new one for a site that has none yet", () => {
     expect(recordHref('menus', '12')).toBe('/admin/collections/navigation/12')
-    expect(recordHref('colors', null)).toBe('/admin/collections/theme/create')
+    expect(recordHref('settings', null)).toBe('/admin/collections/settings/create')
   })
 
   it('each list address leads to the chooser instead — the side menu, the Dashboard, a breadcrumb', () => {
     expect(SITE_RECORD_REDIRECTS).toEqual([
       { source: '/admin/collections/navigation', destination: '/admin/choose-site?for=menus' },
-      { source: '/admin/collections/theme', destination: '/admin/choose-site?for=colors' },
       { source: '/admin/collections/settings', destination: '/admin/choose-site?for=settings' },
+      // Colors joined Site settings (Jason, 2026-12-10): the old address asks for the site's settings.
+      { source: '/admin/collections/theme', destination: '/admin/choose-site?for=settings' },
     ])
   })
 })
@@ -66,10 +68,10 @@ describe('siteRecordRows — the chooser’s list', () => {
       { id: 30, tenant: 4 },
       { id: 31, tenant: { id: 1 } },
     ]
-    expect(siteRecordRows('colors', sites, docs)).toEqual([
-      { site: sites[0], href: '/admin/collections/theme/31', exists: true },
-      { site: sites[1], href: '/admin/collections/theme/30', exists: true },
-      { site: sites[2], href: '/admin/collections/theme/create', exists: false },
+    expect(siteRecordRows('settings', sites, docs)).toEqual([
+      { site: sites[0], href: '/admin/collections/settings/31', exists: true },
+      { site: sites[1], href: '/admin/collections/settings/30', exists: true },
+      { site: sites[2], href: '/admin/collections/settings/create', exists: false },
     ])
   })
 })

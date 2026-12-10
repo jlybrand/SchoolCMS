@@ -1,7 +1,7 @@
 import type { SiteChoice } from '@/admin/SitePages/site-pages'
 
 /**
- * MENUS, COLORS, SITE SETTINGS — "Which site?" (Jason, 2026-12-09). Each is ONE record per site
+ * MENUS, SITE SETTINGS — "Which site?" (Jason, 2026-12-09; Colors joined Site settings 2026-12-10). Each is ONE record per site
  * (plugin `isGlobal`). Opened from the side menu or the Dashboard, the plugin used to reload the page
  * onto whichever site the tenant box last held — or the first site. Now each asks which site, in
  * the admin's frame (`ChooseSiteView`), and opens that site's record in place.
@@ -11,7 +11,6 @@ import type { SiteChoice } from '@/admin/SitePages/site-pages'
 
 export const SITE_RECORDS = {
   menus: { collection: 'navigation', label: 'Menus' },
-  colors: { collection: 'theme', label: 'Colors' },
   settings: { collection: 'settings', label: 'Site settings' },
 } as const
 
@@ -38,10 +37,14 @@ export const recordHref = (kind: SiteRecordKind, docId: string | null): string =
  * the side menu, the Dashboard's cards and a record's breadcrumb all ask "Which site?". A record's
  * own address is untouched. Listed with the admin's other redirects in `admin-redirects.ts`.
  */
-export const SITE_RECORD_REDIRECTS = KINDS.map((kind) => ({
-  source: `/admin/collections/${SITE_RECORDS[kind].collection}`,
-  destination: chooseSiteHref(kind),
-}))
+export const SITE_RECORD_REDIRECTS = [
+  ...KINDS.map((kind) => ({
+    source: `/admin/collections/${SITE_RECORDS[kind].collection}`,
+    destination: chooseSiteHref(kind),
+  })),
+  // Colors joined Site settings (Jason, 2026-12-10): the old Colors address asks for the settings.
+  { source: '/admin/collections/theme', destination: chooseSiteHref('settings') },
+]
 
 const idOf = (value: unknown): string | null => {
   if (typeof value === 'number' || typeof value === 'string') return String(value)

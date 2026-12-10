@@ -21,8 +21,8 @@ const rowOf = async (
 }
 
 /**
- * The admin's brand band (Jason, 2026-11-18). Read with access overridden: Settings and Colors are
- * district-only to EDIT, but what is read here is public on every site anyway — a logo and two
+ * The admin's brand band (Jason, 2026-11-18). Read with access overridden: Site settings (colors included,
+ * 2026-12-10) are district-only to EDIT, but what is read here is public on every site anyway — a logo and two
  * colors, nothing more.
  *
  * `school`: a school manager's school (Jason, 2026-11-18; 2026-11-19). Its band shows its name,
@@ -41,15 +41,23 @@ export const getAdminBrand = async (
     select: { name: true },
   })
   const districtId = district.docs[0]?.id
-  const [districtSettings, schoolSettings, schoolTheme] = await Promise.all([
+  const colors = { primaryColor: true, secondaryColor: true } as const
+  const [districtSettings, schoolSettings, legacyColors] = await Promise.all([
     districtId === undefined ? null : rowOf(payload, 'settings', districtId, { logo: true }),
-    school ? rowOf(payload, 'settings', school.id, { logo: true }) : null,
-    school
-      ? rowOf(payload, 'theme', school.id, { primaryColor: true, secondaryColor: true })
-      : null,
+    school ? rowOf(payload, 'settings', school.id, { logo: true, ...colors }) : null,
+    // The retiring Colors screen, read only while a school's colors are still there (2026-12-10).
+    school ? rowOf(payload, 'theme', school.id, colors) : null,
   ])
+  const hasColors = (row: Record<string, unknown> | null) =>
+    Boolean(row && (row.primaryColor || row.secondaryColor))
   return adminBrand(
     districtSettings,
-    school ? { name: school.name, settings: schoolSettings, theme: schoolTheme } : undefined,
+    school
+      ? {
+          name: school.name,
+          settings: schoolSettings,
+          theme: hasColors(schoolSettings) ? schoolSettings : legacyColors,
+        }
+      : undefined,
   )
 }

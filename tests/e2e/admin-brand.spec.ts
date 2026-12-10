@@ -177,7 +177,7 @@ schoolTest.describe('a school manager’s start screen', () => {
       const logo = ((await made.json()) as { doc: { id: number } }).doc.id
 
       // Set on School A's own rows — made when it has none, put back (or removed) after.
-      const setRow = async (collection: 'settings' | 'theme', data: Record<string, unknown>) => {
+      const setRow = async (collection: 'settings', data: Record<string, unknown>) => {
         const rows = (await (
           await admin.get(`/api/${collection}?where[tenant][equals]=${school}&limit=1&depth=0`)
         ).json()) as { docs: ({ id: number } & Record<string, unknown>)[] }
@@ -195,8 +195,10 @@ schoolTest.describe('a school manager’s start screen', () => {
       }
       const restore: (() => Promise<unknown>)[] = []
       try {
-        restore.push(await setRow('settings', { logo }))
-        restore.push(await setRow('theme', { primaryColor: '#14532d', secondaryColor: '#ffcc00' }))
+        // The logo and the colors, both in Site settings (colors since 2026-12-10).
+        restore.push(
+          await setRow('settings', { logo, primaryColor: '#14532d', secondaryColor: '#ffcc00' }),
+        )
 
         await page.goto('/admin')
         const band = page.locator('#school-home #brand-band')

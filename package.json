@@ -38,6 +38,7 @@
     "search:reindex": "payload run scripts/reindex-search.ts",
     "calendars:backfill": "payload run scripts/main-calendars.ts",
     "files:file-loose": "payload run scripts/file-loose-files.ts",
+    "colors:into-settings": "payload run scripts/colors-into-settings.ts",
     "payload": "payload",
     "generate:types": "payload generate:types",
     "generate:importmap": "payload generate:importmap",

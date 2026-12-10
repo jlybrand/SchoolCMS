@@ -82,10 +82,11 @@ adminTest.describe('which site?', () => {
     },
   )
 
-  adminTest('Colors and Site settings ask too; a site with none yet says so', async ({ page }) => {
+  adminTest('Site settings ask too — and the old Colors address leads there', async ({ page }) => {
+    // Colors joined Site settings (Jason, 2026-12-10): a bookmark to the old screen still works.
     await page.goto('/admin/collections/theme')
-    await expect(page).toHaveURL(/\/admin\/choose-site\?for=colors$/, { timeout: 20_000 })
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which site’s colors?')
+    await expect(page).toHaveURL(/\/admin\/choose-site\?for=settings$/, { timeout: 20_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which site’s settings?')
     await page.goto('/admin/collections/settings')
     await expect(page).toHaveURL(/\/admin\/choose-site\?for=settings$/, { timeout: 20_000 })
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which site’s settings?')

@@ -9,8 +9,9 @@ import { adminCredentials, adminTest as test } from './support/admin-session'
  * never refuses. Only a value that is not a color is refused. Built, then locked here (CLAUDE.md:
  * admin views are not test-first).
  *
- * Opened for a site of its own, made before each test and removed after, so it is always the
- * create form and no other spec's theme is touched (as `settings-fields.spec.ts`).
+ * In Site settings since 2026-12-10 (Jason: a site's settings in one place). Opened for a site of
+ * its own, made before each test and removed after, so it is always the create form and no other
+ * spec's settings are touched (as `settings-fields.spec.ts`).
  */
 
 const credentials = adminCredentials()
@@ -26,7 +27,7 @@ const blockingViolations = async (page: Page) =>
     .filter((v) => BLOCKING.includes(v.impact ?? ''))
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
 
-test.describe('the theme form', () => {
+test.describe('the colors, in Site settings', () => {
   test.skip(credentials === null, 'No SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD — set them in .env.')
 
   let site: { id: number } | null = null
@@ -46,12 +47,12 @@ test.describe('the theme form', () => {
     await page
       .context()
       .addCookies([{ name: 'payload-tenant', value: String(site.id), url: baseURL ?? '' }])
-    await page.goto('/admin/collections/theme/create')
+    await page.goto('/admin/collections/settings/create')
   })
 
   test.afterEach(async ({ page }) => {
     if (site === null) return
-    await page.request.delete(`/api/theme?where[tenant][equals]=${site.id}`)
+    await page.request.delete(`/api/settings?where[tenant][equals]=${site.id}`)
     const gone = await page.request.delete(`/api/tenants/${site.id}`)
     expect(gone.ok(), `remove the spec's own site: ${await gone.text()}`).toBe(true)
     site = null
@@ -71,7 +72,7 @@ test.describe('the theme form', () => {
 
     // A warning, not a refusal: it saves.
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page).toHaveURL(/\/collections\/theme\/\d+/, { timeout: 20_000 })
+    await expect(page).toHaveURL(/\/collections\/settings\/\d+/, { timeout: 20_000 })
     await expect(page.locator('.field-error, .tooltip--error')).toHaveCount(0)
 
     // A dark color: nothing to say.
@@ -87,6 +88,6 @@ test.describe('the theme form', () => {
     await expect(
       page.getByText('Enter the color as a # followed by six letters or numbers, like #0f4c81.'),
     ).toBeVisible({ timeout: 10_000 })
-    await expect(page).toHaveURL(/\/theme\/create/)
+    await expect(page).toHaveURL(/\/settings\/create/)
   })
 })

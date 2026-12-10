@@ -14,12 +14,11 @@ import styles from './SiteRecords.module.css'
 /** The question each kind asks. */
 const QUESTION: Record<SiteRecordKind, string> = {
   menus: 'Which site’s menus?',
-  colors: 'Which site’s colors?',
   settings: 'Which site’s settings?',
 }
 
 /**
- * "WHICH SITE?" for Menus, Colors and Site settings (Jason, 2026-12-09) — in the admin's frame, as
+ * "WHICH SITE?" for Menus and Site settings (Jason, 2026-12-09) — in the admin's frame, as
  * Languages is. Every site, the district first and then A–Z; each opens its own record in place
  * (`SiteRecordLink`), or the form for a new one if the site has none yet. District only, as the
  * three collections are. The rules are `site-records.ts`.

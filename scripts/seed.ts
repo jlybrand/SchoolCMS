@@ -343,34 +343,18 @@ const run = async () => {
     }
 
     /**
-     * A theme for ONE school (`03` §5), created only when absent, as the menus are. One
-     * rather than all three so both render paths stay exercised locally and in e2e: School A
-     * overrides the brand color, and the district and School B render the default palette.
+     * Settings, created only when absent, as the menus are. With colors for ONE school (`03` §5;
+     * in Site settings since 2026-12-10), so both render paths stay exercised locally and in e2e:
+     * School A overrides the brand color, and the district and School B render the default palette.
      */
-    if (tenant.slug === THEMED_TENANT.slug) {
-      const { totalDocs: themes } = await payload.count({
-        collection: 'theme',
-        where: { tenant: { equals: tenantId } },
-        overrideAccess: true,
-      })
-
-      if (themes === 0) {
-        await payload.create({
-          collection: 'theme',
-          data: {
-            tenant: tenantId,
+    const settings =
+      tenant.slug === THEMED_TENANT.slug
+        ? {
+            ...SETTINGS[tenant.slug],
             primaryColor: THEMED_TENANT.primaryColor,
             secondaryColor: THEMED_TENANT.secondaryColor,
-          },
-          overrideAccess: true,
-          ...asDistrict,
-        })
-        payload.logger.info(`created theme for ${tenant.slug}`)
-      }
-    }
-
-    /** Settings, created only when absent, as the menus and the theme are. */
-    const settings = SETTINGS[tenant.slug]
+          }
+        : SETTINGS[tenant.slug]
     if (settings) {
       const { totalDocs: existing } = await payload.count({
         collection: 'settings',

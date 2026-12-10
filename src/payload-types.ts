@@ -1126,11 +1126,11 @@ export interface Theme {
   id: number;
   tenant?: (number | null) | Tenant;
   /**
-   * Used for buttons and links. Any color works: the text on a button is chosen to suit it. As link text, a light color is hard to read — you'll see a note below if so. Leave empty for the district's blue.
+   * Used for buttons and links. Any color works: the text on a button is chosen to suit it. As link text, a light color is hard to read — you'll see a note below if so. Leave empty for the district's navy.
    */
   primaryColor?: string | null;
   /**
-   * Used for the colored lines under the header and above the footer. Any color works here. Leave empty for a plain grey line.
+   * Used for decorative lines, like the one under the header. Any color works here. Leave empty for the district’s lavender.
    */
   secondaryColor?: string | null;
   updatedAt: string;
@@ -1163,6 +1163,14 @@ export interface Setting {
    * Another picture for the site, for places the primary one doesn’t suit. From this site’s library.
    */
   secondaryThumbnail?: (number | null) | Resource;
+  /**
+   * Used for buttons and links. Any color works: the text on a button is chosen to suit it. As link text, a light color is hard to read — you'll see a note below if so. Leave empty for the district's navy.
+   */
+  primaryColor?: string | null;
+  /**
+   * Used for decorative lines, like the one under the header. Any color works here. Leave empty for the district’s lavender.
+   */
+  secondaryColor?: string | null;
   /**
    * Shown at the bottom of every page. Leave any of these empty.
    */
@@ -2140,6 +2148,8 @@ export interface SettingsSelect<T extends boolean = true> {
   secondaryLogo?: T;
   primaryThumbnail?: T;
   secondaryThumbnail?: T;
+  primaryColor?: T;
+  secondaryColor?: T;
   contact?:
     | T
     | {
