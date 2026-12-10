@@ -242,6 +242,8 @@ src/
                         boundary rule. No DD2 rendering logic goes here.
       sites/[hostname]/robots|sitemap   per-tenant /robots.txt and /sitemap.xml (proxy maps them)
     (payload)/admin-overrides.css   WCAG contrast corrections to Payload's chrome — not a theme
+    (payload)/admin-tokens.css      the admin's OWN design values (`--admin-*`); the admin never
+                        loads the public tokens (guard: tests/unit/guardrails/admin-tokens.test.ts)
     (preview)/admin-preview/pages/[id]   Live Preview's page: a draft in its site's chrome, on the
                         admin host. Under the content boundary like (frontend).
   proxy.ts              edge tenant + locale routing (Next 16's middleware convention)

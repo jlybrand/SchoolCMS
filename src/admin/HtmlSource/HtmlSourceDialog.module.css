@@ -5,15 +5,15 @@
  */
 
 .dialog {
-  inline-size: min(72rem, calc(100vw - 2 * var(--space-lg)));
+  inline-size: min(72rem, calc(100vw - 2 * var(--admin-space-lg)));
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-family: var(--font-family-locale);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font-family: var(--admin-font-family);
   font-size: 16px;
-  line-height: var(--line-height-base);
+  line-height: var(--admin-line-height);
 }
 
 .dialog::backdrop {
@@ -22,11 +22,11 @@
 }
 
 .body {
-  padding: var(--space-lg);
+  padding: var(--admin-space-lg);
 }
 
 .title {
-  margin-block: 0 var(--space-md);
+  margin-block: 0 var(--admin-space-md);
   font-size: 20px;
 }
 
@@ -37,18 +37,18 @@
 }
 
 .hint {
-  margin-block: var(--space-xs) var(--space-sm);
+  margin-block: var(--admin-space-xs) var(--admin-space-sm);
   font-size: 16px;
 }
 
 .code {
   box-sizing: border-box;
   inline-size: 100%;
-  padding: var(--space-sm);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
+  padding: var(--admin-space-sm);
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  color: var(--admin-text);
   /* Code reads in a fixed-width face; an author lining up tags needs the columns to hold. */
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 16px;
@@ -56,53 +56,53 @@
 }
 
 .codeBox {
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius);
   overflow: hidden;
 }
 
 .section {
-  margin-block-end: var(--space-md);
+  margin-block-end: var(--admin-space-md);
 }
 
 .sectionTitle {
-  margin-block: 0 var(--space-xs);
+  margin-block: 0 var(--admin-space-xs);
   font-size: 16px;
 }
 
 .list {
   margin-block: 0;
-  padding-inline-start: var(--space-lg);
+  padding-inline-start: var(--admin-space-lg);
 }
 
 .list > li + li {
-  margin-block-start: var(--space-xs);
+  margin-block-start: var(--admin-space-xs);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--admin-space-xs);
   justify-content: flex-end;
-  margin-block-start: var(--space-lg);
+  margin-block-start: var(--admin-space-lg);
 }
 
 .button {
-  padding-block: var(--space-xs);
-  padding-inline: var(--space-md);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
+  padding-block: var(--admin-space-xs);
+  padding-inline: var(--admin-space-md);
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  color: var(--admin-text);
   font-family: inherit;
   font-size: 16px;
   cursor: pointer;
 }
 
 .primary {
-  border-color: var(--color-brand);
-  background: var(--color-brand);
-  color: var(--color-brand-contrast);
+  border-color: var(--admin-brand);
+  background: var(--admin-brand);
+  color: var(--admin-brand-contrast);
 }
 
 .button:disabled {
@@ -112,6 +112,6 @@
 
 .code:focus-visible,
 .button:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: var(--focus-ring-offset);
+  outline: var(--admin-focus-ring-width) solid var(--admin-focus-ring-color);
+  outline-offset: var(--admin-focus-ring-offset);
 }

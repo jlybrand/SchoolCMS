@@ -1,0 +1,40 @@
+/**
+ * THE ADMIN'S OWN DESIGN VALUES (Jason, 2026-12-10).
+ *
+ * The admin and the public sites are different designs, so they share no values: the admin does
+ * not load `src/styles/tokens.css`, and our admin components use only these. Public design work
+ * can then never move the admin (#158's `--gutter` did), and the `--admin-` prefix cannot meet a
+ * name of Payload's. `tests/unit/guardrails/admin-tokens.test.ts` holds both lines.
+ *
+ * Literal values, not Payload's `--theme-*`: Storybook renders two of these components (the paste
+ * prompt, the HTML source dialog) without Payload's stylesheet, and the component axe gate must
+ * judge what the admin shows. The brand follows the admin's own (`admin-brand.css`).
+ */
+:root {
+  /* Contrast on --admin-surface: text 17.9:1, boundary 3.56:1, focus 6.4:1, error 9.5:1. */
+  --admin-surface: #ffffff;
+  --admin-text: #14171c;
+  /* Decorative hairline: a dialog's edge. Controls use --admin-border-strong. */
+  --admin-border: #d3d7de;
+  --admin-border-strong: #828893;
+  /* The admin's navy (11.8:1 with white on it). */
+  --admin-brand: var(--dd2-brand-primary, #2b3170);
+  --admin-brand-contrast: #ffffff;
+  --admin-error: #8a1420;
+
+  --admin-focus-ring-color: #0b57d0;
+  --admin-focus-ring-width: 3px;
+  --admin-focus-ring-offset: 2px;
+
+  --admin-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* 16px floor (Jason, 2026-12-02). */
+  --admin-font-size: 1rem;
+  --admin-font-size-lg: 1.25rem;
+  --admin-line-height: 1.6;
+
+  --admin-space-xs: 0.5rem;
+  --admin-space-sm: 0.75rem;
+  --admin-space-md: 1rem;
+  --admin-space-lg: 1.5rem;
+  --admin-radius: 4px;
+}

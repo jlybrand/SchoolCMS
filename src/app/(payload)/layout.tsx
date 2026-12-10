@@ -14,13 +14,13 @@ import { importMap } from './admin/importMap.js'
 import '@payloadcms/next/css'
 
 /**
- * DD2's design tokens, for our own admin components that style with them — the paste prompt and
- * the Insert HTML dialog (`src/admin/PastePrompt`, `src/admin/InsertHtml`). Without this they
+ * The admin's own design values (Jason, 2026-12-10), for our admin components that style with
+ * them — the paste prompt, the HTML source dialog, the link target field. Without them those
  * painted with undefined variables: a see-through box over the dark backdrop (found 2026-11-19).
- * Storybook loads the tokens, so the component axe gate never saw it. Custom properties on
- * `:root` only, none sharing a name with Payload's, so it restyles nothing of Payload's.
+ * NOT the public site's tokens: the two are different designs, and a public value once moved
+ * every admin screen (#158's `--gutter`). All named `--admin-*`, which Payload never uses.
  */
-import '@/styles/tokens.css'
+import './admin-tokens.css'
 
 // After Payload's own sheet. Contrast corrections only — see the file's header.
 import './admin-overrides.css'
