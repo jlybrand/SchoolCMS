@@ -5,30 +5,30 @@
  */
 
 .field {
-  margin-block-end: var(--space-md);
+  margin-block-end: var(--admin-space-md);
 }
 
 .select {
   box-sizing: border-box;
   inline-size: 100%;
   min-block-size: 40px;
-  padding-block: var(--space-xs);
-  padding-inline: var(--space-sm);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
+  padding-block: var(--admin-space-xs);
+  padding-inline: var(--admin-space-sm);
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  color: var(--admin-text);
   font-family: inherit;
   font-size: 16px;
 }
 
 .select:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: var(--focus-ring-offset);
+  outline: var(--admin-focus-ring-width) solid var(--admin-focus-ring-color);
+  outline-offset: var(--admin-focus-ring-offset);
 }
 
 .error {
-  margin-block: var(--space-xs) 0;
-  color: var(--color-emergency);
+  margin-block: var(--admin-space-xs) 0;
+  color: var(--admin-error);
   font-size: 16px;
 }

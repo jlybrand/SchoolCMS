@@ -1,6 +1,9 @@
 import type { Decorator, Preview } from '@storybook/nextjs-vite'
 
 import '../src/styles/globals.css'
+// The admin's own values, for the admin components with stories (the paste prompt, the HTML
+// source dialog) — the admin layout loads the same file.
+import '../src/app/(payload)/admin-tokens.css'
 
 /**
  * Every story renders under a `lang` and `dir` chosen from the toolbar, defaulting to
