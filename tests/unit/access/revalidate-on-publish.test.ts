@@ -4,6 +4,7 @@ import {
   makeRevalidateOnPublish,
   fileRevalidationTargets,
   makeRevalidateFile,
+  makeRevalidateOwnSite,
   syndicationTargets,
   tenantSitePath,
 } from '@/collections/hooks/revalidate-on-publish'
@@ -276,5 +277,37 @@ describe('makeRevalidateFile — a changed, replaced or removed file', () => {
     const doc = { id: 31, tenant: 2 }
     await expect(hook({ doc, req: r } as never)).resolves.toBe(doc)
     expect(r.payload.logger.error).toHaveBeenCalled()
+  })
+})
+
+describe('makeRevalidateOwnSite — a site’s settings (its colors, name, logo) changed', () => {
+  // Site settings have no drafts: every save is what the site shows (Jason, 2026-12-10: colors
+  // moved here, and a color change should show in seconds, not within the hour).
+  it('refreshes that site, layout-deep — its pages and its /theme.css', async () => {
+    const revalidate = vi.fn()
+    const hook = makeRevalidateOwnSite({
+      revalidate,
+      hostnameFor: async (tenantId) => hostnames[String(tenantId)] ?? null,
+    })
+    const doc = { id: 5, tenant: 3 }
+    await expect(
+      hook({ doc, req: { payload: { logger: { error: vi.fn(), debug: vi.fn() } } } } as never),
+    ).resolves.toBe(doc)
+    expect(revalidate.mock.calls).toEqual([['/sites/b.localhost', 'layout']])
+  })
+
+  it('never fails the write — a refresh that throws is logged, the settings saved', async () => {
+    const error = vi.fn()
+    const hook = makeRevalidateOwnSite({
+      revalidate: () => {
+        throw new Error('boom')
+      },
+      hostnameFor: async (tenantId) => hostnames[String(tenantId)] ?? null,
+    })
+    const doc = { id: 5, tenant: 3 }
+    await expect(
+      hook({ doc, req: { payload: { logger: { error, debug: vi.fn() } } } } as never),
+    ).resolves.toBe(doc)
+    expect(error).toHaveBeenCalled()
   })
 })

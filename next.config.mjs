@@ -9,7 +9,7 @@ const nextConfig = {
    * renders, so no Payload view starts and is thrown away. Kept equal to `ADMIN_REDIRECTS`
    * (`src/admin/admin-redirects.ts`) by tests/unit/admin/admin-redirects.test.ts. Temporary
    * redirects: they are routes, not moves.
-   *   - Menus, Colors, Site settings ask "Which site?" first, never opening whichever site the
+   *   - Menus and Site settings (with its colors, 2026-12-10) ask "Which site?" first, never opening whichever site the
    *     tenant box last held.
    *   - "Translations" under Administration (the corrections collection) opens the Translations
    *     screen, its list and any record alike.
@@ -18,8 +18,9 @@ const nextConfig = {
     return [
       ...[
         ['navigation', 'menus'],
-        ['theme', 'colors'],
         ['settings', 'settings'],
+        // Colors joined Site settings (Jason, 2026-12-10): the old address asks for the settings.
+        ['theme', 'settings'],
       ].map(([collection, kind]) => ({
         source: `/admin/collections/${collection}`,
         destination: `/admin/choose-site?for=${kind}`,

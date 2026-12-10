@@ -23,16 +23,22 @@ import type { ContentContext, Theme } from './types'
  * `overrideAccess: true` for the reason `getNavigation` gives, which makes the `tenant`
  * clause the ONLY scoping on this path.
  */
+const COLORS = { primaryColor: true, secondaryColor: true } as const
+
+/**
+ * The site's colors from its SITE SETTINGS (Jason, 2026-12-10: moved there), else — until
+ * `pnpm colors:into-settings` has run everywhere — from the retiring Colors screen (`theme`).
+ * Expand/contract: the fallback goes with the `theme` collection in the next PR.
+ */
 export const getTheme = async (ctx: Pick<ContentContext, 'tenant'>): Promise<Theme> => {
   const payload = await getPayload({ config })
+  const where = { tenant: { equals: ctx.tenant.id } }
+  const read = { where, limit: 1, depth: 0, overrideAccess: true, select: COLORS } as const
 
-  const { docs } = await payload.find({
-    collection: 'theme',
-    where: { tenant: { equals: ctx.tenant.id } },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  })
+  const { docs: settings } = await payload.find({ collection: 'settings', ...read })
+  const fromSettings = toTheme(settings[0])
+  if (Object.keys(fromSettings.tokens).length > 0) return fromSettings
 
-  return toTheme(docs[0])
+  const { docs: legacy } = await payload.find({ collection: 'theme', ...read })
+  return toTheme(legacy[0])
 }

@@ -240,7 +240,8 @@ src/
     (payload)/          Payload's OWN mount point (admin UI + REST/GraphQL).
                         Imports @payloadcms/next by construction; exempt from the
                         boundary rule. No DD2 rendering logic goes here.
-      sites/[hostname]/robots|sitemap   per-tenant /robots.txt and /sitemap.xml (proxy maps them)
+      sites/[hostname]/robots|sitemap|theme   per-tenant /robots.txt, /sitemap.xml and /theme.css
+                        (the site's colors; proxy maps them)
     (payload)/admin-overrides.css   WCAG contrast corrections to Payload's chrome — not a theme
     (payload)/admin-tokens.css      the admin's OWN design values (`--admin-*`); the admin never
                         loads the public tokens (guard: tests/unit/guardrails/admin-tokens.test.ts)

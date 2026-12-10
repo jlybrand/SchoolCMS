@@ -34,6 +34,8 @@ import { normalizeHostname } from '@/lib/tenant'
 const TENANT_FILES: ReadonlyMap<string, string> = new Map([
   ['/robots.txt', 'robots'],
   ['/sitemap.xml', 'sitemap'],
+  // The site's colors (Jason, 2026-12-10): a small per-site stylesheet, not an inline style.
+  ['/theme.css', 'theme'],
 ])
 
 /**
@@ -124,6 +126,8 @@ export const config = {
      */
     '/robots.txt',
     '/sitemap.xml',
+    // And `.css`: the site's color stylesheet is a per-site route, not a static file.
+    '/theme.css',
     /**
      * ALL of `/sites/*`, extension or not. The first pattern lets `/sites/b.localhost/en`
      * through to be refused, but anything under `/sites` that ENDS in a listed extension

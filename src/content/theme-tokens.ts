@@ -41,3 +41,27 @@ export const toTheme = (doc: unknown): Theme => {
   const brand = tokens['--color-brand']
   return { tokens: brand ? { ...tokens, ...brandFillTokens(brand) } : tokens }
 }
+
+/** The only properties a site's stylesheet may set: its two colors and what derives from them. */
+const THEME_PROPERTIES: ReadonlySet<string> = new Set([
+  ...Object.values(THEME_FIELDS).map(({ token }) => token),
+  ...Object.keys(brandFillTokens('#000000')),
+])
+
+const EXACT_HEX = /^#[\da-f]{6}$/
+
+/**
+ * A site's colors as its own small stylesheet, `/theme.css` (Jason, 2026-12-10) — in place of an
+ * inline `style` on `<html>`, so a strict Content-Security-Policy needs no exception for inline
+ * styles, and the CDN caches it like any file. Served outside the cascade layers, so it beats the
+ * layered defaults in `tokens.css` whatever order the two load in.
+ *
+ * PURE. The last step into CSS, so it trusts nothing: only a known theme property with an exact
+ * `#rrggbb` value is written. An unthemed site gets an empty file — the defaults apply.
+ */
+export const toThemeStylesheet = (theme: Theme): string => {
+  const lines = Object.entries(theme.tokens)
+    .filter(([property, value]) => THEME_PROPERTIES.has(property) && EXACT_HEX.test(value))
+    .map(([property, value]) => `  ${property}: ${value};`)
+  return lines.length === 0 ? '' : `:root {\n${lines.join('\n')}\n}\n`
+}

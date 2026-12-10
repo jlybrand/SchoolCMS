@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toTheme } from '@/content/theme-tokens'
+import { toTheme, toThemeStylesheet } from '@/content/theme-tokens'
 import { REQUIRED_CONTRAST_PAIRS, checkContrastPairs, contrastRatio } from '@/lib/contrast'
 import {
   BRAND_TEXT_PAIRS,
@@ -292,3 +292,32 @@ function rgb(r: number, g: number, b: number) {
 function gray(v: number) {
   return rgb(v, v, v)
 }
+
+describe('toThemeStylesheet — a site’s colors as its own small stylesheet (Jason, 2026-12-10)', () => {
+  it('writes the theme’s properties on :root, one per line', () => {
+    const css = toThemeStylesheet(toTheme({ primaryColor: '#7a1f2b', secondaryColor: '#c9a227' }))
+    expect(css).toMatch(/^:root \{\n/)
+    expect(css).toContain('  --color-brand: #7a1f2b;\n')
+    expect(css).toContain('  --color-accent: #c9a227;\n')
+    expect(css).toContain('  --color-brand-text: #7a1f2b;\n')
+    expect(css.trimEnd().endsWith('}')).toBe(true)
+  })
+
+  it('an unthemed site gets an empty stylesheet — the defaults in tokens.css apply', () => {
+    expect(toThemeStylesheet({ tokens: {} })).toBe('')
+  })
+
+  it('drops any property that is not a known theme token or any value that is not a hex color', () => {
+    // toTheme never produces these; the writer still refuses them, as the last step into CSS.
+    const css = toThemeStylesheet({
+      tokens: {
+        '--color-brand': '#7a1f2b',
+        '--color-surface': '#000000',
+        '--color-accent': 'red;} body{display:none',
+      },
+    })
+    expect(css).toContain('--color-brand: #7a1f2b;')
+    expect(css).not.toContain('--color-surface')
+    expect(css).not.toContain('display')
+  })
+})

@@ -2,7 +2,6 @@ import type React from 'react'
 
 import { SkipLink } from '@/components/SkipLink'
 import { getTenantByHostname } from '@/content/tenants'
-import { getTheme } from '@/content/theme'
 import { getUiStrings } from '@/content/translate'
 import { dirFor } from '@/lib/locales'
 import { setUi } from '@/lib/request-ui'
@@ -42,27 +41,20 @@ export default async function SiteLayout({
   setUi(strings)
 
   /**
-   * The tenant's theme, as custom properties on `<html>` (`02` §4.4): "the shared component
-   * library reads tokens at render. No per-tenant CSS forks." Every stylesheet already reads
-   * `var(--color-brand)`; this changes what that resolves to, for this site only, and
-   * touches no component.
+   * The site's colors (`02` §4.4): its own small stylesheet, `/theme.css` (Jason, 2026-12-10),
+   * linked in the head — not an inline `style`, so a strict Content-Security-Policy needs no
+   * exception. Every stylesheet already reads `var(--color-brand)`; this changes what that resolves
+   * to, for this site only, and touches no component. Served outside the cascade layers, so it
+   * beats the layered defaults in `tokens.css` whatever order the two load in.
    *
-   * ON `<html>`, because `tokens.css` declares on `:root` and an inline declaration on the
-   * same element is what outranks it without a specificity argument.
-   *
-   * An inline `style`, which CLAUDE.md warns off for anything LAYOUT-bearing because
-   * stylelint cannot see it. These are colors, from a closed map of property names, each
-   * value an exact `#rrggbb` that has already passed the contrast pairs (`toTheme`) — there
-   * is no direction in them to get wrong and no string in them a person typed freely.
-   *
-   * An unknown host gets no theme; the page below 404s it (`02` §4.1). Resolved at build or
-   * revalidate time like everything else here, never per visitor (`02` §5).
+   * An unknown host links none; the page below 404s it
+   * (`02` §4.1).
    */
   const tenant = await getTenantByHostname(decodeURIComponent(hostname))
-  const theme = tenant ? await getTheme({ tenant }) : { tokens: {} }
 
   return (
-    <html lang={locale} dir={dirFor(locale)} style={theme.tokens as React.CSSProperties}>
+    <html lang={locale} dir={dirFor(locale)}>
+      <head>{tenant && <link rel="stylesheet" href="/theme.css" precedence="theme" />}</head>
       <body>
         {/*
           First element in the body so it is the first thing focus reaches — WCAG 2.4.1

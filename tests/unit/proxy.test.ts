@@ -23,6 +23,8 @@ describe('proxy — per-tenant files', () => {
     ['/robots.txt', 'a.localhost', '/sites/a.localhost/robots'],
     ['/sitemap.xml', 'a.localhost', '/sites/a.localhost/sitemap'],
     ['/sitemap.xml', 'B.LOCALHOST:3000', '/sites/b.localhost/sitemap'],
+    // The site's colors (Jason, 2026-12-10): one small stylesheet per site, not an inline style.
+    ['/theme.css', 'a.localhost', '/sites/a.localhost/theme'],
   ])('rewrites %s on %s to the tenant route', (path, host, expected) => {
     expect(rewriteOf(`http://${host}${path}`, host)).toBe(expected)
   })
@@ -111,5 +113,11 @@ describe('proxy — the admin’s page preview is left alone', () => {
 
   it('…while it still matches a page whose address merely contains the word', () => {
     expect(general.test('/about/admin-preview')).toBe(true)
+  })
+})
+
+describe('proxy — the site’s color stylesheet (Jason, 2026-12-10)', () => {
+  it('names /theme.css in the matcher — the general pattern skips .css as a static asset', () => {
+    expect(config.matcher).toContain('/theme.css')
   })
 })

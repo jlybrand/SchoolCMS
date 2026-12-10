@@ -2,6 +2,8 @@ import type { CollectionConfig } from 'payload'
 
 import { districtOnly } from '@/access/tenant-scoped'
 import { libraryImageField } from '@/collections/fields/library-image'
+import { normalizeSiteColors, siteColorFields } from '@/collections/fields/site-colors'
+import { revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
 import { SOCIAL_PLATFORMS } from '@/content/site-settings'
 import { toEmailHref, toPhoneHref, toSocialHref, toStateCode, toZipCode } from '@/lib/contact'
 import { LOCALE_NAMES, localeFieldName } from '@/lib/locales'
@@ -39,6 +41,12 @@ export const Settings: CollectionConfig = {
     create: districtOnly,
     update: districtOnly,
     delete: districtOnly,
+  },
+
+  hooks: {
+    beforeValidate: [normalizeSiteColors],
+    // A site's settings are what its pages show: a change appears in seconds (Jason, 2026-12-10).
+    afterChange: [revalidateOwnSite],
   },
 
   fields: [
@@ -90,6 +98,17 @@ export const Settings: CollectionConfig = {
       description:
         'Another picture for the site, for places the primary one doesn’t suit. From this site’s library.',
     }),
+    /**
+     * The site's two colors (Jason, 2026-12-10: moved here from their own Colors screen, so a
+     * site's settings are in one place). Top-level fields, so the stored shape is the one the old
+     * screen used and `toTheme` reads either.
+     */
+    {
+      type: 'collapsible',
+      label: 'Colors',
+      admin: { initCollapsed: false },
+      fields: siteColorFields,
+    },
     {
       name: 'contact',
       type: 'group',
