@@ -35,6 +35,8 @@
   --palette-red-800: #8a1420;
   --palette-yellow-100: #fff2a8;
   --palette-gold-300: #ffd25e;
+  /* Half-black: the dimmed page behind a dialog. */
+  --palette-black-50: rgb(0 0 0 / 50%);
 
   /* --- Space (logical only — consumed via *-inline / *-block) --------- */
   --space-2xs: 0.25rem;
@@ -70,6 +72,8 @@
   --shadow-card: 0 6px 20px rgb(20 23 46 / 8%);
   --shadow-card-hover: 0 12px 28px rgb(20 23 46 / 14%);
   --shadow-control: 0 2px 8px rgb(20 23 46 / 25%);
+  /* A menu that opens over the page (the language menu). */
+  --shadow-popover: 0 4px 12px rgb(0 0 0 / 12%);
 
   /* --- Motion (components switch it off under prefers-reduced-motion) - */
   --duration-lift: 250ms;

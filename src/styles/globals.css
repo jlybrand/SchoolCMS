@@ -7,108 +7,128 @@
  * (`07` §3, `08` §7). If a logical equivalent feels awkward, it is still the rule.
  */
 
-@import './tokens.css';
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  font-family: var(--font-family-locale);
-  line-height: var(--line-height-base);
-  -webkit-text-size-adjust: 100%;
-}
-
 /*
+ * THE CASCADE ORDER (Bold Plus, 2026-12-10). Shared global styles sit in layers, lowest first:
+ *
+ *   reset     box sizing, reduced motion
+ *   tokens    the design values (`./tokens/`) — layered so a site's own colors, delivered outside
+ *             any layer, always win whatever order the files load in
+ *   base      element defaults: type, links, the focus ring
+ *   sections  the shared `dd2-` section layout (`./sections/`)
+ *
+ * Every component's and block's own stylesheet (CSS Modules) stays OUTSIDE the layers, and styles
+ * outside layers beat every layer: a component's own rules always win over the shared layout and
+ * the base, by construction rather than by specificity or `!important`.
+ */
+@layer reset, tokens, base, sections;
+
+@import './tokens.css' layer(tokens);
+@import './sections/sections.css' layer(sections);
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Reduced motion honoured globally; no autoplay, no flashing content (`07` §3). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-family-locale);
+    line-height: var(--line-height-base);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /*
  * CJK line breaking (`08` §7; Phase 7 PR 6c): the strict rules — no line opening on a closing
  * mark or a small kana — and no Latin word-breaking rules applied to CJK text.
  */
-html:lang(zh-Hans),
-html:lang(ko),
-html:lang(ja) {
-  line-break: strict;
-  word-break: normal;
-}
+  html:lang(zh-Hans),
+  html:lang(ko),
+  html:lang(ja) {
+    line-break: strict;
+    word-break: normal;
+  }
 
-body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  font-size: var(--font-size-base);
-}
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-base);
+  }
 
-/**
+  /**
  * Vertical rhythm only. Measure and gutters belong to `Container`, which is the single owner
  * of both — two sources for the reading measure is how one of them ends up in physical
  * properties. Reflow at 200%/400% zoom (1.4.10, `07` §7) follows from the measure being a
  * max, not a fixed size.
  */
-main {
-  padding-block: var(--space-xl);
-}
+  main {
+    padding-block: var(--space-xl);
+  }
 
-h1,
-h2,
-h3 {
-  margin-block-start: var(--space-xl);
-  margin-block-end: var(--space-sm);
-  line-height: 1.25;
-  text-wrap: balance;
-}
+  h1,
+  h2,
+  h3 {
+    margin-block-start: var(--space-xl);
+    margin-block-end: var(--space-sm);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
 
-h1 {
-  font-size: var(--font-size-2xl);
-}
+  h1 {
+    font-size: var(--font-size-2xl);
+  }
 
-h2 {
-  font-size: var(--font-size-xl);
-}
+  h2 {
+    font-size: var(--font-size-xl);
+  }
 
-h3 {
-  font-size: var(--font-size-lg);
-}
+  h3 {
+    font-size: var(--font-size-lg);
+  }
 
-p,
-ul,
-ol {
-  margin-block: 0 var(--space-md);
-}
+  p,
+  ul,
+  ol {
+    margin-block: 0 var(--space-md);
+  }
 
-ul,
-ol {
-  padding-inline-start: var(--space-lg);
-}
+  ul,
+  ol {
+    padding-inline-start: var(--space-lg);
+  }
 
-a {
-  color: var(--color-brand);
-  text-underline-offset: 0.15em;
-}
+  a {
+    color: var(--color-brand);
+    text-underline-offset: 0.15em;
+  }
 
-/* Visible focus on every interactive element (2.4.11, `07` §3). Never remove without
+  /* Visible focus on every interactive element (2.4.11, `07` §3). Never remove without
  * providing an equivalent or better indicator. */
-:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: var(--focus-ring-offset);
-}
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-img,
-svg,
-video {
-  max-inline-size: 100%;
-  block-size: auto;
-}
-
-/* Reduced motion honoured globally; no autoplay, no flashing content (`07` §3). */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  img,
+  svg,
+  video {
+    max-inline-size: 100%;
+    block-size: auto;
   }
 }

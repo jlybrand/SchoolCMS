@@ -36,6 +36,8 @@
    * Not the only cue — `<mark>` is announced as highlighted, and the words are the search's own.
    */
   --color-highlight: var(--palette-yellow-100);
+  /* The dimmed page behind a dialog. Nothing is read against it. */
+  --backdrop: var(--palette-black-50);
 
   /* --- Color: brand (per-site override target) ----------------------- */
   /* DDTwo navy by default. 11.8:1 on surface. */

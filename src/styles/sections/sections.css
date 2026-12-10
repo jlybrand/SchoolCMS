@@ -1,0 +1,103 @@
+/**
+ * THE SHARED SECTION LAYOUT — the only global classes on the public sites (Bold Plus, 2026-12-10).
+ *
+ * Where a section sits and how wide it is, the same on every site: a section's own stylesheet
+ * (a CSS Module, outside the cascade layers) styles only what is unique to it, and wins over
+ * these by construction. Colors only by purpose name, so each site's colors come through.
+ *
+ * Every class is `dd2-*` (stylelint enforces it here, and refuses global classes anywhere else).
+ * Variations are data attributes, not more classes. Editors never type any of this: a section's
+ * fixed Appearance choices map onto it in code (`appearance-options-decision`).
+ *
+ * Loaded through `globals.css` into the `sections` layer. Logical properties only (rule 5).
+ * Seen, and checked by axe in both directions, in `SectionLayout.stories.tsx`.
+ */
+
+/**
+ * dd2-band — an edge-to-edge strip (the events band, the figures band). Holds a `dd2-wide` or a
+ * `dd2-narrow` for its content.
+ *
+ *   data-tone="plain"   white
+ *   data-tone="subtle"  the page's light slate
+ *   data-tone="brand"   the site's color, with the text, links and focus ring derived to read on it
+ */
+.dd2-band {
+  padding-block: var(--space-2xl);
+}
+
+.dd2-band[data-tone='plain'] {
+  background: var(--color-surface);
+}
+
+.dd2-band[data-tone='subtle'] {
+  background: var(--color-page);
+}
+
+.dd2-band[data-tone='brand'] {
+  --focus-ring-color: var(--focus-ring-color-on-brand);
+
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+}
+
+.dd2-band[data-tone='brand'] a {
+  color: inherit;
+}
+
+/** dd2-wide — the wide layout: the page's gutter on each side (16px on a phone → 96px). */
+.dd2-wide {
+  padding-inline: var(--page-gutter);
+}
+
+/** dd2-narrow — the centered column (news): 1200px at most, never closer to the edge than the gutter. */
+.dd2-narrow {
+  inline-size: min(100% - 2 * var(--page-gutter), var(--measure-narrow));
+  margin-inline: auto;
+}
+
+/** dd2-surface — a white card with rounded corners: the board card, the principal's message. */
+.dd2-surface {
+  padding: clamp(var(--space-lg), 2.5vw, 2rem);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/**
+ * dd2-section-head — a section's heading with its links and buttons on one line ("Upcoming events
+ * … Full calendar ‹ ›"), wrapping under it when there is no room.
+ */
+.dd2-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--space-lg);
+}
+
+.dd2-section-head > :is(h2, h3) {
+  margin: 0;
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+/** dd2-stack — sections one after another, with the section gap between them. */
+.dd2-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+}
+
+/**
+ * dd2-overlap — pulls a section up over the one before it (the tiles over the hero), and keeps it
+ * painted ABOVE that one: a positioned hero would otherwise cover its top edge (Bold Plus, the
+ * tiles' hidden icons).
+ */
+.dd2-overlap {
+  position: relative;
+  z-index: 1;
+  margin-block-start: calc(-1 * var(--space-2xl));
+}
