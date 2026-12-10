@@ -54,7 +54,11 @@ export default async function SiteLayout({
 
   return (
     <html lang={locale} dir={dirFor(locale)}>
-      <head>{tenant && <link rel="stylesheet" href="/theme.css" precedence="theme" />}</head>
+      <head>
+        {/* The site's own colors, per host: not a stylesheet Next can bundle, by design. */}
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
+        {tenant && <link rel="stylesheet" href="/theme.css" precedence="theme" />}
+      </head>
       <body>
         {/*
           First element in the body so it is the first thing focus reaches — WCAG 2.4.1

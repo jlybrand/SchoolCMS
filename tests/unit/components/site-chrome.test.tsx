@@ -90,8 +90,11 @@ describe('SiteHeader', () => {
     expect(home.getAttribute('href')).toBe('/')
   })
 
-  /** Site search (2026-11-16, Phase 6 D): in every header, a GET form to the results page. */
-  it('holds a named search landmark that sends the words to /search, in the visitor’s language', () => {
+  /**
+   * Site search (2026-11-16, Phase 6 D): in every header — since 2026-12-10 behind a search icon
+   * that opens it over the page (Jason), a GET form to the results page.
+   */
+  it('opens a named search landmark that sends the words to /search, in the visitor’s language', () => {
     const header = (locale: string) =>
       renderComponent(
         <SiteHeader
@@ -103,16 +106,63 @@ describe('SiteHeader', () => {
           locales={['en', 'es']}
         />,
       )
-    const { getByRole } = header('en')
-    const search = getByRole('search', { name: 'Site search' })
+    const { getByRole, getAllByRole } = header('en')
+    // The icon: a button named for what it does, announcing that it opens a dialog.
+    const openers = getAllByRole('button', { name: 'Search this site', hidden: true })
+    expect(openers.length).toBe(2) // the phone's and the wide screen's — CSS shows one
+    for (const opener of openers) expect(opener.getAttribute('aria-haspopup')).toBe('dialog')
+    // The overlay it opens holds the form — closed until then, so hidden.
+    const search = getByRole('search', { name: 'Site search', hidden: true })
     expect(getByRole('banner').contains(search)).toBe(true)
+    expect(search.closest('dialog')).not.toBeNull()
     expect(search.getAttribute('action')).toBe('/search')
     expect(search.getAttribute('method')).toBe('get')
-    const field = getByRole('searchbox', { name: 'Search this site' })
+    const field = getByRole('searchbox', { name: 'Search this site', hidden: true })
     expect(field.getAttribute('name')).toBe('q')
-    expect(getByRole('button', { name: 'Search' })).toBeTruthy()
+    expect(getByRole('button', { name: 'Search', hidden: true })).toBeTruthy()
     const spanish = header('es').container.querySelector('form[role="search"]')
     expect(spanish?.getAttribute('action')).toBe('/es/search')
+  })
+
+  it('a phone’s hamburger, named Menu, discloses the menu panel right after its controls', () => {
+    const { getByRole } = renderComponent(
+      <SiteHeader
+        siteName="School A"
+        primary={primary}
+        utility={utility}
+        currentPath="/"
+        locale="en"
+        locales={['en']}
+      />,
+    )
+    const menu = getByRole('button', { name: 'Menu' })
+    expect(menu.getAttribute('aria-expanded')).toBe('false')
+    const panel = document.getElementById(menu.getAttribute('aria-controls') ?? '')
+    expect(panel).not.toBeNull()
+    // The hamburger, the small search icon under it, then the panel (Jason, 2026-12-10).
+    expect(menu.parentElement?.nextElementSibling).toBe(panel)
+  })
+
+  it('the second line: under the name, a link to the district only when it has one', () => {
+    const withLine = (href: string | null) =>
+      renderComponent(
+        <SiteHeader
+          siteName="School A"
+          secondLine={{ text: 'A DDTwo School', href }}
+          primary={primary}
+          utility={[]}
+          currentPath="/"
+          locale="en"
+          locales={['en']}
+        />,
+      )
+    const linked = withLine('https://ddtwo.example.org')
+    expect(linked.getByRole('link', { name: 'A DDTwo School' }).getAttribute('href')).toBe(
+      'https://ddtwo.example.org',
+    )
+    linked.unmount()
+    const plain = withLine(null)
+    expect(plain.getByText('A DDTwo School').closest('a')).toBeNull()
   })
 
   it('the site name is NOT a heading — the page title is the only h1 (`07` §3)', () => {

@@ -33,14 +33,27 @@ export type MenuListProps = {
    */
   readonly currentPath: string
   readonly locale: Locale
+  /**
+   * How the menu looks — a closed set, never a class name (Bold Plus, 2026-12-10):
+   *   - `plain`  a wrapping row of links (the footer)
+   *   - `pills`  the header's main menu: each link a rounded target, the current page filled
+   *   - `quick`  the header's quick links: smaller and quieter, beside the language switcher
+   */
+  readonly variant?: 'plain' | 'pills' | 'quick'
 }
 
-export const MenuList = ({ label, links, currentPath, locale }: MenuListProps) => {
+export const MenuList = ({
+  label,
+  links,
+  currentPath,
+  locale,
+  variant = 'plain',
+}: MenuListProps) => {
   if (links.length === 0) return null
 
   return (
     <nav aria-label={label}>
-      <ul className={styles.list}>
+      <ul className={styles.list} data-variant={variant}>
         {links.map((link) => (
           <li key={link.id}>
             <Link

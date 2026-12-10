@@ -120,9 +120,13 @@ test.describe('site search', () => {
   }) => {
     const fixture = await setUp(baseURL)
     try {
-      // Any page: the header holds a named search landmark.
+      // Any page: the header's search icon opens a named search landmark over the page
+      // (Jason, 2026-12-10), the field focused to type in.
       await page.goto(siteUrl(baseURL, 'b.localhost', '/'))
+      await page.getByRole('button', { name: 'Search this site' }).click()
       const box = page.getByRole('search', { name: 'Site search' })
+      await expect(box.getByRole('searchbox', { name: 'Search this site' })).toBeFocused()
+      expect(await blockingViolations(page)).toEqual([])
       await box.getByRole('searchbox', { name: 'Search this site' }).fill(fixture.word)
       await box.getByRole('button', { name: 'Search' }).click()
       await expect(page).toHaveURL(new RegExp(`/search\\?q=${fixture.word}$`))
@@ -179,9 +183,14 @@ test.describe('site search', () => {
 
     await page.goto(siteUrl(baseURL, 'b.localhost', '/search'))
     await expect(page.getByText(/Type a word or two/)).toBeVisible()
-    // The page's own form is labelled; the header's is named apart from it.
+    // The page's own form is labelled; the header's, behind its icon, is named apart from it.
     await expect(page.getByRole('search', { name: 'Search again' })).toBeVisible()
+    await page.getByRole('button', { name: 'Search this site' }).click()
     await expect(page.getByRole('search', { name: 'Site search' })).toBeVisible()
+    // Escape closes it, and focus goes back to the icon.
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('search', { name: 'Site search' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Search this site' })).toBeFocused()
   })
 
   /*
