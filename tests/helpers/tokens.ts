@@ -129,3 +129,23 @@ export const localesWithTypographyOverrides = (): string[] => [
     ),
   ),
 ]
+
+/**
+ * Custom properties Payload's admin stylesheets declare or read. The admin loads our tokens too,
+ * so a token with one of these names silently restyles the admin (2026-12-10: `--gutter` moved
+ * every admin page's margins).
+ */
+const PAYLOAD_STYLESHEETS = [
+  '@payloadcms/ui/dist/styles.css',
+  '@payloadcms/next/dist/prod/styles.css',
+].map((path) => fileURLToPath(new URL(`../../node_modules/${path}`, import.meta.url)))
+
+export const tokensSharedWithPayload = (): string[] => {
+  const payload = new Set(
+    PAYLOAD_STYLESHEETS.flatMap((file) => [
+      ...readFileSync(file, 'utf8').matchAll(/--[\w-]+/g),
+    ]).map((match) => match[0]),
+  )
+  const ours = new Set(readTokenBlocks().flatMap((block) => Object.keys(block.tokens)))
+  return [...ours].filter((name) => payload.has(name)).sort()
+}

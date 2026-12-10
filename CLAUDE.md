@@ -346,7 +346,7 @@ design system legible to whoever maintains this next.
 - **Design tokens are CSS custom properties**, in three tiers under `src/styles/tokens/` (Bold Plus,
   2026-12-10), imported through `src/styles/tokens.css`: `primitives.css` (the raw `--palette-*`
   colors and the scales — named only by the token files, which `tests/unit/tokens.test.ts`
-  enforces), `semantic.css` (purpose names like `--color-brand` and `--gutter` — the only tokens
+  enforces), `semantic.css` (purpose names like `--color-brand` and `--page-gutter` — the only tokens
   components use) and `locale.css` (per-language typography). Per-tenant themes override purpose
   values at render from the site's colors (`02` §4.4); they never fork stylesheets. What sits on
   or derives from the brand color (fill text, hover, focus ring, `--color-brand-tint`,

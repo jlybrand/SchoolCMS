@@ -9,6 +9,7 @@ import {
   readLocaleTokenBlocks,
   readRawRootTokens,
   readRootTokens,
+  tokensSharedWithPayload,
   unresolvedTokenReferences,
 } from '../helpers/tokens'
 
@@ -55,6 +56,13 @@ describe('design tokens: contrast (`07` §3)', () => {
   it('every var() in the token files points at a token that exists', () => {
     // A misspelt palette name resolves to nothing in the browser — the color silently drops.
     expect(unresolvedTokenReferences()).toEqual([])
+  })
+
+  it('no token shares a name with Payload’s own admin variables', () => {
+    // The admin loads these tokens. A shared name restyles the admin: `--gutter` (2026-12-10)
+    // moved every admin page's margins and failed the admin axe gate. `--color-text` predates
+    // the check: Payload reads it once (a drawer link's color), and ours is near-black too.
+    expect(tokensSharedWithPayload()).toEqual(['--color-text'])
   })
 
   it('the raw palette is never used by name outside the token files', () => {

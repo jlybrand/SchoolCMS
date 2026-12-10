@@ -3,7 +3,7 @@
  * (Bold Plus, 2026-12-10):
  *
  *   primitives.css  the raw palette and scales — named by the other token files only
- *   semantic.css    purpose names (`--color-brand`, `--gutter`) — what components use
+ *   semantic.css    purpose names (`--color-brand`, `--page-gutter`) — what components use
  *   locale.css      per-language typography (`08` §7)
  *
  * Imported by `globals.css`, the admin layout and Storybook; none of them needs to know the split.
