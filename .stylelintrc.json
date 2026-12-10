@@ -45,7 +45,7 @@
         "overflow-y"
       ],
       {
-        "message": "GUARDRAIL: physical CSS property. Use the logical equivalent (margin-inline-start, padding-block, inset-inline, inline-size, block-size, overflow-inline/block). RTL correctness is structural and must not be retrofitted (07 §3, 08 §7)."
+        "message": "GUARDRAIL: physical CSS property. Use the logical equivalent (margin-inline-start, padding-block, inset-inline, inline-size, block-size, overflow-inline/block). RTL correctness is structural and must not be retrofitted (07 \u00a73, 08 \u00a77)."
       }
     ],
     "declaration-property-value-disallowed-list": [
@@ -56,9 +56,105 @@
         "resize": ["horizontal", "vertical"]
       },
       {
-        "message": "GUARDRAIL: physical direction keyword. Use start/end (text-align: start, float: inline-start) so Arabic and future RTL locales mirror correctly (08 §7)."
+        "message": "GUARDRAIL: physical direction keyword. Use start/end (text-align: start, float: inline-start) so Arabic and future RTL locales mirror correctly (08 \u00a77)."
       }
     ]
   },
-  "ignoreFiles": ["**/node_modules/**", ".next/**", "coverage/**"]
+  "ignoreFiles": ["**/node_modules/**", ".next/**", "coverage/**"],
+  "overrides": [
+    {
+      "files": ["src/components/**/*.css", "src/blocks/**/*.css"],
+      "rules": {
+        "color-no-hex": [
+          true,
+          {
+            "message": "GUARDRAIL: a raw color. Use a purpose-named token (var(--color-text), var(--color-brand)); raw colors live only in src/styles/tokens/ (Bold Plus, 2026-12-10)."
+          }
+        ],
+        "color-named": [
+          "never",
+          {
+            "message": "GUARDRAIL: a named color. Use a purpose-named token; raw colors live only in src/styles/tokens/."
+          }
+        ],
+        "function-disallowed-list": [
+          [
+            "rgb",
+            "rgba",
+            "hsl",
+            "hsla",
+            "hwb",
+            "lab",
+            "lch",
+            "oklab",
+            "oklch",
+            "color",
+            "color-mix"
+          ],
+          {
+            "message": "GUARDRAIL: a color function. Use a purpose-named token; raw colors live only in src/styles/tokens/."
+          }
+        ],
+        "declaration-no-important": [
+          true,
+          {
+            "message": "GUARDRAIL: !important. A style that has to shout is a missing variant or token."
+          }
+        ],
+        "selector-disallowed-list": [
+          ["/:global\\(\\s*[^)]*\\./"],
+          {
+            "message": "GUARDRAIL: a global class from a component stylesheet. The only global classes are the dd2- section layout in src/styles/sections/; :global is for attributes and the print view."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/styles/sections/**/*.css"],
+      "rules": {
+        "color-no-hex": [
+          true,
+          {
+            "message": "GUARDRAIL: a raw color. Use a purpose-named token (var(--color-text), var(--color-brand)); raw colors live only in src/styles/tokens/ (Bold Plus, 2026-12-10)."
+          }
+        ],
+        "color-named": [
+          "never",
+          {
+            "message": "GUARDRAIL: a named color. Use a purpose-named token; raw colors live only in src/styles/tokens/."
+          }
+        ],
+        "function-disallowed-list": [
+          [
+            "rgb",
+            "rgba",
+            "hsl",
+            "hsla",
+            "hwb",
+            "lab",
+            "lch",
+            "oklab",
+            "oklch",
+            "color",
+            "color-mix"
+          ],
+          {
+            "message": "GUARDRAIL: a color function. Use a purpose-named token; raw colors live only in src/styles/tokens/."
+          }
+        ],
+        "declaration-no-important": [
+          true,
+          {
+            "message": "GUARDRAIL: !important. A style that has to shout is a missing variant or token."
+          }
+        ],
+        "selector-class-pattern": [
+          "^dd2-[a-z0-9]+(-[a-z0-9]+)*$",
+          {
+            "message": "GUARDRAIL: a global class must be named dd2-* (the shared section layout, Bold Plus 2026-12-10)."
+          }
+        ]
+      }
+    }
+  ]
 }
