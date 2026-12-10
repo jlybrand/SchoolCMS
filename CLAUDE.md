@@ -343,9 +343,14 @@ incomplete, not fast.
 boring, mainstream technology, nothing bespoke where a standard exists — and keeps the
 design system legible to whoever maintains this next.
 
-- **Design tokens are CSS custom properties** in `src/styles/tokens.css`. Per-tenant themes
-  override token values at render from the `theme` global (`02` §4.4); they never fork
-  stylesheets. Per-locale typography tokens (CJK line-height, font stacks) are tokens too.
+- **Design tokens are CSS custom properties**, in three tiers under `src/styles/tokens/` (Bold Plus,
+  2026-12-10), imported through `src/styles/tokens.css`: `primitives.css` (the raw `--palette-*`
+  colors and the scales — named only by the token files, which `tests/unit/tokens.test.ts`
+  enforces), `semantic.css` (purpose names like `--color-brand` and `--gutter` — the only tokens
+  components use) and `locale.css` (per-language typography). Per-tenant themes override purpose
+  values at render from the site's colors (`02` §4.4); they never fork stylesheets. What sits on
+  or derives from the brand color (fill text, hover, focus ring, `--color-brand-tint`,
+  `--color-brand-text`) is computed per site by `brandFillTokens` (`src/lib/theme.ts`).
 - **Component styles are CSS Modules** (`Component.module.css`) — Next's built-in scoping,
   still plain CSS syntax, no runtime. Global styles stay in `src/styles/`.
 - **Logical properties only**, enforced by stylelint (non-negotiable rule 5). Use

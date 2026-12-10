@@ -216,6 +216,57 @@ export const REQUIRED_CONTRAST_PAIRS: readonly ContrastPair[] = [
     background: '--color-brand',
     requirement: 'bodyText',
   },
+  /**
+   * The page behind the cards (Bold Plus, 2026-12-10): a light slate, where section headings, the
+   * events band's neighbours and the news column sit.
+   */
+  {
+    label: 'body text on the page',
+    foreground: '--color-text',
+    background: '--color-page',
+    requirement: 'bodyText',
+  },
+  {
+    label: 'muted text on the page',
+    foreground: '--color-text-muted',
+    background: '--color-page',
+    requirement: 'bodyText',
+  },
+  {
+    label: 'link text on the page',
+    foreground: '--color-brand',
+    background: '--color-page',
+    requirement: 'bodyText',
+  },
+  /**
+   * The brand AS TEXT (Bold Plus: the footer's words and links in the site's color) — derived per
+   * site so it reads on every light surface, whatever the brand (`brandFillTokens`).
+   */
+  {
+    label: 'brand text on surface',
+    foreground: '--color-brand-text',
+    background: '--color-surface',
+    requirement: 'bodyText',
+  },
+  {
+    label: 'brand text on raised surface',
+    foreground: '--color-brand-text',
+    background: '--color-surface-raised',
+    requirement: 'bodyText',
+  },
+  {
+    label: 'brand text on the page',
+    foreground: '--color-brand-text',
+    background: '--color-page',
+    requirement: 'bodyText',
+  },
+  /** The brand's light tint (icon chips, photo placeholders) with body text on it. */
+  {
+    label: 'text on the brand tint',
+    foreground: '--color-text',
+    background: '--color-brand-tint',
+    requirement: 'bodyText',
+  },
   {
     label: 'interactive boundary on surface',
     foreground: '--color-border-strong',
@@ -226,6 +277,18 @@ export const REQUIRED_CONTRAST_PAIRS: readonly ContrastPair[] = [
     label: 'interactive boundary on raised surface',
     foreground: '--color-border-strong',
     background: '--color-surface-raised',
+    requirement: 'nonText',
+  },
+  {
+    label: 'interactive boundary on the page',
+    foreground: '--color-border-strong',
+    background: '--color-page',
+    requirement: 'nonText',
+  },
+  {
+    label: 'focus ring on the page',
+    foreground: '--focus-ring-color',
+    background: '--color-page',
     requirement: 'nonText',
   },
   {

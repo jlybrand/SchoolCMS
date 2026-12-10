@@ -26,13 +26,16 @@ import type { ContrastFailure } from './contrast'
 export const DEFAULT_COLOR_TOKENS: Readonly<Record<string, string>> = {
   '--color-surface': '#ffffff',
   '--color-surface-raised': '#f6f7f9',
-  '--color-border-strong': '#828893',
-  '--color-text': '#14171c',
-  '--color-text-muted': '#4d5563',
+  '--color-page': '#f5f6fb',
+  '--color-border-strong': '#7a7f96',
+  '--color-text': '#14172e',
+  '--color-text-muted': '#4a4f6e',
   '--color-highlight': '#fff2a8',
-  '--color-brand': '#0f4c81',
+  '--color-brand': '#2b3170',
   '--color-brand-contrast': '#ffffff',
-  '--color-brand-hover': '#14171c',
+  '--color-brand-hover': '#14172e',
+  '--color-brand-tint': '#e6e6ee',
+  '--color-brand-text': '#2b3170',
   '--color-info': '#0f4c81',
   '--color-warning': '#7a4a00',
   '--color-emergency': '#8a1420',
@@ -136,11 +139,39 @@ const mix = (hex: string, toward: string, amount: number): string => {
     .join('')}`
 }
 
+/** The light surfaces text sits on: the white cards, the grey panels, the page behind them. */
+const LIGHT_SURFACES = ['--color-surface', '--color-surface-raised', '--color-page'].map(
+  (token) => DEFAULT_COLOR_TOKENS[token]!,
+)
+
+/** Body text's minimum (1.4.3). */
+const TEXT_MINIMUM = 4.5
+
 /**
- * Everything that sits ON the brand color, derived from it (Jason, 2026-11-18): the text on a
- * brand fill, the fill on hover, and the focus ring on it. With white text the hover goes dark,
- * as the platform's has; with black text it goes LIGHTER, which only raises the contrast. So the
- * fill pairs in `REQUIRED_CONTRAST_PAIRS` pass for any brand color — `theme.test.ts` sweeps it.
+ * The brand AS TEXT (Bold Plus, 2026-12-10: the footer's words, its links): the brand color itself
+ * when it reads on every light surface, else darkened step by step until it does. Pure black
+ * reads on all of them, so the loop always ends.
+ */
+const readableBrandText = (brand: string): string => {
+  for (let step = 0; step <= 20; step += 1) {
+    const candidate = mix(brand, BLACK, step / 20)
+    if (LIGHT_SURFACES.every((surface) => contrastRatio(candidate, surface) >= TEXT_MINIMUM)) {
+      return candidate
+    }
+  }
+  return BLACK
+}
+
+/** How far toward white the brand's tint sits: light enough that body text reads on it. */
+const TINT = 0.88
+
+/**
+ * Everything derived from the brand color (Jason, 2026-11-18; Bold Plus, 2026-12-10): what sits ON
+ * a brand fill — its text, the fill on hover, the focus ring on it — and the brand's light tint
+ * and its readable text color. With white text the hover goes dark, as the platform's has; with
+ * black text it goes LIGHTER, which only raises the contrast. So every pair in
+ * `REQUIRED_CONTRAST_PAIRS` but brand-as-link-text passes for any brand color —
+ * `theme.test.ts` sweeps it.
  */
 export const brandFillTokens = (brand: string): Record<string, string> => {
   const text = textOn(brand)
@@ -149,6 +180,8 @@ export const brandFillTokens = (brand: string): Record<string, string> => {
     '--color-brand-hover':
       text === WHITE ? DEFAULT_COLOR_TOKENS['--color-text']! : mix(brand, WHITE, 0.35),
     '--focus-ring-color-on-brand': text,
+    '--color-brand-tint': mix(brand, WHITE, TINT),
+    '--color-brand-text': readableBrandText(brand),
   }
 }
 
@@ -156,6 +189,7 @@ export const brandFillTokens = (brand: string): Record<string, string> => {
 export const BRAND_TEXT_PAIRS: readonly string[] = [
   'link text on surface',
   'link text on raised surface',
+  'link text on the page',
 ]
 
 export type BrandTextWarning = { label: string; ratio: number; required: number }
@@ -174,6 +208,7 @@ export const brandTextWarnings = (colors: ThemeColors): BrandTextWarning[] => {
 const SURFACE_NAMES: Readonly<Record<string, string>> = {
   'link text on surface': 'the white page',
   'link text on raised surface': 'the light-grey panels',
+  'link text on the page': 'the light page background',
 }
 
 /** The warning, in plain words, with the numbers — and what large or bold text needs instead. */
