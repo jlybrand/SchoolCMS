@@ -182,7 +182,11 @@ test.describe('site menus (`03` §5)', () => {
 test.describe('per-tenant theme (`02` §4.4)', () => {
   const brandOf = (page: Page) =>
     page.evaluate(() => ({
-      link: getComputedStyle(document.querySelector('header a') as Element).color,
+      // A quick link: in the school's color (as readable text, `--color-brand-text`). The site's
+      // name is in the text color since the Bold Plus header (2026-12-10).
+      link: getComputedStyle(
+        document.querySelector('header nav[aria-label="Quick links"] a') as Element,
+      ).color,
       rule: getComputedStyle(document.querySelector('header') as Element).borderBlockEndColor,
     }))
 
@@ -308,8 +312,11 @@ test.describe('languages (Phase 7 PR 2)', () => {
       'href',
       '/es/about',
     )
+    // The search box opens from the header's icon (Jason, 2026-12-10).
+    await page.getByRole('button', { name: '[es] Search this site' }).click()
     await expect(page.getByRole('search', { name: '[es] Site search' })).toBeVisible()
-    await expect(page.getByRole('button', { name: '[es] Search' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '[es] Search', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
     await expect(page.getByRole('navigation', { name: '[es] Footer' })).toBeAttached()
     await expectNoBlockingViolations(page, 'body')
   })

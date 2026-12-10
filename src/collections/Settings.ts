@@ -109,6 +109,33 @@ export const Settings: CollectionConfig = {
       admin: { initCollapsed: false },
       fields: siteColorFields,
     },
+    /**
+     * What the header says beyond the site's name (Jason, 2026-12-10): an optional smaller line
+     * under it, which may link to the district's site. Empty: the name stands on one line.
+     */
+    {
+      name: 'header',
+      type: 'group',
+      label: 'Header',
+      fields: [
+        {
+          name: 'secondLine',
+          type: 'text',
+          label: 'Second line',
+          maxLength: 80,
+          admin: {
+            description:
+              'A smaller line under the site’s name — the district’s full name, or “A DDTwo School”. Leave empty for the name alone.',
+          },
+        },
+        {
+          name: 'secondLineToDistrict',
+          type: 'checkbox',
+          label: 'The second line links to the district’s site',
+          defaultValue: false,
+        },
+      ],
+    },
     {
       name: 'contact',
       type: 'group',

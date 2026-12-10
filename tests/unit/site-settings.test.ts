@@ -61,6 +61,7 @@ describe('toSiteSettings', () => {
       secondaryLogo: null,
       primaryThumbnail: null,
       secondaryThumbnail: null,
+      header: { secondLine: null, secondLineToDistrict: false },
     })
   })
 
@@ -76,8 +77,37 @@ describe('toSiteSettings', () => {
         secondaryLogo: null,
         primaryThumbnail: null,
         secondaryThumbnail: null,
+        header: { secondLine: null, secondLineToDistrict: false },
       })
     }
+  })
+
+  describe('the header’s second line (Jason, 2026-12-10)', () => {
+    it('a smaller line under the site name, trimmed — and whether it links to the district', () => {
+      expect(
+        toSiteSettings({
+          header: { secondLine: ' Dorchester School District Two ', secondLineToDistrict: false },
+        }).header,
+      ).toEqual({ secondLine: 'Dorchester School District Two', secondLineToDistrict: false })
+      expect(
+        toSiteSettings({ header: { secondLine: 'A DDTwo School', secondLineToDistrict: true } })
+          .header,
+      ).toEqual({ secondLine: 'A DDTwo School', secondLineToDistrict: true })
+    })
+
+    it('empty: the name stands on one line, and nothing links anywhere', () => {
+      for (const header of [
+        undefined,
+        null,
+        {},
+        { secondLine: '  ', secondLineToDistrict: true },
+      ]) {
+        expect(toSiteSettings({ header }).header).toEqual({
+          secondLine: null,
+          secondLineToDistrict: false,
+        })
+      }
+    })
   })
 
   it('drops a malformed contact value and keeps its neighbours', () => {

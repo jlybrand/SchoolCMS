@@ -86,3 +86,29 @@ export const WithLogo: Story = {
     },
   },
 }
+
+/**
+ * The district's header (Jason, 2026-12-10): a smaller second line under the name, from Site
+ * settings → Header — here its full name, plain text.
+ */
+export const WithSecondLine: Story = {
+  args: {
+    siteName: 'DDTwo',
+    secondLine: { text: 'Dorchester School District Two', href: null },
+  },
+}
+
+/** A school's second line, linking to the district's site. */
+export const SecondLineLinksToTheDistrict: Story = {
+  args: {
+    secondLine: { text: 'A DDTwo School', href: 'https://ddtwo.example.org' },
+  },
+}
+
+/**
+ * On a phone (Jason, 2026-12-10): the header stays at the top, with the search icon and a
+ * labelled "Menu" button; the menu, quick links and languages open under it.
+ */
+export const OnAPhone: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+}

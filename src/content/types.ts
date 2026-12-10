@@ -158,6 +158,19 @@ export type SiteSettings = {
   /** The site's share image — the picture beside a link to it (`openGraph.images`). */
   primaryThumbnail: ImageAsset | null
   secondaryThumbnail: ImageAsset | null
+  /** The header's content (Jason, 2026-12-10). */
+  header: HeaderContent
+}
+
+/**
+ * What a site's header says beyond its name (Jason, 2026-12-10). The name stands on one line; a
+ * site may add a smaller SECOND LINE under it — the district its full name, a school "A DDTwo
+ * School" — which may link to the district's site.
+ */
+export type HeaderContent = {
+  secondLine: string | null
+  /** True only with a second line: an empty one links nowhere. */
+  secondLineToDistrict: boolean
 }
 
 /** Where a linked page sends visitors: a path on a site, by that site's hostname. */

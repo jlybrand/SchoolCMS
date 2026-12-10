@@ -16,6 +16,8 @@ export const UI_STRINGS = {
   // The frame around every page.
   skipToContent: 'Skip to main content',
   mainMenu: 'Main',
+  // The phone header's button that opens the menu (Jason, 2026-12-10); `close` shuts it.
+  menu: 'Menu',
   quickLinks: 'Quick links',
   siteSearch: 'Site search',
   search: 'Search',

@@ -1171,6 +1171,13 @@ export interface Setting {
    * Used for decorative lines, like the one under the header. Any color works here. Leave empty for the district’s lavender.
    */
   secondaryColor?: string | null;
+  header?: {
+    /**
+     * A smaller line under the site’s name — the district’s full name, or “A DDTwo School”. Leave empty for the name alone.
+     */
+    secondLine?: string | null;
+    secondLineToDistrict?: boolean | null;
+  };
   /**
    * Shown at the bottom of every page. Leave any of these empty.
    */
@@ -2150,6 +2157,12 @@ export interface SettingsSelect<T extends boolean = true> {
   secondaryThumbnail?: T;
   primaryColor?: T;
   secondaryColor?: T;
+  header?:
+    | T
+    | {
+        secondLine?: T;
+        secondLineToDistrict?: T;
+      };
   contact?:
     | T
     | {

@@ -3,7 +3,7 @@ import { DEFAULT_LOCALE } from '@/lib/locales'
 
 import { toImageAsset } from './image-asset'
 
-import type { ContactLink, SiteSettings, SocialLink, SocialPlatform } from './types'
+import type { ContactLink, HeaderContent, SiteSettings, SocialLink, SocialPlatform } from './types'
 
 /**
  * Payload `settings` row -> DD2 site settings (`03` §5, `02` §11).
@@ -121,5 +121,16 @@ export const toSiteSettings = (doc: unknown): SiteSettings => {
     secondaryLogo: toImageAsset(row.secondaryLogo),
     primaryThumbnail: toImageAsset(row.primaryThumbnail),
     secondaryThumbnail: toImageAsset(row.secondaryThumbnail),
+    header: toHeaderContent(row.header),
+  }
+}
+
+/** The header's second line (Jason, 2026-12-10): trimmed, and linking only when there is one. */
+const toHeaderContent = (value: unknown): HeaderContent => {
+  const header: Row = isRow(value) ? value : {}
+  const secondLine = str(header.secondLine)
+  return {
+    secondLine,
+    secondLineToDistrict: secondLine !== null && header.secondLineToDistrict === true,
   }
 }

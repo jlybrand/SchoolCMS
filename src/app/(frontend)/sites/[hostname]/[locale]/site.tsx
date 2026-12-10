@@ -8,9 +8,10 @@ import { MAIN_CONTENT_ID } from '@/components/SkipLink'
 import { getAlerts } from '@/content/alerts'
 import { getNavigation } from '@/content/navigation'
 import { getSettings } from '@/content/settings'
-import { getTenantByHostname } from '@/content/tenants'
+import { getTenantByHostname, listActiveTenants } from '@/content/tenants'
 import { getUiStrings, translateAlerts, translateNavigation } from '@/content/translate'
 import { setUi } from '@/lib/request-ui'
+import { siteOrigin } from '@/lib/seo'
 import type {
   AlertPageRef,
   ContentContext,
@@ -100,13 +101,24 @@ export const SiteFrame = async ({
   alertPage?: AlertPageRef
   children: ReactNode
 }) => {
-  const [navigation, alerts]: [Navigation, Awaited<ReturnType<typeof getAlerts>>] =
-    await Promise.all([
-      // The menus in the visitor's language (Phase 7 PR 2b).
-      getNavigation(site.ctx).then((nav) => translateNavigation(site.ctx, nav)),
-      // The banners too, in the visitor's language (Phase 7 PR 5).
-      getAlerts(site.ctx, alertPage).then((alerts) => translateAlerts(site.ctx, alerts)),
-    ])
+  const { secondLine, secondLineToDistrict } = site.settings.header
+  const [navigation, alerts, district]: [
+    Navigation,
+    Awaited<ReturnType<typeof getAlerts>>,
+    string | null,
+  ] = await Promise.all([
+    // The menus in the visitor's language (Phase 7 PR 2b).
+    getNavigation(site.ctx).then((nav) => translateNavigation(site.ctx, nav)),
+    // The banners too, in the visitor's language (Phase 7 PR 5).
+    getAlerts(site.ctx, alertPage).then((alerts) => translateAlerts(site.ctx, alerts)),
+    // The district's site, for a header second line that links there (Jason, 2026-12-10).
+    secondLineToDistrict
+      ? listActiveTenants().then((tenants) => {
+          const found = tenants.find((tenant) => tenant.type === 'district')
+          return found ? siteOrigin(found.hostname) : null
+        })
+      : Promise.resolve(null),
+  ])
   return (
     <>
       {/* Above the header: what a visitor must know first (`04` §3.4). */}
@@ -114,6 +126,7 @@ export const SiteFrame = async ({
       <SiteHeader
         siteName={site.siteName}
         logo={site.settings.logo}
+        secondLine={secondLine ? { text: secondLine, href: district } : null}
         primary={navigation.primary}
         utility={navigation.utility}
         currentPath={currentPath}

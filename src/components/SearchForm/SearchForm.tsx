@@ -34,6 +34,10 @@ export type SearchFormProps = {
   readonly scope?: string | null
   /** Unique on the page — the header's and the page's forms coexist. */
   readonly id: string
+  /** Focus the field when it appears — in the header's search overlay, opened to type in. */
+  readonly autoFocus?: boolean
+  /** Fill the width it is given, with a taller field — the full-screen search overlay. */
+  readonly fullWidth?: boolean
 }
 
 export const SearchForm = ({
@@ -44,13 +48,23 @@ export const SearchForm = ({
   query = null,
   scope = null,
   id,
+  autoFocus = false,
+  fullWidth = false,
 }: SearchFormProps) => (
-  <form action={action} aria-label={landmark} className={styles.form} method="get" role="search">
+  <form
+    action={action}
+    aria-label={landmark}
+    className={styles.form}
+    data-full-width={fullWidth}
+    method="get"
+    role="search"
+  >
     <label className={showLabel ? styles.label : undefined} htmlFor={id}>
       {showLabel ? label : <VisuallyHidden>{label}</VisuallyHidden>}
     </label>
     <div className={styles.row}>
       <input
+        autoFocus={autoFocus}
         autoComplete="off"
         className={styles.input}
         defaultValue={query ?? ''}

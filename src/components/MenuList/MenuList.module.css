@@ -31,3 +31,42 @@
 .list a[aria-current='page'] {
   font-weight: 700;
 }
+
+/*
+ * PILLS — the header's main menu (Bold Plus, 2026-12-10): each link a rounded target at least
+ * 44px tall, the current page filled with the site's tint. Hover fills it too; the current page
+ * stays marked without color (heavier, above).
+ */
+.list[data-variant='pills'] {
+  column-gap: var(--space-2xs);
+}
+
+.list[data-variant='pills'] a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.list[data-variant='pills'] a:hover,
+.list[data-variant='pills'] a[aria-current='page'] {
+  background: var(--color-brand-tint);
+}
+
+.list[data-variant='pills'] a:hover {
+  text-decoration: underline;
+}
+
+/* QUICK — the header's quick links: quieter than the main menu, still 16px (the floor). */
+.list[data-variant='quick'] {
+  column-gap: var(--space-md);
+}
+
+.list[data-variant='quick'] a {
+  color: var(--color-brand-text);
+  font-size: var(--font-size-base);
+}
