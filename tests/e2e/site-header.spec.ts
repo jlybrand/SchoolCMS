@@ -99,7 +99,7 @@ test.describe('the Our schools quick link', () => {
       'href',
       'http://a.localhost/',
     )
-    await expectNoBlockingViolations(page, 'our schools')
+    await expectNoBlockingViolations(page, '#our-schools-dialog')
 
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
