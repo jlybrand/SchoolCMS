@@ -2,8 +2,11 @@ import { getPayload } from 'payload'
 
 import config from '@payload-config'
 
-import { linksToPages, toNavigation } from './menus'
+import { siteOrigin } from '@/lib/seo'
+
+import { linksToPages, rehomeLinks, toNavigation } from './menus'
 import { listPagePathIndex } from './pages'
+import { listActiveTenants } from './tenants'
 import type { ContentContext, Navigation } from './types'
 
 /**
@@ -30,7 +33,7 @@ import type { ContentContext, Navigation } from './types'
  * No published/draft filter, unlike `pages`: `navigation` has no drafts. A saved menu is a
  * live menu.
  */
-export const getNavigation = async (ctx: ContentContext): Promise<Navigation> => {
+const readMenus = async (ctx: ContentContext): Promise<Navigation> => {
   const payload = await getPayload({ config })
 
   const { docs } = await payload.find({
@@ -49,4 +52,27 @@ export const getNavigation = async (ctx: ContentContext): Promise<Navigation> =>
   const paths = linksToPages(docs[0]) ? await listPagePathIndex(ctx) : undefined
 
   return toNavigation(docs[0], paths)
+}
+
+/**
+ * THE FOOTER IS THE DISTRICT'S (Jason, 2026-12-11): every site shows the district site's footer
+ * links as "Resources" — one list the district keeps, legal and district-wide. A school's own
+ * footer menu is not shown. The district's paths are made absolute (`rehomeLinks`), so "Website
+ * accessibility" on a school's footer goes to the district's page, not to a page of that school.
+ * "Join us" (registration, careers) is the district's in the same way.
+ */
+export const getNavigation = async (ctx: ContentContext): Promise<Navigation> => {
+  const own = await readMenus(ctx)
+  if (ctx.tenant.type === 'district') return own
+
+  const district = (await listActiveTenants()).find((tenant) => tenant.type === 'district')
+  if (!district) return { ...own, footer: [], join: [] }
+
+  const { footer, join } = await readMenus({ tenant: district, locale: ctx.locale })
+  const origin = siteOrigin(district.hostname)
+  return {
+    ...own,
+    footer: rehomeLinks(footer, origin, ctx.locale),
+    join: rehomeLinks(join, origin, ctx.locale),
+  }
 }

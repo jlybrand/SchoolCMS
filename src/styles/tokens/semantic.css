@@ -16,6 +16,8 @@
   /* --- Color: neutrals ------------------------------------------------ */
   /* Cards, panels, the header and footer: white. */
   --color-surface: var(--palette-white);
+  /* Text and icons on a dark fill that is not the brand's own — white. */
+  --color-text-inverse: var(--palette-white);
   --color-surface-raised: var(--palette-gray-50);
   /* The page behind the cards — Bold Plus's light slate. */
   --color-page: var(--palette-slate-50);

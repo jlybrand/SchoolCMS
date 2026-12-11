@@ -120,7 +120,10 @@ export type Navigation = {
   primary: MenuLink[]
   /** Short task links above it — staff email, the parent portal, "Our schools". */
   utility: QuickLink[]
+  /** The footer's Resources — the DISTRICT's list on every site (Jason, 2026-12-11). */
   footer: MenuLink[]
+  /** The footer's "Join us" — registration, careers; the district's list on every site. */
+  join: MenuLink[]
 }
 
 /**
@@ -136,7 +139,8 @@ export type Theme = {
 }
 
 /** The platforms a social link may point at — a closed list, so each has a known name. */
-export type SocialPlatform = 'facebook' | 'instagram' | 'x' | 'youtube' | 'linkedin'
+export type SocialPlatform =
+  'facebook' | 'instagram' | 'x' | 'youtube' | 'linkedin' | 'parentsquare'
 
 export type SocialLink = {
   id: string

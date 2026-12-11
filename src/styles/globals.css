@@ -63,12 +63,24 @@
     word-break: normal;
   }
 
+  /*
+   * At least the screen's height, with <main> taking what is spare (Jason, 2026-12-11): on a short
+   * page the footer still ends at the bottom of the screen, not part-way up with an empty band
+   * under it. A column, so nothing changes order (1.3.2).
+   */
   body {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
     margin: 0;
     padding: 0;
     background-color: var(--color-surface);
     color: var(--color-text);
     font-size: var(--font-size-base);
+  }
+
+  body > main {
+    flex: 1 0 auto;
   }
 
   /**

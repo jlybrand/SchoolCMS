@@ -83,7 +83,10 @@ test.describe('tenant resolution by Host', () => {
     await expect(page.getByText('Welcome. This is the seeded front page')).toBeVisible()
     // The author's "top-level heading" renders as h2, one step under the page title, because
     // the template owns the h1 (`07` §3). An editor cannot reach the element.
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText('What is on this site')
+    // Inside <main>: the footer has its own h2s (Resources, Join us).
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(
+      'What is on this site',
+    )
   })
 
   test('@smoke defaults to the source locale on an unprefixed path', async ({ page }) => {
@@ -152,9 +155,13 @@ test.describe('site menus (`03` §5)', () => {
     await expect(banner.getByRole('link', { name: 'School A' })).toHaveAttribute('href', '/')
     await expect(banner.getByRole('navigation', { name: 'Main' })).toBeVisible()
     await expect(banner.getByRole('navigation', { name: 'Quick links' })).toBeVisible()
-    await expect(
-      page.getByRole('contentinfo').getByRole('navigation', { name: 'Footer' }),
-    ).toBeVisible()
+    // The district's Resources, on every site (Jason, 2026-12-11).
+    const resources = page.getByRole('contentinfo').getByRole('navigation', { name: 'Resources' })
+    await expect(resources).toBeVisible()
+    await expect(resources.getByRole('link', { name: 'About DD2 District' })).toHaveAttribute(
+      'href',
+      `http://localhost/about`,
+    )
   })
 
   test('@smoke marks the current page in the main menu, and only there', async ({ page }) => {
@@ -317,7 +324,8 @@ test.describe('languages (Phase 7 PR 2)', () => {
     await expect(page.getByRole('search', { name: '[es] Site search' })).toBeVisible()
     await expect(page.getByRole('button', { name: '[es] Search', exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('navigation', { name: '[es] Footer' })).toBeAttached()
+    // The footer's district list, named by its heading (Jason, 2026-12-11).
+    await expect(page.getByRole('navigation', { name: '[es] Resources' })).toBeAttached()
     await expectNoBlockingViolations(page, 'body')
   })
 
@@ -403,9 +411,11 @@ test.describe('per-tenant settings (`03` §5)', () => {
         'href',
         'mailto:office@a.localhost',
       )
-      await expect(
-        footer.getByRole('navigation', { name: 'Social media' }).getByRole('link'),
-      ).toHaveText(['Facebook', 'YouTube'])
+      // Icons, named in words (Jason, 2026-12-10).
+      const social = footer.getByRole('navigation', { name: 'Social media' })
+      await expect(social.getByRole('link', { name: 'School A on Facebook' })).toBeVisible()
+      await expect(social.getByRole('link', { name: 'School A on YouTube' })).toBeVisible()
+      await expect(social.getByRole('link')).toHaveCount(2)
     })
   })
 

@@ -1,4 +1,4 @@
-import { School } from 'lucide-react'
+import { ArrowUpRight, School } from 'lucide-react'
 
 import { Link } from '@/components/Link'
 import { isSchoolsLink, type Locale, type QuickLink } from '@/content/types'
@@ -43,8 +43,15 @@ export type MenuListProps = {
    *   - `plain`  a wrapping row of links (the footer)
    *   - `pills`  the header's main menu: each link a rounded target, the current page filled
    *   - `quick`  the header's quick links: smaller and quieter, beside the language switcher
+   *   - `resources` the footer's district list: two columns on a wide screen, an arrow on a link
+   *              that opens a new tab (Jason, 2026-12-11)
    */
-  readonly variant?: 'plain' | 'pills' | 'quick'
+  readonly variant?: 'plain' | 'pills' | 'quick' | 'resources'
+  /**
+   * A visible h2 that names the landmark (`aria-labelledby`), in place of `label` as its name — the
+   * footer's "Resources". `label` stays the name when there is none.
+   */
+  readonly heading?: { readonly id: string; readonly className?: string | undefined } | null
   /**
    * The id of the dialog an "Our schools" entry opens. Without one there is nothing to open, and
    * the entry is left out: a button to nowhere is a dead end.
@@ -59,12 +66,18 @@ export const MenuList = ({
   locale,
   variant = 'plain',
   schoolsDialogId = null,
+  heading = null,
 }: MenuListProps) => {
   const shown = links.filter((link) => !isSchoolsLink(link) || schoolsDialogId !== null)
   if (shown.length === 0) return null
 
   return (
-    <nav aria-label={label}>
+    <nav {...(heading ? { 'aria-labelledby': heading.id } : { 'aria-label': label })}>
+      {heading ? (
+        <h2 className={heading.className} id={heading.id}>
+          {label}
+        </h2>
+      ) : null}
       <ul className={styles.list} data-variant={variant}>
         {shown.map((link) =>
           isSchoolsLink(link) ? (
@@ -86,6 +99,9 @@ export const MenuList = ({
                 newWindow={link.newTab}
               >
                 {link.label}
+                {variant === 'resources' && link.newTab ? (
+                  <ArrowUpRight aria-hidden="true" className={styles.arrow} size={16} />
+                ) : null}
               </Link>
             </li>
           ),

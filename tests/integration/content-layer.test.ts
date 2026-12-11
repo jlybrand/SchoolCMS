@@ -444,7 +444,39 @@ describe('getNavigation', () => {
 
     expect(nav.primary.map((link) => link.label)).toEqual(['About School A', 'Calendar'])
     expect(nav.utility[0]).toMatchObject({ href: 'https://outlook.office.com', newTab: true })
-    expect(nav.footer.map((link) => link.label)).toEqual(['Contact School A'])
+    // The footer is the district's (Jason, 2026-12-11) — the seeded district has no menus.
+    expect(nav.footer).toEqual([])
+  })
+
+  it("a school's footer is the DISTRICT's Resources and Join us, pointing at the district's site", async () => {
+    const district = (await listActiveTenants()).find((tenant) => tenant.type === 'district')!
+    const row = await payload.create({
+      collection: 'navigation',
+      data: {
+        tenant: district.id as never,
+        footer: [{ label: 'Website accessibility', linkType: 'address', href: '/accessibility' }],
+        join: [
+          { label: 'Careers', linkType: 'address', href: 'https://jobs.example.org', newTab: true },
+        ],
+      },
+      overrideAccess: true,
+    })
+    try {
+      const nav = await getNavigation(await ctxFor('a.localhost'))
+      expect(nav.footer.map((l) => [l.label, l.href])).toEqual([
+        ['Website accessibility', 'http://localhost/accessibility'],
+      ])
+      expect(nav.join.map((l) => [l.label, l.href, l.newTab])).toEqual([
+        ['Careers', 'https://jobs.example.org', true],
+      ])
+      // School A's own footer list is not shown.
+      expect(JSON.stringify(nav.footer)).not.toContain('Contact School A')
+      // The district's own site keeps its paths as paths.
+      const own = await getNavigation(await ctxFor('localhost'))
+      expect(own.footer[0]?.href).toBe('/accessibility')
+    } finally {
+      await payload.delete({ collection: 'navigation', id: row.id, overrideAccess: true })
+    }
   })
 
   it("never returns another tenant's menus", async () => {
@@ -459,12 +491,12 @@ describe('getNavigation', () => {
   it('returns empty menus for a tenant with no navigation row — never null, never a neighbour', async () => {
     // The seeded district has no row.
     const nav = await getNavigation(await ctxFor('localhost'))
-    expect(nav).toEqual({ primary: [], utility: [], footer: [] })
+    expect(nav).toEqual({ primary: [], utility: [], footer: [], join: [] })
   })
 
   it('returns DD2 menu links, not Payload rows', async () => {
     const nav = await getNavigation(await ctxFor('a.localhost'))
-    expect(Object.keys(nav).sort()).toEqual(['footer', 'primary', 'utility'])
+    expect(Object.keys(nav).sort()).toEqual(['footer', 'join', 'primary', 'utility'])
     for (const link of [...nav.primary, ...nav.utility, ...nav.footer]) {
       expect(Object.keys(link).sort()).toEqual(['href', 'id', 'label', 'newTab'])
     }

@@ -443,15 +443,30 @@ describe('SiteHeader', () => {
 })
 
 describe('SiteFooter', () => {
-  it('is the contentinfo landmark with a named navigation', () => {
+  it('is the contentinfo landmark; the district’s links are a navigation named by its Resources heading', () => {
     const { getByRole } = renderComponent(
       <SiteFooter siteName="School A" links={footer} currentPath="/" locale="en" />,
     )
 
     const contentinfo = getByRole('contentinfo')
-    const nav = getByRole('navigation', { name: 'Footer' })
+    const nav = getByRole('navigation', { name: 'Resources' })
     expect(contentinfo.contains(nav)).toBe(true)
+    expect(getByRole('heading', { level: 2, name: 'Resources' }).closest('nav')).toBe(nav)
     expect(contentinfo.textContent).toContain('School A')
+  })
+
+  it('marks a link that opens a new tab with an arrow, and says so in words', () => {
+    const { getByRole } = renderComponent(
+      <SiteFooter
+        siteName="School A"
+        links={[link('Submit a tech ticket', 'https://help.example.org', true)]}
+        currentPath="/"
+        locale="en"
+      />,
+    )
+    const ticket = getByRole('link', { name: /Submit a tech ticket/ })
+    expect(ticket.getAttribute('target')).toBe('_blank')
+    expect(ticket.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
   })
 
   it('renders no navigation landmark when it has no links', () => {
@@ -573,9 +588,100 @@ describe('SiteFooter', () => {
 
       const nav = getByRole('navigation', { name: 'Social media' })
       expect(nav.querySelector('a')?.getAttribute('href')).toBe('https://www.facebook.com/dd2')
+      // An icon only (Jason, 2026-12-10): the link is named in words, the drawing silent.
+      const facebook = getByRole('link', { name: 'School A on Facebook' })
+      expect(facebook.textContent).toBe('')
+      expect(facebook.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
 
       rerender(<SiteFooter siteName="School A" links={footer} currentPath="/" locale="es" />)
       expect(queryByRole('navigation', { name: 'Social media' })).toBeNull()
     })
+  })
+
+  it('labels the address Visit us and the phone, fax and email Contact us, in one <address>', () => {
+    const { container } = renderComponent(
+      <SiteFooter
+        siteName="School A"
+        links={[]}
+        contact={{
+          address: ['1 Elm St'],
+          phone: { text: '(843) 555-0100', href: 'tel:8435550100' },
+          fax: null,
+          email: null,
+        }}
+        currentPath="/"
+        locale="en"
+      />,
+    )
+    const labels = [...container.querySelectorAll('address strong')].map((el) => el.textContent)
+    expect(labels).toEqual(['Visit us', 'Contact us'])
+    expect(container.querySelectorAll('address')).toHaveLength(1)
+  })
+
+  it('every platform has a drawing, ParentSquare included', () => {
+    const platforms = ['facebook', 'instagram', 'x', 'youtube', 'linkedin', 'parentsquare'] as const
+    const { getAllByRole } = renderComponent(
+      <SiteFooter
+        siteName="DDTwo"
+        links={[]}
+        social={platforms.map((platform) => ({
+          id: platform,
+          platform,
+          label: platform,
+          href: `https://${platform}.example.org/`,
+        }))}
+        currentPath="/"
+        locale="en"
+      />,
+    )
+    const links = getAllByRole('link')
+    expect(links).toHaveLength(6)
+    for (const a of links) expect(a.querySelector('svg path, svg rect, svg circle')).not.toBeNull()
+  })
+
+  it('the secondary logo sits beside the name, silent — the name beside it says it (Jason, 2026-12-11)', () => {
+    const { container } = renderComponent(
+      <SiteFooter
+        siteName="Summerville High School"
+        secondaryLogo={{ src: '/shs.png', srcSet: '', width: 80, height: 80, alt: 'SHS' }}
+        links={[]}
+        currentPath="/"
+        locale="en"
+      />,
+    )
+    const img = container.querySelector('footer img')
+    expect(img?.getAttribute('alt')).toBe('')
+    expect(img?.getAttribute('src')).toBe('/shs.png')
+    expect(img?.parentElement?.textContent).toContain('Summerville High School')
+  })
+
+  it('Join us: a navigation named by its heading, before Resources (Jason, 2026-12-11)', () => {
+    const { getByRole, getAllByRole } = renderComponent(
+      <SiteFooter
+        siteName="School A"
+        join={[
+          link('Student registration', 'https://ddtwo.example.org/registration'),
+          link('Careers', 'https://jobs.example.org', true),
+        ]}
+        links={footer}
+        currentPath="/"
+        locale="en"
+      />,
+    )
+    const join = getByRole('navigation', { name: 'Join us' })
+    expect([...join.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
+      'Student registration',
+      'Careers (opens in a new window)',
+    ])
+    const names = getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(names).toEqual(['Join us', 'Resources'])
+  })
+
+  it('no Join us links: no empty landmark and no heading', () => {
+    const { queryByRole } = renderComponent(
+      <SiteFooter siteName="School A" links={footer} currentPath="/" locale="en" />,
+    )
+    expect(queryByRole('navigation', { name: 'Join us' })).toBeNull()
+    expect(queryByRole('heading', { name: 'Join us' })).toBeNull()
   })
 })

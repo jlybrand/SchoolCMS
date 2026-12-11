@@ -225,7 +225,7 @@ export const getSiteSentences = async (
       pagination: false,
       depth: 0,
       overrideAccess: true,
-      select: { primary: true, utility: true, footer: true },
+      select: { primary: true, utility: true, footer: true, join: true },
     }),
     // The alerts' words (PR 5): those showing now and those still to come, so a message can be
     // corrected before it goes up; not ended ones.
@@ -246,7 +246,7 @@ export const getSiteSentences = async (
     doc.linkUrl && typeof doc.linkLabel === 'string' ? doc.linkLabel.trim() : '',
   ])
   const labels = docs.flatMap((doc) =>
-    (['primary', 'utility', 'footer'] as const).flatMap((menu) =>
+    (['primary', 'utility', 'footer', 'join'] as const).flatMap((menu) =>
       (Array.isArray(doc[menu]) ? doc[menu] : []).map((link) =>
         typeof (link as { label?: unknown }).label === 'string'
           ? (link as { label: string }).label

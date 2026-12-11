@@ -1091,9 +1091,34 @@ export interface Navigation {
       }[]
     | null;
   /**
-   * At the bottom of every page.
+   * Every site's footer shows the DISTRICT site's list, under Resources. A school site's list here is not shown.
    */
   footer?:
+    | {
+        /**
+         * What the link says. Name the destination — "Lunch menus", never "Click here" (WCAG 2.4.4).
+         */
+        label: string;
+        linkType?: ('page' | 'address') | null;
+        /**
+         * Keeps working if the page is renamed or moved.
+         */
+        page?: (number | null) | Page;
+        /**
+         * A path on this site, like /about, or a full web address starting https://
+         */
+        href?: string | null;
+        /**
+         * The link says so out loud when this is on, so people using a screen reader are not moved without warning.
+         */
+        newTab?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Student registration, careers — every site's footer shows the DISTRICT site's list, under Join us. A school site's list here is not shown.
+   */
+  join?:
     | {
         /**
          * What the link says. Name the destination — "Lunch menus", never "Click here" (WCAG 2.4.4).
@@ -1196,7 +1221,7 @@ export interface Setting {
    */
   socialLinks?:
     | {
-        platform: 'facebook' | 'instagram' | 'x' | 'youtube' | 'linkedin';
+        platform: 'facebook' | 'instagram' | 'x' | 'youtube' | 'linkedin' | 'parentsquare';
         url: string;
         id?: string | null;
       }[]
@@ -2121,6 +2146,16 @@ export interface NavigationSelect<T extends boolean = true> {
         id?: T;
       };
   footer?:
+    | T
+    | {
+        label?: T;
+        linkType?: T;
+        page?: T;
+        href?: T;
+        newTab?: T;
+        id?: T;
+      };
+  join?:
     | T
     | {
         label?: T;

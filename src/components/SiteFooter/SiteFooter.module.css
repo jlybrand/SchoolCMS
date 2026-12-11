@@ -1,10 +1,95 @@
-/* Logical properties only (CLAUDE.md rule 5). */
+/*
+ * THE FOOTER in the Bold Plus design (Jason, 2026-12-10/11): white, its words in the site's color
+ * (`--color-brand-text`, the brand color darkened as far as it must be to read on white).
+ * Logical properties only (CLAUDE.md rule 5); every row wraps, so it mirrors for right-to-left and
+ * narrows to a phone with no rule of its own.
+ */
 
 .footer {
-  background-color: var(--color-surface-raised);
-  /* Decorative — see `SiteHeader.module.css`. */
-  border-block-start: var(--space-2xs) solid var(--color-accent);
-  padding-block: var(--space-lg);
+  background-color: var(--color-surface);
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-brand-text);
+  padding-block: var(--space-2xl) var(--space-3xl);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+/* The name and the social icons on one line, a rule under them. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
+  align-items: center;
+  justify-content: space-between;
+  padding-block-end: var(--space-lg);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.siteName {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-card);
+  font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-heading);
+}
+
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The secondary logo, held to the name's line (Jason, 2026-12-11); its width follows. */
+.logo {
+  display: block;
+  flex: none;
+  inline-size: auto;
+  max-inline-size: 8rem;
+  block-size: auto;
+  max-block-size: 3rem;
+}
+
+/*
+ * Each a 44px round target (Jason, 2026-12-11): a white circle with the drawing and its border in
+ * the site's color as links use it — darkened as far as it must be to read on white — and the two
+ * REVERSED on hover. Either way the pair is that color and white, which reads for ANY school color
+ * (1.4.11).
+ */
+.social a {
+  display: block;
+  border-radius: var(--radius-pill);
+}
+
+.socialIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-brand-text);
+  background: var(--color-surface);
+  color: var(--color-brand-text);
+}
+
+.social a:hover .socialIcon {
+  background: var(--color-brand-text);
+  color: var(--color-text-inverse);
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-2xl);
 }
 
 /*
@@ -12,8 +97,16 @@
  * convention in CJK or Arabic (`08` §6).
  */
 .contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-2xl);
   font-style: normal;
-  margin-block: var(--space-md);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
 }
 
 /*
@@ -25,14 +118,26 @@
   inline-size: fit-content;
 }
 
-/* As `MenuList`: bring each link's target to 24px+ (2.5.8). */
+/* Bring each link's target to 24px+ (2.5.8); in the footer's color. */
 .line a {
   display: inline-block;
   padding-block: var(--space-2xs);
+  color: inherit;
 }
 
-/* `--color-text-muted` on `--color-surface-raised` is a validated pair (`07` §3). */
-.siteName {
-  color: var(--color-text-muted);
-  margin-block: var(--space-sm) 0;
+.join {
+  min-inline-size: 0;
+}
+
+.resources {
+  flex: 1 1 24rem;
+  min-inline-size: 0;
+}
+
+/* Set like the bold "Visit us" and "Contact us" beside it, so the three line up. */
+.heading {
+  margin-block: 0 0.125rem;
+  font-size: inherit;
+  font-weight: 700;
+  line-height: inherit;
 }

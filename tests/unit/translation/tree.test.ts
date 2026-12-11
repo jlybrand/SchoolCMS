@@ -318,12 +318,13 @@ describe('mapNavigation — a site’s menus (Phase 7 PR 2b)', () => {
     primary: [{ id: '1', label: 'About', href: '/about', newTab: false }],
     utility: [{ id: '2', label: 'Staff email', href: 'https://mail.example.org', newTab: true }],
     footer: [{ id: '3', label: 'Privacy', href: '/privacy', newTab: false }],
+    join: [{ id: '4', label: 'Careers', href: 'https://jobs.example.org', newTab: true }],
   }
 
   it('collects every label, menu by menu, and no address', () => {
     const { seen, fn } = collect()
     mapNavigation(nav, fn)
-    expect(seen).toEqual(['About', 'Staff email', 'Privacy'])
+    expect(seen).toEqual(['About', 'Staff email', 'Privacy', 'Careers'])
   })
 
   it('puts them back, addresses untouched', () => {

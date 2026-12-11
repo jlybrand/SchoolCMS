@@ -34,6 +34,8 @@ export const SOCIAL_PLATFORMS: Readonly<Record<SocialPlatform, string>> = {
   x: 'X',
   youtube: 'YouTube',
   linkedin: 'LinkedIn',
+  // The district's family messaging (Jason, 2026-12-10).
+  parentsquare: 'ParentSquare',
 }
 
 const isPlatform = (value: unknown): value is SocialPlatform =>

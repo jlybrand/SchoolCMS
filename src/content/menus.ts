@@ -1,7 +1,8 @@
-import { toSafeHref } from '@/lib/href'
+import { isSitePath, toSafeHref } from '@/lib/href'
+import { localizedPath } from '@/lib/locales'
 
 import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
-import type { MenuLink, Navigation, QuickLink } from './types'
+import type { Locale, MenuLink, Navigation, QuickLink } from './types'
 
 /**
  * Payload `navigation` row -> DD2 menus (`03` §5, `02` §11).
@@ -33,6 +34,7 @@ export const EMPTY_NAVIGATION: Readonly<Navigation> = Object.freeze({
   primary: [],
   utility: [],
   footer: [],
+  join: [],
 })
 
 /**
@@ -100,15 +102,28 @@ export const toNavigation = (doc: unknown, paths: PagePaths = NO_PAGE_PATHS): Na
     primary: toMenu(row.primary, 'primary', paths),
     utility: toMenu(row.utility, 'utility', paths),
     footer: toMenu(row.footer, 'footer', paths),
+    join: toMenu(row.join, 'join', paths),
   }
 }
 
 /** True when any link in the row points at a page — the only case that needs the page tree. */
 export const linksToPages = (doc: unknown): boolean => {
   if (!isRow(doc)) return false
-  return (['primary', 'utility', 'footer'] as const).some(
+  return (['primary', 'utility', 'footer', 'join'] as const).some(
     (menu) =>
       Array.isArray(doc[menu]) &&
       (doc[menu] as unknown[]).some((row) => isRow(row) && row.linkType === 'page'),
   )
 }
+
+/**
+ * Another site's links, made to work on this one (Jason, 2026-12-11: the district's Resources in
+ * every site's footer). A path on that site becomes an absolute address on it, in the visitor's
+ * language; a full address, `tel:` or `mailto:` is already absolute and passes through.
+ */
+export const rehomeLinks = (links: MenuLink[], origin: string, locale: Locale): MenuLink[] =>
+  links.map((link) =>
+    isSitePath(link.href)
+      ? { ...link, href: `${origin}${localizedPath(link.href, locale)}` }
+      : link,
+  )
