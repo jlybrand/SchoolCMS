@@ -58,6 +58,7 @@
     "@payloadcms/ui": "3.93.0",
     "graphql": "16.14.2",
     "ical.js": "2.2.1",
+    "lucide-react": "1.87.0",
     "monaco-editor": "0.55.1",
     "next": "16.4.6",
     "payload": "3.93.0",

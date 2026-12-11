@@ -22,10 +22,18 @@ import { validatePageLink } from '@/lib/page-link'
 type LinkFieldsOptions = {
   owner: 'pages' | 'navigation'
   optional?: boolean
+  /**
+   * Offer "Our schools" (Jason, 2026-12-10): a quick link that opens the list of every school,
+   * grouped by level, instead of going to an address. The header's quick links only.
+   */
+  ourSchools?: boolean
   hrefDescription: string
 }
 
-type LinkType = 'none' | 'page' | 'address'
+type LinkType = 'none' | 'page' | 'address' | 'schools'
+
+/** Link types that carry no address of their own. */
+const NO_ADDRESS: readonly unknown[] = ['page', 'none', 'schools']
 
 const linkTypeOf = (siblingData: unknown): unknown =>
   (siblingData as { linkType?: unknown } | undefined)?.linkType
@@ -33,12 +41,16 @@ const linkTypeOf = (siblingData: unknown): unknown =>
 export const linkFields = ({
   owner,
   optional = false,
+  ourSchools = false,
   hrefDescription,
 }: LinkFieldsOptions): Field[] => {
   const options: { label: string; value: LinkType }[] = [
     ...(optional ? [{ label: 'Nothing', value: 'none' as const }] : []),
     { label: 'A page on this site', value: 'page' },
     { label: 'A web address', value: 'address' },
+    ...(ourSchools
+      ? [{ label: 'Our schools — every school, by level', value: 'schools' as const }]
+      : []),
   ]
 
   return [
@@ -94,17 +106,14 @@ export const linkFields = ({
          * Shown for an address — and for a row with no link type, so an old row's address is
          * still there to see and fix.
          */
-        condition: (_data, siblingData) => {
-          const type = linkTypeOf(siblingData)
-          return type !== 'page' && type !== 'none'
-        },
+        condition: (_data, siblingData) => !NO_ADDRESS.includes(linkTypeOf(siblingData)),
         description: hrefDescription,
       },
-      // Required for an address only; a page link and "Nothing" carry none.
-      validate: (value: unknown, { siblingData }: { siblingData?: unknown }) => {
-        const type = linkTypeOf(siblingData)
-        return type === 'page' || type === 'none' ? true : validateHref(value, { required: true })
-      },
+      // Required for an address only; a page link, "Nothing" and "Our schools" carry none.
+      validate: (value: unknown, { siblingData }: { siblingData?: unknown }) =>
+        NO_ADDRESS.includes(linkTypeOf(siblingData))
+          ? true
+          : validateHref(value, { required: true }),
     },
   ]
 }

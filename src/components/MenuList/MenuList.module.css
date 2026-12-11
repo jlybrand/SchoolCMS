@@ -70,3 +70,33 @@
   color: var(--color-brand-text);
   font-size: var(--font-size-base);
 }
+
+/*
+ * "OUR SCHOOLS" (Jason, 2026-12-10; the Bold Plus design): a button among the quick links — an
+ * outlined pill in the site's color with a school icon (Lucide), bold. A button because it opens
+ * a dialog rather than going anywhere; at least 44px tall.
+ */
+.button {
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-block: 0;
+  padding-inline: var(--space-md);
+  border: 2px solid var(--color-brand-text);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-brand-text);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-heavy);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-brand-tint);
+}
+
+.button svg {
+  flex: none;
+}

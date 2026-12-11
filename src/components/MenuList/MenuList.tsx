@@ -1,8 +1,11 @@
+import { School } from 'lucide-react'
+
 import { Link } from '@/components/Link'
-import type { Locale, MenuLink } from '@/content/types'
+import { isSchoolsLink, type Locale, type QuickLink } from '@/content/types'
 import { isSitePath } from '@/lib/href'
 import { localizedPath } from '@/lib/locales'
 
+import { DialogButton } from './DialogButton'
 import styles from './MenuList.module.css'
 
 /**
@@ -19,13 +22,15 @@ import styles from './MenuList.module.css'
  *   - **Site paths take the locale prefix; nothing else does.** `/about` on a Spanish page is
  *     `/es/about`; the enrollment portal, a `tel:` and a `mailto:` pass through (`08` §5).
  *
- * A FLAT LIST. No disclosure, no dropdown, no client script — see `MenuLink`.
+ * A FLAT LIST. No disclosure, no dropdown — see `MenuLink`. The one entry that is not a link is
+ * "Our schools" among the quick links (Jason, 2026-12-10): a button that opens the list of schools
+ * (`schoolsDialogId`), in its place in the list.
  */
 
 export type MenuListProps = {
   /** The landmark's accessible name. Visitor-facing, so Phase 7 translates it (`08` §4). */
   readonly label: string
-  readonly links: readonly MenuLink[]
+  readonly links: readonly QuickLink[]
   /**
    * The unprefixed path of the page being rendered, as `Page.path` has it. Compared against
    * each link's own unprefixed `href`, so the current-page marker works identically in every
@@ -40,6 +45,11 @@ export type MenuListProps = {
    *   - `quick`  the header's quick links: smaller and quieter, beside the language switcher
    */
   readonly variant?: 'plain' | 'pills' | 'quick'
+  /**
+   * The id of the dialog an "Our schools" entry opens. Without one there is nothing to open, and
+   * the entry is left out: a button to nowhere is a dead end.
+   */
+  readonly schoolsDialogId?: string | null
 }
 
 export const MenuList = ({
@@ -48,27 +58,38 @@ export const MenuList = ({
   currentPath,
   locale,
   variant = 'plain',
+  schoolsDialogId = null,
 }: MenuListProps) => {
-  if (links.length === 0) return null
+  const shown = links.filter((link) => !isSchoolsLink(link) || schoolsDialogId !== null)
+  if (shown.length === 0) return null
 
   return (
     <nav aria-label={label}>
       <ul className={styles.list} data-variant={variant}>
-        {links.map((link) => (
-          <li key={link.id}>
-            <Link
-              /**
-               * EXACT match only. Marking `/about` current on `/about/staff` would announce
-               * "current page" for a page the visitor is not on.
-               */
-              current={link.href === currentPath}
-              href={isSitePath(link.href) ? localizedPath(link.href, locale) : link.href}
-              newWindow={link.newTab}
-            >
-              {link.label}
-            </Link>
-          </li>
-        ))}
+        {shown.map((link) =>
+          isSchoolsLink(link) ? (
+            <li key={link.id}>
+              <DialogButton className={styles.button} dialogId={schoolsDialogId ?? ''}>
+                <School aria-hidden="true" size={18} strokeWidth={2.2} />
+                {link.label}
+              </DialogButton>
+            </li>
+          ) : (
+            <li key={link.id}>
+              <Link
+                /**
+                 * EXACT match only. Marking `/about` current on `/about/staff` would announce
+                 * "current page" for a page the visitor is not on.
+                 */
+                current={link.href === currentPath}
+                href={isSitePath(link.href) ? localizedPath(link.href, locale) : link.href}
+                newWindow={link.newTab}
+              >
+                {link.label}
+              </Link>
+            </li>
+          ),
+        )}
       </ul>
     </nav>
   )

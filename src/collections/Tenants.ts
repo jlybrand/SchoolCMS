@@ -4,6 +4,7 @@ import { districtOnly } from '@/access/tenant-scoped'
 import { isDistrictAdmin, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { makeMainCalendar } from '@/collections/hooks/event-hooks'
+import { revalidateAllSites } from '@/collections/hooks/revalidate-on-publish'
 import { refuseDeletingSiteWithContent } from '@/collections/hooks/tenant-delete'
 
 /**
@@ -50,7 +51,14 @@ export const Tenants: CollectionConfig = {
   },
   /** Each site's own calendar, made with it (Jason, 2026-10-28). */
   hooks: {
-    afterChange: [makeMainCalendar],
+    afterChange: [
+      makeMainCalendar,
+      /**
+       * Every site lists every school under "Our schools" (Jason, 2026-12-10), by name and level, so
+       * a school's change reaches all of them. Sites change rarely; 28 revalidations is cheap.
+       */
+      async ({ req }) => revalidateAllSites(req, 'a site changed: the Our schools list'),
+    ],
     /** Never with its content; its own setup goes with it (src/collections/hooks/tenant-delete.ts). */
     beforeDelete: [refuseDeletingSiteWithContent],
   },

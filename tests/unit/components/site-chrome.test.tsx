@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
-import type { ContactBlock, MenuLink, SocialLink } from '@/content/types'
+import type { ContactBlock, MenuLink, QuickLink, SchoolGroup, SocialLink } from '@/content/types'
 
 import { renderComponent } from '../../helpers/render'
 
@@ -139,11 +139,74 @@ describe('SiteHeader', () => {
     expect(menu.getAttribute('aria-expanded')).toBe('false')
     const panel = document.getElementById(menu.getAttribute('aria-controls') ?? '')
     expect(panel).not.toBeNull()
-    // The hamburger, the small search icon under it, then the panel (Jason, 2026-12-10).
+    // The hamburger, then the panel (Jason, 2026-12-10).
     expect(menu.parentElement?.nextElementSibling).toBe(panel)
+    // The phone's search icon waits at the top of the open menu (Jason, 2026-12-11).
+    const phoneSearch = panel?.querySelector(
+      '[data-placement="phone"][aria-label="Search this site"]',
+    )
+    expect(phoneSearch).not.toBeNull()
   })
 
-  it('the second line: under the name, a link to the district only when it has one', () => {
+  describe('the Our schools quick link (Jason, 2026-12-10)', () => {
+    const groups: SchoolGroup[] = [
+      {
+        level: 'elementary',
+        schools: [{ id: '1', name: 'Beech Hill Elementary', href: 'https://bhe.example.org/' }],
+      },
+      {
+        level: 'middle',
+        schools: [{ id: '2', name: 'Alston Middle', href: 'https://ams.example.org/' }],
+      },
+      { level: 'other', schools: [{ id: '3', name: 'Unsorted', href: 'https://u.example.org/' }] },
+    ]
+    const quick: QuickLink[] = [...utility, { kind: 'schools', id: 's', label: 'Our schools' }]
+    const header = (schools: SchoolGroup[]) =>
+      renderComponent(
+        <SiteHeader
+          siteName="DDTwo"
+          primary={primary}
+          utility={quick}
+          schools={schools}
+          currentPath="/"
+          locale="en"
+          locales={['en']}
+        />,
+      )
+
+    it('is a button among the quick links that opens a dialog, in its place', () => {
+      const { getByRole } = header(groups)
+      const nav = getByRole('navigation', { name: 'Quick links' })
+      const items = [...nav.querySelectorAll('li')].map((li) => li.textContent)
+      expect(items).toEqual(['Staff email (opens in a new window)', 'Our schools'])
+      const opener = getByRole('button', { name: 'Our schools' })
+      expect(nav.contains(opener)).toBe(true)
+      expect(opener.getAttribute('aria-haspopup')).toBe('dialog')
+    })
+
+    it('opens a dialog named for the link, the schools under a heading per level, as links', () => {
+      const { getByRole } = header(groups)
+      // jsdom gives a closed <dialog> no role; find it by its title, and check that names it.
+      const title = getByRole('heading', { level: 2, name: 'Our schools', hidden: true })
+      const dialog = title.closest('dialog') as HTMLDialogElement
+      expect(dialog.getAttribute('aria-labelledby')).toBe(title.id)
+      const headings = [...dialog.querySelectorAll('h3')].map((h) => h.textContent)
+      expect(headings).toEqual(['Elementary schools', 'Middle schools', 'Other schools'])
+      const school = getByRole('link', { name: 'Alston Middle', hidden: true })
+      expect(dialog.contains(school)).toBe(true)
+      expect(school.getAttribute('href')).toBe('https://ams.example.org/')
+      // A dialog title is h2; levels sit under it.
+      expect(dialog.querySelector('h2')?.textContent).toBe('Our schools')
+    })
+
+    it('with no schools to list, the link is not shown at all — a button to an empty dialog is a dead end', () => {
+      const { queryByRole } = header([])
+      expect(queryByRole('button', { name: 'Our schools' })).toBeNull()
+      expect(queryByRole('heading', { name: 'Our schools', hidden: true })).toBeNull()
+    })
+  })
+
+  it('the second line: under the name on a wide screen, at the top of the phone menu; a link to the district only when it has one', () => {
     const withLine = (href: string | null) =>
       renderComponent(
         <SiteHeader
@@ -157,12 +220,35 @@ describe('SiteHeader', () => {
         />,
       )
     const linked = withLine('https://ddtwo.example.org')
-    expect(linked.getByRole('link', { name: 'A DDTwo School' }).getAttribute('href')).toBe(
-      'https://ddtwo.example.org',
-    )
+    // Two copies, one per layout — CSS shows the one that sits in order (Jason, 2026-12-11).
+    const copies = linked.getAllByRole('link', { name: 'A DDTwo School' })
+    expect(
+      copies.map((a) => a.closest('[data-placement]')?.getAttribute('data-placement')),
+    ).toEqual(['desktop', 'phone'])
+    for (const a of copies) expect(a.getAttribute('href')).toBe('https://ddtwo.example.org')
+    // The phone's copy opens with the menu: it is in the panel the hamburger controls.
+    const menu = linked.getByRole('button', { name: 'Menu' })
+    const panel = document.getElementById(menu.getAttribute('aria-controls') ?? '')
+    expect(panel?.contains(copies[1] ?? null)).toBe(true)
+    expect(panel?.contains(copies[0] ?? null)).toBe(false)
     linked.unmount()
     const plain = withLine(null)
-    expect(plain.getByText('A DDTwo School').closest('a')).toBeNull()
+    for (const text of plain.getAllByText('A DDTwo School')) expect(text.closest('a')).toBeNull()
+  })
+
+  it('a school’s level is its own element — the phone puts it on a line — and the name still reads whole', () => {
+    const { getByRole } = renderComponent(
+      <SiteHeader
+        siteName="Summerville High School"
+        primary={[]}
+        utility={[]}
+        currentPath="/"
+        locale="en"
+        locales={['en']}
+      />,
+    )
+    const home = getByRole('link', { name: 'Summerville High School' })
+    expect(home.querySelector('span span span')?.textContent).toBe('High School')
   })
 
   it('the site name is NOT a heading — the page title is the only h1 (`07` §3)', () => {

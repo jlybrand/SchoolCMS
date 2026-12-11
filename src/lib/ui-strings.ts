@@ -19,6 +19,11 @@ export const UI_STRINGS = {
   // The phone header's button that opens the menu (Jason, 2026-12-10); `close` shuts it.
   menu: 'Menu',
   quickLinks: 'Quick links',
+  // The "Our schools" list's levels (Jason, 2026-12-10).
+  elementarySchools: 'Elementary schools',
+  middleSchools: 'Middle schools',
+  highSchools: 'High schools',
+  otherSchools: 'Other schools',
   siteSearch: 'Site search',
   search: 'Search',
   searchThisSite: 'Search this site',

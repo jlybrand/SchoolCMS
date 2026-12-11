@@ -26,7 +26,7 @@ import { linkFields as destinationFields } from '@/collections/fields/link'
  * `validateHref`, `validatePageLink` and the mapper in `src/content/menus.ts`, and all three are.
  */
 
-const linkFields: Field[] = [
+const linkFields = (ourSchools = false): Field[] => [
   {
     name: 'label',
     type: 'text',
@@ -43,6 +43,7 @@ const linkFields: Field[] = [
    */
   ...destinationFields({
     owner: 'navigation',
+    ourSchools,
     hrefDescription: 'A path on this site, like /about, or a full web address starting https://',
   }),
   {
@@ -53,6 +54,9 @@ const linkFields: Field[] = [
     admin: {
       description:
         'The link says so out loud when this is on, so people using a screen reader are not moved without warning.',
+      // "Our schools" opens a list on the same page; there is no tab to open.
+      condition: (_data, siblingData) =>
+        (siblingData as { linkType?: unknown } | undefined)?.linkType !== 'schools',
     },
   },
 ]
@@ -63,14 +67,20 @@ const linkFields: Field[] = [
  * again as long (`08` §6); a ninth item is a sign the site's structure needs a section, and
  * `ChildPageNav` is where a section's own pages go.
  */
-const menu = (name: string, label: string, description: string, maxRows: number): ArrayField => ({
+const menu = (
+  name: string,
+  label: string,
+  description: string,
+  maxRows: number,
+  fields: Field[] = linkFields(),
+): ArrayField => ({
   name,
   type: 'array',
   label,
   labels: { singular: 'Link', plural: 'Links' },
   maxRows,
   admin: { description },
-  fields: linkFields,
+  fields,
 })
 
 export const Navigation: CollectionConfig = {
@@ -90,8 +100,9 @@ export const Navigation: CollectionConfig = {
     menu(
       'utility',
       'Quick links',
-      'Small links above the main menu — staff email, the parent portal.',
+      'Small links above the main menu — staff email, the parent portal. "Our schools" opens a list of every school, by level.',
       6,
+      linkFields(true),
     ),
     menu('footer', 'Footer links', 'At the bottom of every page.', 12),
   ],

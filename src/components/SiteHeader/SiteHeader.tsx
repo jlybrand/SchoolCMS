@@ -3,12 +3,20 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Link } from '@/components/Link'
 import { MenuList } from '@/components/MenuList'
 import { SearchForm } from '@/components/SearchForm'
-import type { ImageAsset, Locale, MenuLink } from '@/content/types'
+import {
+  isSchoolsLink,
+  type ImageAsset,
+  type Locale,
+  type MenuLink,
+  type QuickLink,
+  type SchoolGroup,
+} from '@/content/types'
 import { localizedPath } from '@/lib/locales'
+import { splitSchoolName } from '@/lib/school-name'
 import { SEARCH_PATH } from '@/lib/search'
 
 import { PhoneMenu } from './PhoneMenu'
-import { SearchDialog, SearchOpener } from './SearchDialog'
+import { Overlay, SearchOpener } from './Overlay'
 import styles from './SiteHeader.module.css'
 
 /**
@@ -20,16 +28,17 @@ import styles from './SiteHeader.module.css'
  *
  * ON A WIDE SCREEN: the name (and logo, and the optional second line) at inline-start; the main
  * menu as pills; then the quick links, the languages and the search icon. ON A PHONE: the header
- * stays at the top of the screen with the name and, at its end, a hamburger with a small search
- * icon under it (Jason, 2026-12-10); the hamburger opens the same menu, quick links and languages
- * below (`PhoneMenu`). One copy of each
- * link either way. The search icon opens the search box over the page (`SearchDialog`).
+ * stays at the top of the screen with the name (its level on a second line) and a hamburger
+ * (Jason, 2026-12-10/11); the hamburger opens the panel — the second line and the search icon at
+ * its top, then the same menu, quick links and languages (`PhoneMenu`). The search icon opens the
+ * search box over the page (`Overlay`), and an "Our schools" quick link opens the list of schools
+ * the same way (Jason, 2026-12-10).
  *
- * DOM ORDER IS THE VISUAL ORDER for each layout: name, then (phone) the hamburger and the search
- * icon under it, then the panel — menu, quick links, languages, and (wide) search. Nothing is reordered with `order` or
- * positioned out of flow, so a keyboard user tabs through what a sighted user sees (1.3.2,
- * 2.4.3); the phone's and the wide screen's search buttons are two, each shown only where it
- * sits in order.
+ * DOM ORDER IS THE VISUAL ORDER for each layout: name, (wide) second line, the hamburger, then the
+ * panel — (phone) second line and search, menu, quick links, languages, (wide) search. Nothing is
+ * reordered with `order` or positioned out of flow, so a keyboard user tabs through what a sighted
+ * user sees (1.3.2, 2.4.3). The second line and the search button each exist twice, one per
+ * layout, and CSS shows only the one that sits in order.
  *
  * Takes menus as props and fetches nothing — `src/components/` may not import the Payload SDK
  * (CLAUDE.md rule 1). The page template resolves them through `src/content/navigation`.
@@ -49,7 +58,12 @@ export type SiteHeaderProps = {
    */
   readonly secondLine?: { readonly text: string; readonly href: string | null } | null
   readonly primary: readonly MenuLink[]
-  readonly utility: readonly MenuLink[]
+  readonly utility: readonly QuickLink[]
+  /**
+   * Every school, by level, for an "Our schools" quick link (Jason, 2026-12-10). Empty — or no such
+   * link — and there is no overlay; the link is left out rather than opening an empty list.
+   */
+  readonly schools?: readonly SchoolGroup[]
   /** The unprefixed path of the page being rendered — see `MenuList`. */
   readonly currentPath: string
   readonly locale: Locale
@@ -64,7 +78,73 @@ export type SiteHeaderProps = {
   readonly utilityLabel?: string
 }
 
+/**
+ * The name, with a school's level on its own line on a phone (Jason, 2026-12-11): "Summerville" /
+ * "High School". One text with a space in it, so it reads as one name; CSS does the line break.
+ */
+const SiteName = ({ name }: { name: string }) => {
+  const split = splitSchoolName(name)
+  return (
+    <span className={styles.name}>
+      {split ? (
+        <>
+          {split.place} <span className={styles.nameLevel}>{split.level}</span>
+        </>
+      ) : (
+        name
+      )}
+    </span>
+  )
+}
+
+/** The smaller line under the name — linking to the district when it has an address. */
+const SecondLine = ({
+  line,
+  placement,
+}: {
+  line: { readonly text: string; readonly href: string | null }
+  placement: 'phone' | 'desktop'
+}) => (
+  <span className={styles.secondLine} data-placement={placement}>
+    {line.href ? <Link href={line.href}>{line.text}</Link> : line.text}
+  </span>
+)
+
 const SEARCH_DIALOG = 'site-search-dialog'
+const SCHOOLS_DIALOG = 'our-schools-dialog'
+
+/** Each level's heading, in the visitor's language. */
+const levelHeading = (level: SchoolGroup['level']): string =>
+  ({
+    elementary: ui().elementarySchools,
+    middle: ui().middleSchools,
+    high: ui().highSchools,
+    other: ui().otherSchools,
+  })[level]
+
+/**
+ * THE LIST OF SCHOOLS (Jason, 2026-12-10; Bold Plus 3b-2): one heading per level, each school a
+ * link to its own site. The dialog's title is the quick link's own words, so the button and what
+ * it opens say the same thing. Levels are h3 under the dialog's h2.
+ */
+const SchoolsList = ({ groups }: { groups: readonly SchoolGroup[] }) => (
+  <div className={styles.schools}>
+    {groups.map((group) => (
+      <section aria-labelledby={`${SCHOOLS_DIALOG}-${group.level}`} key={group.level}>
+        <h3 className={styles.schoolsLevel} id={`${SCHOOLS_DIALOG}-${group.level}`}>
+          {levelHeading(group.level)}
+        </h3>
+        <ul className={styles.schoolsList}>
+          {group.schools.map((school) => (
+            <li key={school.id}>
+              <Link href={school.href}>{school.name}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+)
 
 export const SiteHeader = ({
   siteName,
@@ -72,80 +152,89 @@ export const SiteHeader = ({
   secondLine = null,
   primary,
   utility,
+  schools = [],
   currentPath,
   locale,
   locales,
   primaryLabel = ui().mainMenu,
   utilityLabel = ui().quickLinks,
-}: SiteHeaderProps) => (
-  <header className={styles.header}>
-    <div className={`dd2-wide ${styles.bar}`}>
-      <div className={styles.brand}>
-        <Link href={localizedPath('/', locale)}>
-          {/* A span for the layout: the design system's `Link` takes no `className`. */}
-          <span className={styles.home}>
-            {logo ? (
-              // A library image of any size, held to the header's height: next/image is not used
-              // in the design system, which fetches and optimises nothing (`src/components/`).
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                alt=""
-                className={styles.logo}
-                src={logo.src}
-                {...(logo.srcSet ? { srcSet: logo.srcSet, sizes: '160px' } : {})}
-                {...(logo.width ? { width: logo.width } : {})}
-                {...(logo.height ? { height: logo.height } : {})}
-              />
-            ) : null}
-            <span className={styles.name}>{siteName}</span>
-          </span>
-        </Link>
-        {secondLine ? (
-          <span className={styles.secondLine}>
-            {secondLine.href ? (
-              <Link href={secondLine.href}>{secondLine.text}</Link>
-            ) : (
-              secondLine.text
-            )}
-          </span>
-        ) : null}
-      </div>
-      <PhoneMenu
-        beside={
-          <SearchOpener dialogId={SEARCH_DIALOG} label={ui().searchThisSite} placement="phone" />
-        }
-        closeLabel={ui().close}
-        openLabel={ui().menu}
-      >
-        <MenuList
-          currentPath={currentPath}
-          label={primaryLabel}
-          links={primary}
-          locale={locale}
-          variant="pills"
-        />
-        <div className={styles.tools}>
+}: SiteHeaderProps) => {
+  const schoolsLink = schools.length > 0 ? (utility.find(isSchoolsLink) ?? null) : null
+  return (
+    <header className={styles.header}>
+      <div className={`dd2-wide ${styles.bar}`}>
+        <div className={styles.brand}>
+          <Link href={localizedPath('/', locale)}>
+            {/* A span for the layout: the design system's `Link` takes no `className`. */}
+            <span className={styles.home}>
+              {logo ? (
+                // A library image of any size, held to the header's height: next/image is not used
+                // in the design system, which fetches and optimises nothing (`src/components/`).
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  alt=""
+                  className={styles.logo}
+                  src={logo.src}
+                  {...(logo.srcSet ? { srcSet: logo.srcSet, sizes: '160px' } : {})}
+                  {...(logo.width ? { width: logo.width } : {})}
+                  {...(logo.height ? { height: logo.height } : {})}
+                />
+              ) : null}
+              <SiteName name={siteName} />
+            </span>
+          </Link>
+          {secondLine ? <SecondLine line={secondLine} placement="desktop" /> : null}
+        </div>
+        <PhoneMenu closeLabel={ui().close} openLabel={ui().menu}>
+          {/*
+           * ON A PHONE the second line and the search icon wait at the top of the open menu
+           * (Jason, 2026-12-11), so the closed header is the name and the hamburger alone. The
+           * wide screen shows its own copies, each where it reads in order; CSS shows one of each.
+           */}
+          <div className={styles.phoneTop}>
+            {secondLine ? <SecondLine line={secondLine} placement="phone" /> : <span />}
+            <SearchOpener dialogId={SEARCH_DIALOG} label={ui().searchThisSite} placement="phone" />
+          </div>
           <MenuList
             currentPath={currentPath}
-            label={utilityLabel}
-            links={utility}
+            label={primaryLabel}
+            links={primary}
             locale={locale}
-            variant="quick"
+            variant="pills"
           />
-          <LanguageSwitcher currentPath={currentPath} locale={locale} locales={locales} />
-          <SearchOpener dialogId={SEARCH_DIALOG} label={ui().searchThisSite} placement="desktop" />
-        </div>
-      </PhoneMenu>
-    </div>
-    {/* The search box, over the page (Jason, 2026-12-10): a GET form to the results page. */}
-    <SearchDialog closeLabel={ui().close} id={SEARCH_DIALOG} title={ui().searchThisSite}>
-      <SearchForm
-        action={localizedPath(SEARCH_PATH, locale)}
-        autoFocus
-        fullWidth
-        id="site-search"
-        landmark={ui().siteSearch}
-      />
-    </SearchDialog>
-  </header>
-)
+          <div className={styles.tools}>
+            <MenuList
+              currentPath={currentPath}
+              label={utilityLabel}
+              links={utility}
+              locale={locale}
+              schoolsDialogId={schoolsLink ? SCHOOLS_DIALOG : null}
+              variant="quick"
+            />
+            <LanguageSwitcher currentPath={currentPath} locale={locale} locales={locales} />
+            <SearchOpener
+              dialogId={SEARCH_DIALOG}
+              label={ui().searchThisSite}
+              placement="desktop"
+            />
+          </div>
+        </PhoneMenu>
+      </div>
+      {/* The search box, over the page (Jason, 2026-12-10): a GET form to the results page. */}
+      <Overlay closeLabel={ui().close} id={SEARCH_DIALOG} title={ui().searchThisSite}>
+        <SearchForm
+          action={localizedPath(SEARCH_PATH, locale)}
+          autoFocus
+          fullWidth
+          id="site-search"
+          landmark={ui().siteSearch}
+        />
+      </Overlay>
+      {schoolsLink ? (
+        <Overlay closeLabel={ui().close} id={SCHOOLS_DIALOG} title={schoolsLink.label}>
+          <SchoolsList groups={schools} />
+        </Overlay>
+      ) : null}
+    </header>
+  )
+}

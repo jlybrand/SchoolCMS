@@ -1,3 +1,5 @@
+import { ChevronDown, Globe } from 'lucide-react'
+
 import { ui } from '@/lib/request-ui'
 import { Link } from '@/components/Link'
 import type { Locale } from '@/content/types'
@@ -77,36 +79,8 @@ export const LanguageSwitcher = ({
   )
 }
 
-const GlobeIcon = () => (
-  <svg
-    aria-hidden="true"
-    className={styles.icon}
-    fill="none"
-    focusable="false"
-    height="18"
-    stroke="currentColor"
-    strokeWidth="2"
-    viewBox="0 0 24 24"
-    width="18"
-  >
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z" />
-  </svg>
-)
+/** Lucide's (Jason, 2026-12-11), silent: the button is named by the language it shows. */
+const GlobeIcon = () => <Globe aria-hidden="true" className={styles.icon} size={18} />
 
 /** Points down: it opens below, in either direction. */
-const ChevronIcon = () => (
-  <svg
-    aria-hidden="true"
-    className={styles.chevron}
-    fill="none"
-    focusable="false"
-    height="14"
-    stroke="currentColor"
-    strokeWidth="2"
-    viewBox="0 0 24 24"
-    width="14"
-  >
-    <path d="M6 9l6 6 6-6" />
-  </svg>
-)
+const ChevronIcon = () => <ChevronDown aria-hidden="true" className={styles.chevron} size={16} />

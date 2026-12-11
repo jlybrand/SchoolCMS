@@ -1141,6 +1141,39 @@ start, this is a new table — pure expand.
   `PayloadComponent not found in importMap` for `GlobalViewRedirect` and the redirect silently
   does nothing; no test fails.
 
+### "Our schools" — a quick link that opens a list (Bold Plus 3b-2, 2026-12-10)
+
+A quick link may be **Our schools** instead of a page or an address (`linkType: 'schools'`, offered
+by `linkFields({ ourSchools: true })` on the `utility` menu only; no address, no new tab). It opens
+a full-screen list of every active school, grouped by the levels it serves.
+
+| Piece                                           | Does                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `toNavigation` (`src/content/menus.ts`)         | A `schools` row in `utility` → `{ kind: 'schools', id, label }` (`SchoolsLink`), in its place; dropped in `primary` / `footer` |
+| `groupSchools` (`src/content/school-groups.ts`) | Pure. Tenant rows → `SchoolGroup[]`: Elementary, Middle, High, then Other (no level ticked); district left out; A to Z         |
+| `listSchoolGroups` (`src/content/tenants.ts`)   | Active tenants with `gradesServed` → `groupSchools`; each school's `href` is its origin + `localizedPath('/', locale)`         |
+| `SiteFrame` (`.../[locale]/site.tsx`)           | Calls `listSchoolGroups` only when `navigation.utility.some(isSchoolsLink)`; passes `schools` to `SiteHeader`                  |
+| `MenuList` `schoolsDialogId`                    | Renders a `SchoolsLink` as `DialogButton` (`aria-haspopup="dialog"`, `showModal()`); with no id the entry is left out          |
+| `SiteHeader` / `Overlay`                        | The same native `<dialog>` as search (renamed from `SearchDialog`); title = the link's words (h2), one h3 section per level    |
+| `Tenants` `afterChange`                         | `revalidateAllSites` — every site lists every school, so any tenant change reaches all of them                                 |
+
+The button is an outlined pill in the site's color with Lucide's `School` icon (`lucide-react`,
+exact-pinned; the header's Search / Menu / X are Lucide too, `aria-hidden`, the button named by
+its words or `aria-label`).
+
+**Phone header (Jason, 2026-12-11):** closed, it shows the name and the hamburger only. A name
+ending in a level splits onto two lines (`splitSchoolName`, `src/lib/school-name.ts`: "Summerville" /
+"High School"; CSS-only break, one text). The second line and the search icon sit at the top of
+the open panel (`.phoneTop`); each exists twice (`data-placement` phone / desktop) and CSS shows one.
+
+Levels come from `tenants.gradesServed` (already ticked for alerts by level), so there is no new
+field; a K–8 is listed under both Elementary and Middle. No schools, or no such link: no button and
+no dialog. The level headings are `ui()` words (`elementarySchools` … `otherSchools`); school names
+are not translated. Seed: the district's quick links hold it; School A is middle + high, School B
+elementary. Locked by `tests/unit/menus.test.ts`, `tests/unit/content/school-groups.test.ts`,
+`tests/unit/components/site-chrome.test.tsx`, `tests/e2e/site-header.spec.ts` and the
+`OurSchoolsOpen` story under the component axe gate.
+
 ---
 
 ## 22. Theme — a school's two colors, contrast-checked twice

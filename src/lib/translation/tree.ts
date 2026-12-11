@@ -201,7 +201,8 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
 
 /** A site's menus: each link's label (Phase 7 PR 2b). Addresses and the new-tab flag stay. */
 export const mapNavigation = (nav: Navigation, fn: TextFn): Navigation => {
-  const menu = (links: MenuLink[]) => links.map((link) => ({ ...link, label: fn(link.label) }))
+  const menu = <L extends { label: string }>(links: L[]) =>
+    links.map((link) => ({ ...link, label: fn(link.label) }))
   return { primary: menu(nav.primary), utility: menu(nav.utility), footer: menu(nav.footer) }
 }
 
