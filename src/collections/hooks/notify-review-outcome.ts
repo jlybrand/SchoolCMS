@@ -26,7 +26,9 @@ type Message = { to: string; subject: string; text: string; html: string }
 
 export type NotifyDeps = {
   /** The collection the hook is registered on — the edit link and the email's wording. */
-  collection: 'pages' | 'posts'
+  collection: 'pages' | 'posts' | 'school-leaders'
+  /** What the email calls it, for a document with no title of its own (a list of administrators). */
+  titleFor?: (doc: Record<string, unknown>) => string
   send: (message: Message, req: PayloadRequest) => Promise<unknown>
   serverUrl: string
   recipientFor: (userId: string, req: PayloadRequest) => Promise<string | null>
@@ -64,7 +66,11 @@ export const makeNotifyReviewOutcome =
       const email = outcomeEmail({
         outcome,
         noun,
-        title: typeof doc.title === 'string' ? doc.title : `Your ${noun}`,
+        title: deps.titleFor
+          ? deps.titleFor(doc)
+          : typeof doc.title === 'string'
+            ? doc.title
+            : `Your ${noun}`,
         school: school?.name ?? 'your school',
         pageUrl:
           path === null

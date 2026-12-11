@@ -137,6 +137,26 @@ describe('the district digest', () => {
     expect(message.text).toContain('Book fair (post) — School A')
   })
 
+  it('a school’s administrators waiting are in the same digest (Jason, 2026-12-11)', async () => {
+    await payload.create({
+      collection: 'school-leaders',
+      data: {
+        tenant: f.tenantA,
+        leaders: [{ name: 'New principal', title: 'principal' }],
+        reviewState: 'submitted',
+      } as never,
+      draft: true,
+      user: f.managerA,
+      overrideAccess: false,
+    })
+    const send = spySend()
+
+    await runDistrictDigest(await req(), DIGEST_HOUR)
+
+    const [message] = send.mock.calls[0]!
+    expect(message.text).toContain('- Administrators — School A')
+  })
+
   it('school managers are never mailed the district digest', async () => {
     await sendPage('Lunch menu')
     const send = spySend()

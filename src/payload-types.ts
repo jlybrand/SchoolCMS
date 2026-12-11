@@ -77,6 +77,7 @@ export interface Config {
     calendars: Calendar;
     events: Event;
     navigation: Navigation;
+    'school-leaders': SchoolLeader;
     theme: Theme;
     settings: Setting;
     alerts: Alert;
@@ -108,6 +109,7 @@ export interface Config {
     calendars: CalendarsSelect<false> | CalendarsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
+    'school-leaders': SchoolLeadersSelect<false> | SchoolLeadersSelect<true>;
     theme: ThemeSelect<false> | ThemeSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
     alerts: AlertsSelect<false> | AlertsSelect<true>;
@@ -1145,6 +1147,37 @@ export interface Navigation {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "school-leaders".
+ */
+export interface SchoolLeader {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * In the order they appear on the website — the principal first. Drag to reorder.
+   */
+  leaders?:
+    | {
+        name: string;
+        title: 'principal' | 'assistant-principal' | 'other';
+        otherTitle?: string | null;
+        /**
+         * From your school’s files. Upload it first with “Upload a file”.
+         */
+        photo?: (number | null) | Resource;
+        email?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  reviewState?: ('editing' | 'submitted' | 'changes-requested' | 'scheduled') | null;
+  reviewNote?: string | null;
+  submittedAt?: string | null;
+  submittedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "theme".
  */
 export interface Theme {
@@ -1611,6 +1644,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'navigation';
         value: number | Navigation;
+      } | null)
+    | ({
+        relationTo: 'school-leaders';
+        value: number | SchoolLeader;
       } | null)
     | ({
         relationTo: 'theme';
@@ -2167,6 +2204,30 @@ export interface NavigationSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "school-leaders_select".
+ */
+export interface SchoolLeadersSelect<T extends boolean = true> {
+  tenant?: T;
+  leaders?:
+    | T
+    | {
+        name?: T;
+        title?: T;
+        otherTitle?: T;
+        photo?: T;
+        email?: T;
+        id?: T;
+      };
+  reviewState?: T;
+  reviewNote?: T;
+  submittedAt?: T;
+  submittedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

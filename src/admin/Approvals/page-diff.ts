@@ -1,6 +1,7 @@
 import { toRichText } from '@/content/rich-text'
 import { sameComponent } from '@/access/school-layout'
 import { postPath } from '@/lib/post-url'
+import { leaderTitle } from '@/lib/school-leaders'
 import type { RichTextBlock, RichTextInline } from '@/content/types'
 
 /**
@@ -475,3 +476,81 @@ export const diffLayout = (live: unknown, proposed: unknown): SectionsDiff =>
 /** The same diff over an announcement's fields; the district-only ones are absent, as on pages. */
 export const diffPost = (live: Doc | null, proposed: Doc): PageDiff =>
   diffFields(POST_FIELDS, live, proposed)
+
+// ---------------------------------------------------------------------------------------------
+// A school's administrators (Jason, 2026-12-11: the first school task form)
+// ---------------------------------------------------------------------------------------------
+
+type Leader = Record<string, unknown>
+
+const leadersOf = (doc: Doc | null): Leader[] =>
+  doc && Array.isArray(doc.leaders)
+    ? (doc.leaders as unknown[]).filter(
+        (row): row is Leader => typeof row === 'object' && row !== null && !Array.isArray(row),
+      )
+    : []
+
+const relId = (value: unknown): string | null =>
+  value === null || value === undefined || value === ''
+    ? null
+    : typeof value === 'object'
+      ? String((value as { id?: unknown }).id ?? '')
+      : String(value)
+
+/** What a person's line compares, in the words it reports a change in. */
+const LEADER_PARTS: { word: string; of: (row: Leader) => string | null }[] = [
+  { word: 'name', of: (row) => textOf(row.name) },
+  { word: 'title', of: (row) => leaderTitle(row) },
+  { word: 'photo', of: (row) => relId(row.photo) },
+  { word: 'email', of: (row) => textOf(row.email) },
+]
+
+/**
+ * The list as the queue shows it: one line per person who was added, removed, changed or moved —
+ * their title as the kind, their name as what it says, the same lines a page's sections use.
+ */
+export const diffLeaders = (live: Doc | null, proposed: Doc): PageDiff => {
+  const before = leadersOf(live)
+  const after = leadersOf(proposed)
+  const idOfRow = (row: Leader) => (row.id === undefined || row.id === null ? null : String(row.id))
+  const byId = new Map(
+    before.flatMap((row) => (idOfRow(row) ? [[idOfRow(row)!, row] as const] : [])),
+  )
+  const afterIds = new Set(after.map(idOfRow).filter((id): id is string => id !== null))
+  const moved = movedIds(
+    before.map(idOfRow).filter((id): id is string => id !== null),
+    after.map(idOfRow).filter((id): id is string => id !== null),
+  )
+
+  const changes: SectionChange[] = []
+  let unchanged = 0
+  const line = (change: SectionChange['change'], row: Leader, summary?: string) =>
+    changes.push({
+      change,
+      kind: leaderTitle(row) ?? 'Administrator',
+      summary: summary ?? textOf(row.name) ?? '',
+      where: null,
+      words: null,
+    })
+
+  for (const row of before) {
+    const id = idOfRow(row)
+    if (id === null || !afterIds.has(id)) line('removed', row)
+  }
+  for (const row of after) {
+    const id = idOfRow(row)
+    const was = id === null ? undefined : byId.get(id)
+    if (!was) {
+      line('added', row)
+      continue
+    }
+    const changed = LEADER_PARTS.filter((part) => part.of(was) !== part.of(row)).map((p) => p.word)
+    if (changed.length > 0)
+      line('changed', row, `${textOf(row.name) ?? ''} — ${changed.join(', ')}`)
+    else if (moved.has(id!)) line('moved', row)
+    else unchanged += 1
+  }
+
+  const diff: PageDiff = { isNew: live === null, fields: [], body: null }
+  return changes.length === 0 ? diff : { ...diff, sections: { changes, unchanged } }
+}

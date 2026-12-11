@@ -18,6 +18,7 @@ import { TranslationOverrides } from './collections/TranslationOverrides'
 import { TranslationVerifications } from './collections/TranslationVerifications'
 import { Languages } from './globals/Languages'
 import { Navigation } from './collections/Navigation'
+import { SchoolLeaders } from './collections/SchoolLeaders'
 import { SCHEDULE_CRON } from './lib/schedule-step'
 import { Pages } from './collections/Pages'
 import { People } from './collections/People'
@@ -185,6 +186,7 @@ export default buildConfig({
     Calendars,
     Events,
     Navigation,
+    SchoolLeaders,
     Theme,
     Settings,
     Alerts,
@@ -292,6 +294,8 @@ export default buildConfig({
         navigation: { isGlobal: true },
         theme: { isGlobal: true },
         settings: { isGlobal: true },
+        /** A school's administrators, one list per site (Jason, 2026-12-11). */
+        'school-leaders': { isGlobal: true },
       },
     }),
     /** The site search index (Phase 6 D) — see src/collections/search-index.ts. */

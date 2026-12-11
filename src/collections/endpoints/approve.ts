@@ -27,7 +27,8 @@ import { checkPostDates, type PostDates, type PostDatesInput } from '@/lib/post-
 export type ApproveResult = { ok: true } | { ok: false; reason: ApprovalRefusal | 'not-found' }
 
 /** The collections that go through review (`04` §4.1). */
-export type ReviewedCollection = 'pages' | 'posts'
+/** …and a school's administrators (Jason, 2026-12-11: the first school task form). */
+export type ReviewedCollection = 'pages' | 'posts' | 'school-leaders'
 
 type LatestVersion = { token: VersionToken; version: Record<string, unknown> }
 
