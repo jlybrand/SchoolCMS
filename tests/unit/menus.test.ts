@@ -156,3 +156,39 @@ describe('toNavigation — links to a page', () => {
     expect(nav.primary).toEqual([])
   })
 })
+
+/**
+ * "OUR SCHOOLS" (Jason, 2026-12-10; Bold Plus 3b-2): a quick link that opens a full-screen list of
+ * every school, grouped by level, instead of going to an address. Quick links only — the header's
+ * main menu and the footer have no overlay to open.
+ */
+describe('toNavigation — the Our schools quick link', () => {
+  const schools = (label: unknown = 'Our schools') => ({
+    id: 'row-schools',
+    label,
+    linkType: 'schools',
+    href: '/stale',
+  })
+
+  it('maps to a schools link, in its place among the quick links, with no address', () => {
+    const nav = toNavigation({
+      utility: [
+        item('Staff email', 'https://outlook.office.com'),
+        schools(),
+        item('Jobs', '/jobs'),
+      ],
+    })
+    expect(nav.utility.map((link) => link.label)).toEqual(['Staff email', 'Our schools', 'Jobs'])
+    expect(nav.utility[1]).toEqual({ kind: 'schools', id: 'row-schools', label: 'Our schools' })
+  })
+
+  it('is dropped from the main menu and the footer', () => {
+    const nav = toNavigation({ primary: [schools()], footer: [schools()] })
+    expect(nav.primary).toEqual([])
+    expect(nav.footer).toEqual([])
+  })
+
+  it('needs words — a button with no name is dropped', () => {
+    expect(toNavigation({ utility: [schools('  ')] }).utility).toEqual([])
+  })
+})

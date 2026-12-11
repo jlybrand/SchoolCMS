@@ -1,7 +1,7 @@
 import { toSafeHref } from '@/lib/href'
 
 import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
-import type { MenuLink, Navigation } from './types'
+import type { MenuLink, Navigation, QuickLink } from './types'
 
 /**
  * Payload `navigation` row -> DD2 menus (`03` §5, `02` §11).
@@ -48,15 +48,29 @@ const hrefOf = (row: Row, paths: PagePaths): string | null => {
   return toSafeHref(row.href)
 }
 
-const toMenu = (value: unknown, menu: MenuName, paths: PagePaths): MenuLink[] => {
+function toMenu(value: unknown, menu: 'utility', paths: PagePaths): QuickLink[]
+function toMenu(value: unknown, menu: Exclude<MenuName, 'utility'>, paths: PagePaths): MenuLink[]
+function toMenu(value: unknown, menu: MenuName, paths: PagePaths): QuickLink[] {
   if (!Array.isArray(value)) return []
 
-  const links: MenuLink[] = []
+  const links: QuickLink[] = []
 
   value.forEach((row, index) => {
     if (!isRow(row)) return
 
     const label = str(row.label)
+
+    /**
+     * "Our schools" (Jason, 2026-12-10): a quick link that opens the list of schools rather than
+     * going anywhere. Only the quick links can hold one — the field offers it nowhere else — and a
+     * row that arrived elsewhere by another route is dropped, not turned into a dead link.
+     */
+    if (row.linkType === 'schools') {
+      if (menu === 'utility' && label !== null) {
+        links.push({ kind: 'schools', id: str(row.id) ?? `${menu}-${index}`, label })
+      }
+      return
+    }
     /**
      * Checked HERE as well as by the field validator. Validation tells the editor; this is
      * what keeps an unsafe destination off the site when the row arrived by a route that

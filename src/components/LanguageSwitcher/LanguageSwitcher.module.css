@@ -14,9 +14,10 @@
   gap: var(--space-2xs);
   min-block-size: 2.75rem;
   padding-block: var(--space-2xs);
-  padding-inline: var(--space-xs);
+  padding-inline: var(--space-sm);
   border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
+  /* An outlined pill, as in the Bold Plus design (Jason, 2026-12-11). */
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   cursor: pointer;
   list-style: none;

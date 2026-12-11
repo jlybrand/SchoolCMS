@@ -32,15 +32,27 @@
 }
 
 .brand {
-  display: flex;
+  /*
+   * Two columns — the logo's, then the name's — so the second line starts where the NAME starts,
+   * not under the logo (Jason, 2026-12-11). The link home and its contents share them (subgrid);
+   * with no logo the first column is empty and takes no room.
+   */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 0.125rem;
+  align-content: center;
   /*
    * Takes what the search and Menu buttons leave, and WRAPS the name within it — a long name must
    * never push the Menu button off the top row (seen 2026-12-10 with "Dorchester District Two").
    */
   flex: 1 1 0;
-  flex-direction: column;
-  gap: 0.125rem;
   min-inline-size: 0;
+}
+
+.brand > a {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
 .brand a {
@@ -52,16 +64,19 @@
   text-decoration: underline;
 }
 
-/* The link home: the logo, then the name. */
+/* The link home: the logo, then the name, each in its column. */
 .home {
-  display: inline-flex;
-  gap: var(--space-sm);
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
 }
 
 /* Held to the header's height, its width following (Jason, 2026-11-18). */
 .logo {
   display: block;
+  grid-column: 1;
+  margin-inline-end: var(--space-sm);
   inline-size: auto;
   max-inline-size: 8rem;
   block-size: auto;
@@ -69,20 +84,28 @@
 }
 
 .name {
+  grid-column: 2;
   font-size: var(--font-size-site-name);
   font-weight: var(--font-weight-heavy);
   line-height: var(--line-height-tight);
   letter-spacing: var(--letter-spacing-tight);
 }
 
+/* A school's level on its own line on a phone (Jason, 2026-12-11); in line on a wide screen. */
+.nameLevel {
+  display: block;
+}
+
 /* The optional smaller line under the name (Site settings → Header). */
 .secondLine {
+  grid-column: 2;
   color: var(--color-text-muted);
   font-size: var(--font-size-base);
   line-height: var(--line-height-heading);
 }
 
-.brand .secondLine a {
+.brand .secondLine a,
+.phoneTop .secondLine a {
   color: inherit;
   text-decoration: underline;
 }
@@ -108,9 +131,9 @@
 }
 
 /*
- * ON A PHONE: a hamburger, with a small search icon under it — plain icons, no fill (Jason,
- * 2026-12-10: "hamburger only with a small search icon beneath, no pill needed for either").
- * Each still a 44px / 36px target.
+ * ON A PHONE: a hamburger alone — a plain icon, no fill (Jason, 2026-12-10: "hamburger only … no
+ * pill"); a 44px target. The search icon and the second line wait at the top of the open menu
+ * (Jason, 2026-12-11).
  */
 .phoneControls {
   display: flex;
@@ -133,17 +156,21 @@
   cursor: pointer;
 }
 
-.searchButton[data-placement='phone'] {
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text);
+.menuButton:hover {
+  background: var(--color-brand-tint);
 }
 
-.menuButton:hover,
-.searchButton[data-placement='phone']:hover {
-  background: var(--color-brand-tint);
+/* The top of the open phone menu: the second line at the start, the search icon at the end. */
+.phoneTop {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* On a phone the brand shows the name alone; its second line is in the menu. */
+.secondLine[data-placement='desktop'] {
+  display: none;
 }
 
 .searchButton:focus-visible,
@@ -191,6 +218,10 @@
 
 /* THE WIDE LAYOUT: one row, the panel always open in it, no Menu button. */
 @media (min-width: 64rem) {
+  .nameLevel {
+    display: inline;
+  }
+
   .header {
     position: static;
   }
@@ -209,8 +240,13 @@
     max-inline-size: 10rem;
   }
 
-  .phoneControls {
+  .phoneControls,
+  .phoneTop {
     display: none;
+  }
+
+  .secondLine[data-placement='desktop'] {
+    display: inline;
   }
 
   .searchButton[data-placement='desktop'] {
@@ -232,7 +268,7 @@
   }
 
   /* The main menu takes the middle of the row, its pills centered in it (Bold Plus). */
-  .panel > nav:first-child {
+  .panel > nav {
     flex: 1 1 auto;
   }
 
@@ -241,9 +277,14 @@
     justify-content: center;
   }
 
+  /*
+   * At the END of the row even when there is no main menu to fill the middle — a site whose menu
+   * is empty still has its tools at the end, not against its name (seen 2026-12-11).
+   */
   .tools {
     flex-direction: row;
     align-items: center;
+    margin-inline-start: auto;
   }
 }
 
@@ -301,4 +342,42 @@
 
 .closeButton:hover {
   background: var(--color-page);
+}
+
+/*
+ * THE LIST OF SCHOOLS (Jason, 2026-12-10; Bold Plus 3b-2) — in the same overlay, wider than the
+ * search box: the levels side by side where they fit, one under another on a phone. A grid with
+ * no side, so it mirrors for right-to-left with no rule of its own.
+ */
+.dialogBox:has(.schools) {
+  inline-size: min(100% - 2 * var(--page-gutter), 72rem);
+}
+
+.schools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-lg) var(--space-xl);
+}
+
+.schoolsLevel {
+  margin-block: 0 var(--space-sm);
+  padding-block-end: var(--space-2xs);
+  border-block-end: 2px solid var(--color-brand);
+  font-size: var(--font-size-card);
+  font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-heading);
+}
+
+.schoolsList {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 2.5.8: each school a 24px+ target. */
+.schoolsList a {
+  display: inline-block;
+  padding-block: var(--space-2xs);
 }

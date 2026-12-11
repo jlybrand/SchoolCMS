@@ -1066,7 +1066,7 @@ export interface Navigation {
       }[]
     | null;
   /**
-   * Small links above the main menu — staff email, the parent portal.
+   * Small links above the main menu — staff email, the parent portal. "Our schools" opens a list of every school, by level.
    */
   utility?:
     | {
@@ -1074,7 +1074,7 @@ export interface Navigation {
          * What the link says. Name the destination — "Lunch menus", never "Click here" (WCAG 2.4.4).
          */
         label: string;
-        linkType?: ('page' | 'address') | null;
+        linkType?: ('page' | 'address' | 'schools') | null;
         /**
          * Keeps working if the page is renamed or moved.
          */

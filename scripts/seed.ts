@@ -78,8 +78,21 @@ const words = (blocks: ReturnType<typeof block>[]) =>
 
 const TENANTS = [
   { name: 'DD2 District', slug: 'district', hostname: 'localhost', type: 'district' as const },
-  { name: 'School A', slug: 'school-a', hostname: 'a.localhost', type: 'school' as const },
-  { name: 'School B', slug: 'school-b', hostname: 'b.localhost', type: 'school' as const },
+  {
+    name: 'School A',
+    slug: 'school-a',
+    hostname: 'a.localhost',
+    type: 'school' as const,
+    // The levels a school serves — alerts by level, and the "Our schools" list (Jason, 2026-12-10).
+    gradesServed: { elementary: false, middle: true, high: true },
+  },
+  {
+    name: 'School B',
+    slug: 'school-b',
+    hostname: 'b.localhost',
+    type: 'school' as const,
+    gradesServed: { elementary: true, middle: false, high: false },
+  },
 ]
 
 /**
@@ -333,6 +346,10 @@ const run = async () => {
               href: 'https://outlook.office.com',
               newTab: true,
             },
+            // The district's list of every school, by level (Jason, 2026-12-10).
+            ...(tenant.type === 'district'
+              ? [{ label: 'Our schools', linkType: 'schools' as const }]
+              : []),
           ],
           footer: [{ label: `About ${tenant.name}`, linkType: 'address', href: '/about' }],
         },

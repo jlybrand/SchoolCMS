@@ -8,16 +8,18 @@ import { MAIN_CONTENT_ID } from '@/components/SkipLink'
 import { getAlerts } from '@/content/alerts'
 import { getNavigation } from '@/content/navigation'
 import { getSettings } from '@/content/settings'
-import { getTenantByHostname, listActiveTenants } from '@/content/tenants'
+import { getTenantByHostname, listActiveTenants, listSchoolGroups } from '@/content/tenants'
 import { getUiStrings, translateAlerts, translateNavigation } from '@/content/translate'
 import { setUi } from '@/lib/request-ui'
 import { siteOrigin } from '@/lib/seo'
-import type {
-  AlertPageRef,
-  ContentContext,
-  Navigation,
-  SiteSettings,
-  Tenant,
+import {
+  isSchoolsLink,
+  type AlertPageRef,
+  type ContentContext,
+  type Navigation,
+  type SchoolGroup,
+  type SiteSettings,
+  type Tenant,
 } from '@/content/types'
 
 /**
@@ -119,6 +121,10 @@ export const SiteFrame = async ({
         })
       : Promise.resolve(null),
   ])
+  // Every school, by level — read only when the quick links hold "Our schools" (Jason, 2026-12-10).
+  const schools: SchoolGroup[] = navigation.utility.some(isSchoolsLink)
+    ? await listSchoolGroups(site.ctx.locale)
+    : []
   return (
     <>
       {/* Above the header: what a visitor must know first (`04` §3.4). */}
@@ -129,6 +135,7 @@ export const SiteFrame = async ({
         secondLine={secondLine ? { text: secondLine, href: district } : null}
         primary={navigation.primary}
         utility={navigation.utility}
+        schools={schools}
         currentPath={currentPath}
         locale={site.ctx.locale}
         locales={site.settings.enabledLocales}

@@ -3,7 +3,9 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { normalizeHostname } from '@/lib/tenant'
-import type { Tenant } from './types'
+
+import { groupSchools } from './school-groups'
+import type { SchoolGroup, Tenant } from './types'
 
 /**
  * Tenant lookups — the first function in the content-access layer (`02` §11, ADR-5).
@@ -93,4 +95,26 @@ export const listActiveTenants = async (): Promise<Tenant[]> => {
   })
 
   return (docs as PayloadTenant[]).map(toDomain)
+}
+
+/**
+ * Every active school, grouped by level, for the "Our schools" quick link (Jason, 2026-12-10;
+ * Bold Plus 3b-2). Read only when a site's quick links hold one (`SiteFrame`).
+ *
+ * The grouping is the pure `groupSchools`; this is the query. Hidden sites are not listed — a site
+ * not yet live is not a school a family can visit.
+ */
+export const listSchoolGroups = async (locale: string): Promise<SchoolGroup[]> => {
+  const payload = await getPayload({ config })
+
+  const { docs } = await payload.find({
+    collection: 'tenants',
+    where: { status: { equals: 'active' } },
+    limit: 1000,
+    depth: 0,
+    overrideAccess: true,
+    select: { name: true, hostname: true, type: true, gradesServed: true },
+  })
+
+  return groupSchools(docs, locale)
 }

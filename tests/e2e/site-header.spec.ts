@@ -27,8 +27,11 @@ test.describe('on a phone', () => {
     await expect(menu).toBeVisible()
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
     await expect(banner.getByRole('navigation', { name: 'Main' })).toBeHidden()
+    // Closed: the name and the hamburger alone — search waits in the menu (Jason, 2026-12-11).
+    await expect(banner.getByRole('button', { name: 'Search this site' })).toBeHidden()
 
     await menu.click()
+    await expect(banner.getByRole('button', { name: 'Search this site' })).toBeVisible()
     const close = banner.getByRole('button', { name: 'Close' })
     await expect(close).toHaveAttribute('aria-expanded', 'true')
     await expect(banner.getByRole('navigation', { name: 'Main' })).toBeVisible()
@@ -60,5 +63,53 @@ test.describe('on a wide screen', () => {
     await expect(banner.getByRole('button', { name: 'Menu' })).toBeHidden()
     await expect(banner.getByRole('button', { name: 'Search this site' })).toBeVisible()
     await expectNoBlockingViolations(page, 'header')
+  })
+})
+
+/**
+ * "OUR SCHOOLS" (Jason, 2026-12-10; Bold Plus 3b-2): the district's quick link opens a full-screen
+ * list of every school, grouped by level; each school links to its own site. The seed gives the
+ * district the link, School A middle and high, School B elementary.
+ */
+test.describe('the Our schools quick link', () => {
+  test.use({ baseURL: `http://localhost:${PORT}`, viewport: { width: 1440, height: 900 } })
+
+  test('@a11y opens every school by level over the page; Escape closes it, focus back on the link', async ({
+    page,
+  }) => {
+    await page.goto('/about')
+    const opener = page
+      .getByRole('navigation', { name: 'Quick links' })
+      .getByRole('button', { name: 'Our schools' })
+    await opener.click()
+
+    const dialog = page.getByRole('dialog', { name: 'Our schools' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('heading', { level: 3 })).toHaveText([
+      'Elementary schools',
+      'Middle schools',
+      'High schools',
+    ])
+    const elementary = dialog.getByRole('region', { name: 'Elementary schools' })
+    await expect(elementary.getByRole('link')).toHaveText(['School B'])
+    await expect(dialog.getByRole('region', { name: 'High schools' }).getByRole('link')).toHaveText(
+      ['School A'],
+    )
+    await expect(dialog.getByRole('link', { name: 'School A' }).first()).toHaveAttribute(
+      'href',
+      'http://a.localhost/',
+    )
+    await expectNoBlockingViolations(page, '#our-schools-dialog')
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(opener).toBeFocused()
+  })
+
+  test('a school’s quick links have no Our schools button — the seed gives it to the district only', async ({
+    page,
+  }) => {
+    await page.goto('http://a.localhost:' + PORT + '/about')
+    await expect(page.getByRole('button', { name: 'Our schools' })).toHaveCount(0)
   })
 })

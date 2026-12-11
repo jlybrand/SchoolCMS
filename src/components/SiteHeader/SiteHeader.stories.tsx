@@ -112,3 +112,48 @@ export const SecondLineLinksToTheDistrict: Story = {
 export const OnAPhone: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 }
+
+/**
+ * "Our schools" (Jason, 2026-12-10; Bold Plus 3b-2): a quick link that opens every school, by
+ * level, over the whole screen. `OurSchoolsOpen` opens it, so the axe gate checks the list.
+ */
+export const OurSchools: Story = {
+  args: {
+    siteName: 'DDTwo',
+    utility: [...utility, { kind: 'schools', id: 'schools', label: 'Our schools' }],
+    schools: [
+      {
+        level: 'elementary',
+        schools: [
+          { id: 'a', name: 'Beech Hill Elementary', href: 'https://bhe.example.org/' },
+          { id: 'b', name: 'Givhans School of Discovery', href: 'https://gsd.example.org/' },
+          { id: 'c', name: 'Knightsville Elementary', href: 'https://kes.example.org/' },
+        ],
+      },
+      {
+        level: 'middle',
+        schools: [
+          { id: 'd', name: 'Alston Middle', href: 'https://ams.example.org/' },
+          { id: 'b', name: 'Givhans School of Discovery', href: 'https://gsd.example.org/' },
+        ],
+      },
+      {
+        level: 'high',
+        schools: [
+          { id: 'e', name: 'Ashley Ridge High', href: 'https://arh.example.org/' },
+          { id: 'f', name: 'Summerville High', href: 'https://shs.example.org/' },
+        ],
+      },
+    ],
+  },
+}
+
+/** The list open, over the page — the levels side by side on a wide screen, stacked on a phone. */
+export const OurSchoolsOpen: Story = {
+  args: { ...OurSchools.args },
+  play: async ({ canvasElement }) => {
+    canvasElement
+      .querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]:not([aria-label])')
+      ?.click()
+  },
+}

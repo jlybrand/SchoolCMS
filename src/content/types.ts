@@ -86,14 +86,40 @@ export type MenuLink = {
 }
 
 /**
+ * The "Our schools" quick link (Jason, 2026-12-10; Bold Plus 3b-2): a BUTTON among the quick links
+ * that opens a full-screen list of every school, grouped by level (`SchoolGroup`). It has no
+ * address — what it opens is the platform's own list, not a page.
+ */
+export type SchoolsLink = {
+  kind: 'schools'
+  id: string
+  label: string
+}
+
+/** A quick link: an ordinary link, or the button that opens the list of schools. */
+export type QuickLink = MenuLink | SchoolsLink
+
+export const isSchoolsLink = (link: QuickLink): link is SchoolsLink =>
+  'kind' in link && link.kind === 'schools'
+
+/** The levels a school serves (`tenants.gradesServed`); `other` is a school with none ticked. */
+export type SchoolLevel = 'elementary' | 'middle' | 'high'
+
+export type SchoolGroup = {
+  level: SchoolLevel | 'other'
+  /** A to Z. A school serving two levels is in both groups. */
+  schools: { id: string; name: string; href: string }[]
+}
+
+/**
  * A tenant's menus. Every tenant has one — a tenant with no `navigation` row has three empty
  * menus rather than a null, so the header and footer have no missing-data branch.
  */
 export type Navigation = {
   /** The main menu, in the header. */
   primary: MenuLink[]
-  /** Short task links above it — staff email, the parent portal. */
-  utility: MenuLink[]
+  /** Short task links above it — staff email, the parent portal, "Our schools". */
+  utility: QuickLink[]
   footer: MenuLink[]
 }
 
