@@ -94,6 +94,28 @@ adminTest.describe('which site?', () => {
     await page.goto('/admin/choose-site?for=nothing')
     await expect(page).toHaveURL(/\/admin\/?$/, { timeout: 20_000 })
   })
+
+  adminTest(
+    '@a11y Add manually (a school’s administrators) asks too, and opens the site chosen',
+    async ({ page, baseURL }) => {
+      // Under Staff directory in the side menu (Jason, 2026-12-11); its list address asks first.
+      await page.goto('/admin/collections/school-leaders')
+      await expect(page).toHaveURL(/\/admin\/choose-site\?for=leaders$/, { timeout: 20_000 })
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Which site’s administrators?',
+      )
+      await expectNoBlockingViolations(page, '#choose-site')
+
+      // School A's list, or the form for its first one when it has none yet.
+      const listA = await recordId(baseURL, 'school-leaders', 'a.localhost')
+      await choose(
+        page,
+        '/admin/choose-site?for=leaders',
+        'School A',
+        new RegExp(`/school-leaders/${listA ?? 'create'}$`),
+      )
+    },
+  )
 })
 
 schoolTest('a school manager is sent home from "Which site?"', async ({ page }) => {

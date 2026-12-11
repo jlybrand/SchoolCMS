@@ -816,6 +816,12 @@ its access and its approval; the manager's form (1B) and the public section (1C)
 | `district-digest` job                                 | Reads waiting lists too, as "Administrators — School"                                                                                                                                    |
 | Admin menu                                            | Hidden from school managers (`admin.hidden`); they get the task form (1B)                                                                                                                |
 
+**Admin placement (Jason, 2026-12-11):** labelled **Add manually**, under **Staff directory** beside
+Staff and Staff groups; the queue and emails still say "Administrators". Its list address asks
+"Which site's administrators?" first (`SITE_RECORDS.leaders` in `site-records.ts`, the redirect in
+`next.config.mjs`), as Menus and Site settings do — never opening whichever site the tenant box last
+held.
+
 No auto-approval: grants cover pages and announcements (rule 8). Tests:
 `tests/unit/access/school-leaders.test.ts`, `tests/unit/admin/leaders-diff.test.ts`, the
 `school-leaders` block of `tests/integration/tenant-isolation.test.ts` (invariants 1, 2, 4, 5, one
