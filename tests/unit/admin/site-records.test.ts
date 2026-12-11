@@ -17,17 +17,20 @@ import {
  * site's record in place. PURE: the kinds, the addresses, and each site's record.
  */
 
-describe('the two kinds — Colors joined Site settings (Jason, 2026-12-10)', () => {
+describe('the kinds — Colors joined Site settings (Jason, 2026-12-10); Add manually (2026-12-11)', () => {
   it('each names its collection and its words', () => {
     expect(SITE_RECORDS).toEqual({
       menus: { collection: 'navigation', label: 'Menus' },
       settings: { collection: 'settings', label: 'Site settings' },
+      // A school's administrators, added by hand (Jason, 2026-12-11): it asks which site too.
+      leaders: { collection: 'school-leaders', label: 'Add manually' },
     })
   })
 
   it('reads a kind from the address; anything else is none', () => {
     expect(recordKindFrom('settings')).toBe('settings')
     expect(recordKindFrom(['menus', 'settings'])).toBe('menus')
+    expect(recordKindFrom('leaders')).toBe('leaders')
     // The old kind is gone: an old address asking for colors is none.
     expect(recordKindFrom('colors')).toBeNull()
     expect(recordKindFrom('pages')).toBeNull()
@@ -50,6 +53,10 @@ describe('addresses', () => {
     expect(SITE_RECORD_REDIRECTS).toEqual([
       { source: '/admin/collections/navigation', destination: '/admin/choose-site?for=menus' },
       { source: '/admin/collections/settings', destination: '/admin/choose-site?for=settings' },
+      {
+        source: '/admin/collections/school-leaders',
+        destination: '/admin/choose-site?for=leaders',
+      },
       // Colors joined Site settings (Jason, 2026-12-10): the old address asks for the site's settings.
       { source: '/admin/collections/theme', destination: '/admin/choose-site?for=settings' },
     ])

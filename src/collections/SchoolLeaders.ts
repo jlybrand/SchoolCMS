@@ -46,9 +46,14 @@ import { LEADER_TITLES } from '@/lib/school-leaders'
  */
 export const SchoolLeaders: CollectionConfig = {
   slug: 'school-leaders',
-  labels: { singular: 'Administrators', plural: 'Administrators' },
+  /**
+   * "Add manually", under Staff directory (Jason, 2026-12-11): beside the staff CSI brings in, these
+   * are the people a school adds by hand. The queue and the emails still say "Administrators" —
+   * what the district approves.
+   */
+  labels: { singular: 'Staff added manually', plural: 'Add manually' },
   admin: {
-    group: 'Site',
+    group: 'Staff directory',
     /**
      * Out of a school manager's menu: they change their list through the "Update administrators"
      * task (verbs, not collections — `04` §2.1). Read access is untouched; the task reads through it.

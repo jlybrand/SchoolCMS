@@ -15,6 +15,7 @@ import styles from './SiteRecords.module.css'
 const QUESTION: Record<SiteRecordKind, string> = {
   menus: 'Which site’s menus?',
   settings: 'Which site’s settings?',
+  leaders: 'Which site’s administrators?',
 }
 
 /**

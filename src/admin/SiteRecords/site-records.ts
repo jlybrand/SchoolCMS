@@ -12,6 +12,11 @@ import type { SiteChoice } from '@/admin/SitePages/site-pages'
 export const SITE_RECORDS = {
   menus: { collection: 'navigation', label: 'Menus' },
   settings: { collection: 'settings', label: 'Site settings' },
+  /**
+   * A school's administrators, added by hand (Jason, 2026-12-11) — one list per site like the
+   * others, so it asks which site rather than opening whichever the tenant box last held.
+   */
+  leaders: { collection: 'school-leaders', label: 'Add manually' },
 } as const
 
 export type SiteRecordKind = keyof typeof SITE_RECORDS
