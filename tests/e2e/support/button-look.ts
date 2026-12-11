@@ -8,8 +8,19 @@ import { expect, type Locator } from '@playwright/test'
  */
 export type ButtonLook = { cursor: string; background: string }
 
+/**
+ * Read once the button has SETTLED: Payload fades its fill between disabled and active, and a
+ * color read mid-fade compared two in-between shades (seen 2026-12-11: 2.40, 1.24, 1.66 < 3 on
+ * three runs of the same code).
+ */
 export const buttonLook = (button: Locator): Promise<ButtonLook> =>
-  button.evaluate((el) => {
+  button.evaluate(async (el) => {
+    await Promise.all(
+      el
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    )
     const style = getComputedStyle(el)
     return { cursor: style.cursor, background: style.backgroundColor }
   })

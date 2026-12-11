@@ -19,12 +19,24 @@ const SKIP =
   'No SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD — set them in .env and re-run `pnpm run seed`.'
 const BLOCKING = ['critical', 'serious']
 
-const blockingViolations = async (page: Page) =>
-  (
+const blockingViolations = async (page: Page) => {
+  // Once the slide-out has finished sliding: a contrast read mid-animation sees in-between
+  // colors (seen 2026-12-11, flaky color-contrast on the flyout).
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        // Not a spinner's endless loop, which would never finish.
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  )
+  return (
     await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   ).violations
     .filter((v) => BLOCKING.includes(v.impact ?? ''))
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+}
 
 const smallestText = (page: Page, selector: string) =>
   page
