@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import { relationshipIdOf, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { feedNote } from '@/lib/feed-source'
+import { formsTurnedOn, type SchoolFormKey } from '@/lib/school-forms'
 
 import type { FolderOption } from './upload-file'
 
@@ -20,7 +21,7 @@ import type { FolderOption } from './upload-file'
 
 export type SchoolPageRow = {
   id: number | string
-  collection: 'pages' | 'posts' | 'events'
+  collection: 'pages' | 'posts' | 'events' | 'school-leaders'
   title: string
   reviewState: string | null
   updatedAt: string
@@ -30,18 +31,20 @@ export type SchoolPageRow = {
 
 const toRow = (
   doc: Record<string, unknown>,
-  collection: 'pages' | 'posts' | 'events' = 'pages',
+  collection: SchoolPageRow['collection'] = 'pages',
 ): SchoolPageRow => ({
   id: doc.id as number | string,
   collection,
   title:
     typeof doc.title === 'string' && doc.title !== ''
       ? doc.title
-      : collection === 'posts'
-        ? 'Untitled post'
-        : collection === 'events'
-          ? 'Untitled event'
-          : 'Untitled page',
+      : collection === 'school-leaders'
+        ? 'Administrators'
+        : collection === 'posts'
+          ? 'Untitled post'
+          : collection === 'events'
+            ? 'Untitled event'
+            : 'Untitled page',
   reviewState: typeof doc.reviewState === 'string' ? doc.reviewState : null,
   updatedAt: typeof doc.updatedAt === 'string' ? doc.updatedAt : '',
   linked: doc.linkMode === 'redirect' || doc.linkMode === 'reuse',
@@ -75,7 +78,7 @@ export const listSchoolPages = async (req: PayloadRequest): Promise<SchoolPageRo
  */
 export const listMySubmissions = async (req: PayloadRequest): Promise<SchoolPageRow[]> => {
   if (!req.user) return []
-  const mine = async (collection: 'pages' | 'posts') => {
+  const mine = async (collection: 'pages' | 'posts' | 'school-leaders') => {
     const result = await req.payload.find({
       collection,
       req,
@@ -92,11 +95,18 @@ export const listMySubmissions = async (req: PayloadRequest): Promise<SchoolPage
           { reviewState: { in: ['submitted', 'changes-requested', 'scheduled'] } },
         ],
       },
-      select: { title: true, reviewState: true, updatedAt: true },
+      select: (collection === 'school-leaders'
+        ? { reviewState: true, updatedAt: true }
+        : { title: true, reviewState: true, updatedAt: true }) as never,
     })
     return result.docs.map((doc) => toRow(doc as unknown as Record<string, unknown>, collection))
   }
-  const rows = [...(await mine('pages')), ...(await mine('posts'))]
+  const rows = [
+    ...(await mine('pages')),
+    ...(await mine('posts')),
+    // A school's administrators (Jason, 2026-12-11).
+    ...(await mine('school-leaders')),
+  ]
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20)
 }
 
@@ -305,4 +315,24 @@ export const getMyFile = async (req: PayloadRequest, id: string): Promise<MyFile
     doc as unknown as Record<string, unknown>,
     new Map(folders.map((f) => [String(f.id), f.label])),
   )
+}
+
+/**
+ * The school forms a school's site has on (Jason, 2026-12-10/11) — from its Site settings, read as
+ * the platform: the settings are district-only, and this only says which tasks to offer.
+ */
+export const formsOfSchool = async (
+  payload: Payload,
+  school: number | string | null | undefined,
+): Promise<ReadonlySet<SchoolFormKey>> => {
+  if (school === null || school === undefined) return new Set()
+  const { docs } = await payload.find({
+    collection: 'settings',
+    where: { tenant: { equals: school } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    select: { forms: true },
+  })
+  return formsTurnedOn(docs[0])
 }

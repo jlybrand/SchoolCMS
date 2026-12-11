@@ -5,6 +5,7 @@ import { libraryImageField } from '@/collections/fields/library-image'
 import { normalizeSiteColors, siteColorFields } from '@/collections/fields/site-colors'
 import { revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
 import { SOCIAL_PLATFORMS } from '@/content/site-settings'
+import { SCHOOL_FORMS } from '@/lib/school-forms'
 import { toEmailHref, toPhoneHref, toSocialHref, toStateCode, toZipCode } from '@/lib/contact'
 import { LOCALE_NAMES, localeFieldName } from '@/lib/locales'
 
@@ -240,6 +241,33 @@ export const Settings: CollectionConfig = {
         description:
           'One or two sentences about the school, for search results and link previews. Used only for a page that has no description and no text of its own.',
       },
+    },
+    {
+      /**
+       * THE SCHOOL FORMS this site's managers use (Jason, 2026-12-10/11): one box per form, plus
+       * "Select all". A manager sees a form's task only when it is ticked, so a site moves to the
+       * forms one at a time and keeps today's workflow until then (`src/lib/school-forms.ts`).
+       */
+      name: 'forms',
+      type: 'group',
+      label: 'Forms for this site',
+      admin: {
+        description:
+          'Which forms this site’s managers use to keep its information up to date. Each change still goes through approval.',
+      },
+      fields: [
+        ...SCHOOL_FORMS.map((form) => ({
+          name: form.key,
+          type: 'checkbox' as const,
+          label: form.label,
+          defaultValue: false,
+        })),
+        {
+          name: 'selectAll',
+          type: 'ui' as const,
+          admin: { components: { Field: '/admin/SiteForms/SelectAllForms#SelectAllForms' } },
+        },
+      ],
     },
     {
       /**

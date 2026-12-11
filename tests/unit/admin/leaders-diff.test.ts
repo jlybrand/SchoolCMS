@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { diffLeaders } from '@/admin/Approvals/page-diff'
-import { LEADER_TITLES, leaderTitle } from '@/lib/school-leaders'
+import { LEADER_TITLES, leaderTitle, leadersListTitle } from '@/lib/school-leaders'
 
 /**
  * A school's administrators in the approval queue (Jason, 2026-12-11). Approve stays one click from
@@ -109,5 +109,18 @@ describe('diffLeaders', () => {
     expect(
       diffLeaders({ leaders: 'x' }, { leaders: [null, 3, person('a', 'Ana')] }).sections?.changes,
     ).toHaveLength(1)
+  })
+})
+
+describe('leadersListTitle — the form’s heading (Jason, 2026-12-11: not the list’s number)', () => {
+  it('names the list and its school', () => {
+    expect(leadersListTitle('Summerville High School')).toBe(
+      'Administrators — Summerville High School',
+    )
+  })
+
+  it('without a school name: just the list', () => {
+    expect(leadersListTitle(null)).toBe('Administrators')
+    expect(leadersListTitle('  ')).toBe('Administrators')
   })
 })

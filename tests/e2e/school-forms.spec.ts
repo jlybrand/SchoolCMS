@@ -1,0 +1,135 @@
+import { expect, request as playwrightRequest } from '@playwright/test'
+
+import { adminCredentials, ADMIN_STORAGE_STATE, adminTest } from './support/admin-session'
+import { expectNoBlockingViolations } from './support/fixture-pages'
+import { SCHOOL_HOSTNAME, schoolTest, tenantIdFor } from './support/school-session'
+import { sendForApproval } from './support/write-post'
+
+/**
+ * THE SCHOOL TASK FORMS (Jason, 2026-12-10/11) — the first one, "Update administrators". Built,
+ * then locked here (CLAUDE.md: custom admin screens get a Playwright flow and axe).
+ *
+ *   - Site settings → "Forms for this site": a box per form, and "Select all" (district only).
+ *   - A manager sees the task only when their site has the form on; it opens their school's list,
+ *     where they add a person and send the list for approval.
+ *
+ * SERIAL: the tests share School A's setting, and each puts it back.
+ */
+
+const credentials = adminCredentials()
+const SKIP = 'No SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD — set them in .env and re-run the seed.'
+
+/** As the district, through the API: School A's settings id, and its list of administrators. */
+const asDistrict = async <T>(
+  baseURL: string | undefined,
+  fn: (r: Awaited<ReturnType<typeof playwrightRequest.newContext>>) => Promise<T>,
+) => {
+  const district = await playwrightRequest.newContext({
+    ...(baseURL ? { baseURL } : {}),
+    storageState: ADMIN_STORAGE_STATE,
+  })
+  try {
+    return await fn(district)
+  } finally {
+    await district.dispose()
+  }
+}
+
+const setAdministratorsForm = (baseURL: string | undefined, on: boolean) =>
+  asDistrict(baseURL, async (district) => {
+    const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
+    const found = await district.get(
+      `/api/settings?where[tenant][equals]=${tenant}&limit=1&depth=0`,
+    )
+    const [settings] = (await found.json()).docs as { id: number }[]
+    expect(settings, 'the seed gives School A its settings').toBeDefined()
+    const res = await district.patch(`/api/settings/${settings!.id}`, {
+      data: { forms: { administrators: on } },
+    })
+    expect(res.ok(), `turn the form ${on ? 'on' : 'off'}: ${res.status()}`).toBe(true)
+  })
+
+/** Removes School A's list, so each run starts with none. */
+const dropSchoolAList = (baseURL: string | undefined) =>
+  asDistrict(baseURL, async (district) => {
+    const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
+    const found = await district.get(
+      `/api/school-leaders?where[tenant][equals]=${tenant}&limit=1&depth=0&draft=true`,
+    )
+    const [list] = (await found.json()).docs as { id: number }[]
+    if (list) await district.delete(`/api/school-leaders/${list.id}`)
+  })
+
+schoolTest.describe.serial('Update administrators — a school manager', () => {
+  schoolTest.skip(credentials === null, SKIP)
+
+  schoolTest.afterAll(async ({ baseURL }) => {
+    await setAdministratorsForm(baseURL, false)
+    await dropSchoolAList(baseURL)
+  })
+
+  schoolTest(
+    'not offered while the site has the form off — and the address leads home',
+    async ({ page, baseURL }) => {
+      await setAdministratorsForm(baseURL, false)
+      await page.goto('/admin')
+      const home = page.locator('#school-home')
+      await expect(home.getByRole('link', { name: /Add a post/ })).toBeVisible()
+      await expect(home.getByRole('link', { name: /Update administrators/ })).toHaveCount(0)
+
+      await page.goto('/admin/update-administrators')
+      await expect(page).toHaveURL(/\/admin\/?$/, { timeout: 20_000 })
+    },
+  )
+
+  schoolTest(
+    '@a11y on: the task opens the school’s list; a person added is sent for approval',
+    async ({ page, baseURL }) => {
+      await dropSchoolAList(baseURL)
+      await setAdministratorsForm(baseURL, true)
+
+      await page.goto('/admin')
+      await page
+        .locator('#school-home')
+        .getByRole('link', { name: /Update administrators/ })
+        .click()
+      await expect(page).toHaveURL(/\/admin\/collections\/school-leaders\/\d+$/, {
+        timeout: 30_000,
+      })
+      await expectNoBlockingViolations(page, 'main')
+
+      await page.getByRole('button', { name: 'Add Person' }).click()
+      await page.locator('#field-leaders__0__name').fill('Ana Ruiz')
+      await page.getByRole('radio', { name: 'Principal', exact: true }).check()
+
+      await sendForApproval(page)
+      await expect(
+        page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
+      ).toBeVisible({ timeout: 20_000 })
+    },
+  )
+})
+
+adminTest.describe('Site settings — Forms for this site', () => {
+  adminTest.skip(credentials === null, SKIP)
+
+  adminTest('@a11y a box per form, and Select all ticks them', async ({ page, baseURL }) => {
+    const id = await asDistrict(baseURL, async (district) => {
+      const tenant = await tenantIdFor(district, 'b.localhost')
+      const found = await district.get(
+        `/api/settings?where[tenant][equals]=${tenant}&limit=1&depth=0`,
+      )
+      return ((await found.json()).docs as { id: number }[])[0]?.id
+    })
+    expect(id, 'the seed gives School B its settings').toBeDefined()
+
+    await page.goto(`/admin/collections/settings/${id}`)
+    const box = page.getByRole('checkbox', { name: 'Administrators' })
+    await expect(box).toBeVisible({ timeout: 30_000 })
+    await expect(box).not.toBeChecked()
+    await page.locator('#select-all-forms').click()
+    await expect(box).toBeChecked()
+    await expectNoBlockingViolations(page, 'main')
+    // Not saved: School B's setting is left as it was.
+  })
+})

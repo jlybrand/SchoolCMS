@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, PayloadRequest } from 'payload'
 
 import {
   schoolLeadersCreateAccess,
@@ -7,7 +7,7 @@ import {
   schoolLeadersReadVersionsAccess,
   schoolLeadersUpdateAccess,
 } from '@/access/school-leaders'
-import { isDistrictAdmin } from '@/access/predicates'
+import { isDistrictAdmin, relationshipIdOf } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { documentReviewField } from '@/admin/Approvals/document-review-field'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
@@ -25,7 +25,7 @@ import { publishGate } from '@/collections/hooks/publish-gate'
 import { revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
 import { applyReviewState } from '@/collections/hooks/review-state'
 import { toEmailHref } from '@/lib/contact'
-import { LEADER_TITLES } from '@/lib/school-leaders'
+import { LEADER_TITLES, leadersListTitle } from '@/lib/school-leaders'
 
 /**
  * `school-leaders` — a school's administrators (Jason, 2026-12-11: the first SCHOOL TASK FORM,
@@ -44,6 +44,16 @@ import { LEADER_TITLES } from '@/lib/school-leaders'
  * Per CLAUDE.md's TDD exception table the declarations are not test-first; the behaviour is in
  * `src/access/school-leaders.ts`, `src/lib/school-leaders.ts` and `diffLeaders`, which are.
  */
+/** The list's heading, from its school's name — read as the platform: a name is not a secret. */
+const titleFor = async (req: PayloadRequest, tenant: unknown): Promise<string> => {
+  const id = relationshipIdOf(tenant as never)
+  if (id === null) return leadersListTitle(null)
+  const school = await req.payload
+    .findByID({ collection: 'tenants', id, depth: 0, overrideAccess: true, req })
+    .catch(() => null)
+  return leadersListTitle((school as { name?: unknown } | null)?.name as string | null)
+}
+
 export const SchoolLeaders: CollectionConfig = {
   slug: 'school-leaders',
   /**
@@ -54,11 +64,29 @@ export const SchoolLeaders: CollectionConfig = {
   labels: { singular: 'Staff added manually', plural: 'Add manually' },
   admin: {
     group: 'Staff directory',
+    /** "Administrators — Summerville High School" (Jason, 2026-12-11), not the list's number. */
+    useAsTitle: 'title',
     /**
-     * Out of a school manager's menu: they change their list through the "Update administrators"
-     * task (verbs, not collections — `04` §2.1). Read access is untouched; the task reads through it.
+     * NOT `hidden` for school managers: Payload refuses a hidden collection's DOCUMENT view too, and
+     * the "Update administrators" task opens the school's list there. Their side menu draws no
+     * collection groups anyway (`ActionNav`), and the list address asks "Which site?" — which
+     * sends a manager home.
      */
-    hidden: ({ user }) => !isDistrictAdmin(user as AuthUser | null),
+    components: {
+      views: {
+        edit: {
+          /** The API tab is the district's; a school manager has no use for it (2026-12-11). */
+          api: {
+            tab: { condition: ({ req }) => isDistrictAdmin(req.user as AuthUser | null) },
+          },
+        },
+      },
+      edit: {
+        // Save, publish and send at the bottom of the screen, as on pages (Jason, 2026-12-02).
+        PublishButton: '/admin/SaveBar/Empty#Empty',
+        SaveDraftButton: '/admin/SaveBar/Empty#Empty',
+      },
+    },
   },
 
   access: {
@@ -99,6 +127,30 @@ export const SchoolLeaders: CollectionConfig = {
   endpoints: [makeApproveEndpoint('school-leaders')],
 
   fields: [
+    {
+      /**
+       * The list's heading (Jason, 2026-12-11). Written here from its school's name, on every save
+       * and on read, so a list saved before it existed has one too; nobody types it.
+       */
+      name: 'title',
+      type: 'text',
+      admin: { hidden: true },
+      hooks: {
+        beforeChange: [
+          async ({ data, originalDoc, req }) => titleFor(req, data?.tenant ?? originalDoc?.tenant),
+        ],
+        afterRead: [
+          async ({ value, siblingData, req }) =>
+            typeof value === 'string' && value !== '' ? value : titleFor(req, siblingData?.tenant),
+        ],
+      },
+    },
+    /** A school manager's breadcrumb: "Administrators" (Jason, 2026-12-11). */
+    {
+      name: 'leadersStepNav',
+      type: 'ui',
+      admin: { components: { Field: '/admin/SchoolPlane/LeadersStepNav#LeadersStepNav' } },
+    },
     siteNameField(),
     {
       name: 'reviewStatus',
@@ -115,6 +167,11 @@ export const SchoolLeaders: CollectionConfig = {
       type: 'array',
       label: 'Administrators',
       labels: { singular: 'Person', plural: 'People' },
+      /**
+       * A person just added shows no error until Send for approval or Publish, as a page's sections
+       * (Jason, 2026-11-19 / 2026-12-11; `src/lib/defer-section-validation.ts`).
+       */
+      custom: { deferValidation: true },
       admin: {
         description:
           'In the order they appear on the website — the principal first. Drag to reorder.',
@@ -164,6 +221,15 @@ export const SchoolLeaders: CollectionConfig = {
         },
       ],
     },
+    {
+      /**
+       * The save controls along the bottom of the screen, for everyone: Send for approval for a
+       * school manager; for the district, Publish — or, while a list waits, the way to its review.
+       */
+      name: 'saveBar',
+      type: 'ui',
+      admin: { components: { Field: '/admin/SaveBar/SaveControls#SaveBar' } },
+    },
     /** REVIEW STATE (`04` §4.1) — the four fields pages carry, owned by `applyReviewState`. */
     {
       name: 'reviewState',
@@ -176,7 +242,12 @@ export const SchoolLeaders: CollectionConfig = {
         { label: 'Changes requested', value: 'changes-requested' },
         { label: 'Approved, goes live at its Start', value: 'scheduled' },
       ],
-      admin: { readOnly: true, position: 'sidebar' },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        // A school manager reads where it stands in the box above the list (Jason, 2026-12-11).
+        condition: (_data, _siblingData, { user }) => !sendsForApproval(user as AuthUser | null),
+      },
     },
     {
       name: 'reviewNote',
