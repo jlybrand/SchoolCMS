@@ -30,6 +30,7 @@ export const DEFAULT_COLOR_TOKENS: Readonly<Record<string, string>> = {
   '--color-border-strong': '#7a7f96',
   '--color-text': '#14172e',
   '--color-text-muted': '#4a4f6e',
+  '--color-text-inverse': '#ffffff',
   '--color-highlight': '#fff2a8',
   '--color-brand': '#2b3170',
   '--color-brand-contrast': '#ffffff',

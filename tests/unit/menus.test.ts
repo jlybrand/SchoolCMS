@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { EMPTY_NAVIGATION, toNavigation } from '@/content/menus'
+import { EMPTY_NAVIGATION, rehomeLinks, toNavigation } from '@/content/menus'
 
 /**
  * The navigation mapper (`03` §5, `02` §11).
@@ -47,7 +47,7 @@ describe('toNavigation', () => {
       primary: [item('About', '/about', { blockName: 'x', _uuid: 'y' })],
     })
 
-    expect(Object.keys(nav).sort()).toEqual(['footer', 'primary', 'utility'])
+    expect(Object.keys(nav).sort()).toEqual(['footer', 'join', 'primary', 'utility'])
     expect(Object.keys(nav.primary[0] ?? {}).sort()).toEqual(['href', 'id', 'label', 'newTab'])
   })
 
@@ -190,5 +190,50 @@ describe('toNavigation — the Our schools quick link', () => {
 
   it('needs words — a button with no name is dropped', () => {
     expect(toNavigation({ utility: [schools('  ')] }).utility).toEqual([])
+  })
+})
+
+/**
+ * THE DISTRICT'S RESOURCES ON A SCHOOL'S FOOTER (Jason, 2026-12-11): every site shows the district
+ * site's footer links. A path on the district's site would be a path on the SCHOOL's site there,
+ * so it is made absolute, in the visitor's language; anything already absolute passes through.
+ */
+describe('rehomeLinks', () => {
+  const links = [
+    { id: 'a', label: 'Website accessibility', href: '/accessibility', newTab: false },
+    { id: 'b', label: 'Home', href: '/', newTab: false },
+    { id: 'c', label: 'Tech ticket', href: 'https://help.example.org/', newTab: true },
+    { id: 'd', label: 'Call', href: 'tel:+18435550100', newTab: false },
+  ]
+
+  it('points the district’s own paths at the district’s site', () => {
+    expect(rehomeLinks(links, 'https://ddtwo.org', 'en').map((l) => l.href)).toEqual([
+      'https://ddtwo.org/accessibility',
+      'https://ddtwo.org/',
+      'https://help.example.org/',
+      'tel:+18435550100',
+    ])
+  })
+
+  it('in the visitor’s language', () => {
+    expect(rehomeLinks(links, 'https://ddtwo.org', 'es')[0]?.href).toBe(
+      'https://ddtwo.org/es/accessibility',
+    )
+  })
+})
+
+/** "Join us" (Jason, 2026-12-11): the district's registration and careers links, in every footer. */
+describe('toNavigation — the Join us list', () => {
+  it('maps like any menu, in order', () => {
+    const nav = toNavigation({
+      join: [
+        item('Student registration', '/registration'),
+        item('Careers', 'https://jobs.example.org', { newTab: true }),
+      ],
+    })
+    expect(nav.join.map((link) => [link.label, link.href, link.newTab])).toEqual([
+      ['Student registration', '/registration', false],
+      ['Careers', 'https://jobs.example.org', true],
+    ])
   })
 })

@@ -147,6 +147,22 @@ describe('toSiteSettings', () => {
     ])
   })
 
+  it('accepts ParentSquare, named as such (Jason, 2026-12-10)', () => {
+    const { social } = toSiteSettings({
+      socialLinks: [
+        { id: 'p', platform: 'parentsquare', url: 'https://www.parentsquare.com/schools/1' },
+      ],
+    })
+    expect(social).toEqual([
+      {
+        id: 'p',
+        platform: 'parentsquare',
+        label: 'ParentSquare',
+        href: 'https://www.parentsquare.com/schools/1',
+      },
+    ])
+  })
+
   describe('the address, from its parts (Jason, 2026-11-18)', () => {
     const address = (contact: unknown) => toSiteSettings({ contact }).contact.address
 

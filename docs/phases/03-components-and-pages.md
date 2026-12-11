@@ -1174,6 +1174,26 @@ elementary. Locked by `tests/unit/menus.test.ts`, `tests/unit/content/school-gro
 `tests/unit/components/site-chrome.test.tsx`, `tests/e2e/site-header.spec.ts` and the
 `OurSchoolsOpen` story under the component axe gate.
 
+### The footer — Bold Plus 3c (2026-12-11)
+
+| Piece                                         | Does                                                                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `getNavigation` (`src/content/navigation.ts`) | A school's `footer` is the DISTRICT site's footer menu (`readMenus` on the district tenant); its own row's footer is not shown            |
+| `rehomeLinks` (`src/content/menus.ts`)        | Pure. A site path on the district becomes `siteOrigin(district) + localizedPath(path, locale)`; absolute, `tel:`, `mailto:` pass          |
+| `Navigation` `afterChange`                    | District row → `revalidateAllSites`; a school row → `revalidateOwnSite`                                                                   |
+| `SiteFooter`                                  | Name + social icons (`SocialIcon`, links named "{site} on {platform}") over a rule; one `<address>` with Visit us / Contact us; Resources |
+| `MenuList` `variant="resources"`, `heading`   | Stacked, one link per line; `ArrowUpRight` (Lucide) on a new-tab link; a visible h2 names the `<nav>` via `aria-labelledby`               |
+| `navigation.join` ("Footer join us", ≤ 4)     | "Join us" (registration, careers): the district's list on every site, rehomed like Resources; its own column before Resources             |
+| `SOCIAL_PLATFORMS`                            | + `parentsquare` (additive radio value on `settings.socialLinks.platform`)                                                                |
+
+Icons: Facebook, Instagram, X, YouTube paths copied from Simple Icons 16.40.0 (CC0) into
+`src/components/SiteFooter/SocialIcon.tsx`; LinkedIn and ParentSquare are the Bold Plus design's
+drawings (Simple Icons has neither). New `ui()` words: `resources`, `visitUs`, `contactUs`,
+`onSocial`. The icon circles are `--color-brand-text` (the brand darkened to read on white) with a
+`--color-text-inverse` (white) drawing, so white reads for any school color; `--color-text` on hover.
+`body` is a column at least `100dvh` tall with `main` taking the spare height (`globals.css`), so on a short page the footer ends at the bottom of the screen. The site's secondary logo (Site settings) sits beside the footer name, `alt=""`. The footer menu's label in the admin is "Footer resources", described as the
+district's list shown on every site.
+
 ---
 
 ## 22. Theme — a school's two colors, contrast-checked twice

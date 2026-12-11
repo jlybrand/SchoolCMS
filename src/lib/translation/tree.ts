@@ -203,7 +203,12 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
 export const mapNavigation = (nav: Navigation, fn: TextFn): Navigation => {
   const menu = <L extends { label: string }>(links: L[]) =>
     links.map((link) => ({ ...link, label: fn(link.label) }))
-  return { primary: menu(nav.primary), utility: menu(nav.utility), footer: menu(nav.footer) }
+  return {
+    primary: menu(nav.primary),
+    utility: menu(nav.utility),
+    footer: menu(nav.footer),
+    join: menu(nav.join),
+  }
 }
 
 /**

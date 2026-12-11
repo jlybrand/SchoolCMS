@@ -152,9 +152,13 @@ test.describe('site menus (`03` §5)', () => {
     await expect(banner.getByRole('link', { name: 'School A' })).toHaveAttribute('href', '/')
     await expect(banner.getByRole('navigation', { name: 'Main' })).toBeVisible()
     await expect(banner.getByRole('navigation', { name: 'Quick links' })).toBeVisible()
-    await expect(
-      page.getByRole('contentinfo').getByRole('navigation', { name: 'Footer' }),
-    ).toBeVisible()
+    // The district's Resources, on every site (Jason, 2026-12-11).
+    const resources = page.getByRole('contentinfo').getByRole('navigation', { name: 'Resources' })
+    await expect(resources).toBeVisible()
+    await expect(resources.getByRole('link', { name: 'About DD2 District' })).toHaveAttribute(
+      'href',
+      `http://localhost/about`,
+    )
   })
 
   test('@smoke marks the current page in the main menu, and only there', async ({ page }) => {
@@ -403,9 +407,11 @@ test.describe('per-tenant settings (`03` §5)', () => {
         'href',
         'mailto:office@a.localhost',
       )
-      await expect(
-        footer.getByRole('navigation', { name: 'Social media' }).getByRole('link'),
-      ).toHaveText(['Facebook', 'YouTube'])
+      // Icons, named in words (Jason, 2026-12-10).
+      const social = footer.getByRole('navigation', { name: 'Social media' })
+      await expect(social.getByRole('link', { name: 'School A on Facebook' })).toBeVisible()
+      await expect(social.getByRole('link', { name: 'School A on YouTube' })).toBeVisible()
+      await expect(social.getByRole('link')).toHaveCount(2)
     })
   })
 

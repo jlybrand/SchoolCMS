@@ -217,6 +217,16 @@ export const REQUIRED_CONTRAST_PAIRS: readonly ContrastPair[] = [
     requirement: 'bodyText',
   },
   /**
+   * The footer's social icons (Jason, 2026-12-11): a white drawing on the site's color as links use
+   * it, and on the body text color when hovered.
+   */
+  {
+    label: 'white icon on the link color',
+    foreground: '--color-text-inverse',
+    background: '--color-brand-text',
+    requirement: 'bodyText',
+  },
+  /**
    * The page behind the cards (Bold Plus, 2026-12-10): a light slate, where section headings, the
    * events band's neighbours and the news column sit.
    */

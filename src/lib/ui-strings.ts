@@ -29,6 +29,12 @@ export const UI_STRINGS = {
   searchThisSite: 'Search this site',
   language: 'Language',
   footer: 'Footer',
+  // The footer (Bold Plus, Jason 2026-12-10/11).
+  resources: 'Resources',
+  visitUs: 'Visit us',
+  contactUs: 'Contact us',
+  joinUs: 'Join us',
+  onSocial: '{site} on {platform}',
   socialMedia: 'Social media',
   fax: 'Fax',
   alerts: 'Alerts',

@@ -1,6 +1,8 @@
 import type { ArrayField, CollectionConfig, Field } from 'payload'
 
+import { relationshipIdOf } from '@/access/predicates'
 import { districtOnly } from '@/access/tenant-scoped'
+import { revalidateAllSites, revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
 import { linkFields as destinationFields } from '@/collections/fields/link'
 
 /**
@@ -95,6 +97,35 @@ export const Navigation: CollectionConfig = {
     delete: districtOnly,
   },
 
+  hooks: {
+    /**
+     * A saved menu shows at once (Jason, 2026-12-11). The district's footer list is on every site,
+     * so the district's menus refresh all of them; a school's, only its own. Never fails the save.
+     */
+    afterChange: [
+      async (args) => {
+        const tenantId = relationshipIdOf((args.doc as { tenant?: unknown }).tenant as never)
+        const tenant =
+          tenantId === null
+            ? null
+            : await args.req.payload
+                .findByID({
+                  collection: 'tenants',
+                  id: tenantId,
+                  depth: 0,
+                  overrideAccess: true,
+                  req: args.req,
+                })
+                .catch(() => null)
+        if (tenant?.type === 'district') {
+          await revalidateAllSites(args.req, "the district's menus: every site's footer")
+          return args.doc
+        }
+        return revalidateOwnSite(args)
+      },
+    ],
+  },
+
   fields: [
     menu('primary', 'Main menu', 'Across the top of every page. Drag to reorder.', 8),
     menu(
@@ -104,6 +135,17 @@ export const Navigation: CollectionConfig = {
       6,
       linkFields(true),
     ),
-    menu('footer', 'Footer links', 'At the bottom of every page.', 12),
+    menu(
+      'footer',
+      'Footer resources',
+      "Every site's footer shows the DISTRICT site's list, under Resources. A school site's list here is not shown.",
+      12,
+    ),
+    menu(
+      'join',
+      'Footer join us',
+      "Student registration, careers — every site's footer shows the DISTRICT site's list, under Join us. A school site's list here is not shown.",
+      4,
+    ),
   ],
 }

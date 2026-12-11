@@ -100,3 +100,26 @@
 .button svg {
   flex: none;
 }
+
+/*
+ * RESOURCES — the footer's district list (Jason, 2026-12-11): STACKED, one link per line, in the
+ * site's color.
+ */
+.list[data-variant='resources'] {
+  flex-direction: column;
+  row-gap: 0;
+}
+
+.list[data-variant='resources'] a {
+  color: inherit;
+}
+
+.arrow {
+  margin-inline-start: var(--space-2xs);
+  vertical-align: middle;
+}
+
+/* The arrow points up and toward the END of the line: mirrored for right-to-left. */
+:dir(rtl) .arrow {
+  transform: scaleX(-1);
+}

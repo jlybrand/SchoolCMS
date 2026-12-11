@@ -145,7 +145,9 @@ export const SiteFrame = async ({
       </main>
       <SiteFooter
         siteName={site.siteName}
+        secondaryLogo={site.settings.secondaryLogo}
         links={navigation.footer}
+        join={navigation.join}
         contact={site.settings.contact}
         social={site.settings.social}
         currentPath={currentPath}
