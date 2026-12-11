@@ -17,7 +17,13 @@ import styles from './Approvals.module.css'
  * `loadQueueItem` returns nothing for anyone else, so nothing is read for them either.
  */
 export const DocumentReview: UIFieldServerComponent = async ({ req, id, collectionSlug }) => {
-  if (id === undefined || (collectionSlug !== 'pages' && collectionSlug !== 'posts')) return null
+  if (
+    id === undefined ||
+    (collectionSlug !== 'pages' &&
+      collectionSlug !== 'posts' &&
+      collectionSlug !== 'school-leaders')
+  )
+    return null
   const item = await loadQueueItem(req, collectionSlug, id)
   if (!item) return null
   return (

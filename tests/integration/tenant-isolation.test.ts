@@ -2,6 +2,7 @@ import { createLocalReq, type Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { relationshipIdOf } from '@/access/predicates'
+import { approveDocument, latestVersionToken } from '@/collections/endpoints/approve'
 import { listEventOccurrences } from '@/content/events'
 import { listPosts } from '@/content/posts'
 import type { ContentContext } from '@/content/types'
@@ -3081,5 +3082,190 @@ describe('the site search index', () => {
         }),
       ),
     ).toBe(true)
+  })
+})
+
+/**
+ * A SCHOOL'S ADMINISTRATORS (Jason, 2026-12-11: the first school task form) — one list per school,
+ * through approval like a page. The same invariants, over the real stack.
+ */
+describe('school-leaders — one list per school, through approval', () => {
+  let listA: number
+  let listB: number
+  const people = (name: string) => [{ name, title: 'principal' }]
+
+  beforeAll(async () => {
+    const make = async (tenant: number, name: string) =>
+      (
+        await payload.create({
+          collection: 'school-leaders',
+          data: { tenant, leaders: people(name), _status: 'published' } as never,
+          user: f.districtAdmin,
+          overrideAccess: false,
+        })
+      ).id as number
+    listA = await make(f.tenantA, 'Principal A')
+    listB = await make(f.tenantB, 'Principal B')
+  })
+
+  const live = async (id: number) =>
+    (await payload.findByID({ collection: 'school-leaders', id, overrideAccess: true }))
+      .leaders?.[0]?.name
+
+  it('invariant 1 — school-manager B cannot read A’s list; A lists only their own', async () => {
+    expect(
+      await isDenied(() =>
+        payload.findByID({
+          collection: 'school-leaders',
+          id: listA,
+          user: f.managerB,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+    const { docs } = await payload.find({
+      collection: 'school-leaders',
+      user: f.managerA,
+      draft: true,
+      overrideAccess: false,
+    })
+    expect(docs.map((d) => d.id)).toEqual([listA])
+  })
+
+  it.each([
+    ['system-sync', () => f.systemSync],
+    ['a school-manager with no school', () => f.noTenantManager],
+  ])('%s reads no lists at all', async (_label, user) => {
+    expect(
+      await readsNothing(() =>
+        payload.find({ collection: 'school-leaders', user: user(), overrideAccess: false }),
+      ),
+    ).toBe(true)
+  })
+
+  it('invariant 2 — A cannot change B’s list, singly or in bulk, nor make one for B', async () => {
+    await isDenied(() =>
+      payload.update({
+        collection: 'school-leaders',
+        id: listB,
+        data: { leaders: people('HIJACKED') } as never,
+        draft: true,
+        user: f.managerA,
+        overrideAccess: false,
+      }),
+    )
+    await isDenied(() =>
+      payload.update({
+        collection: 'school-leaders',
+        where: {},
+        data: { leaders: people('BULK HIJACK') } as never,
+        draft: true,
+        user: f.managerA,
+        overrideAccess: false,
+      }),
+    )
+    const b = await payload.findByID({
+      collection: 'school-leaders',
+      id: listB,
+      draft: true,
+      overrideAccess: true,
+    })
+    expect(b.leaders?.[0]?.name).toBe('Principal B')
+    expect(
+      await isDenied(() =>
+        payload.create({
+          collection: 'school-leaders',
+          data: { tenant: f.tenantB, leaders: people('Planted') } as never,
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('one list per school: a second list for A is refused, even by the district', async () => {
+    expect(
+      await isDenied(() =>
+        payload.create({
+          collection: 'school-leaders',
+          data: { tenant: f.tenantA, leaders: people('Second') } as never,
+          user: f.districtAdmin,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('invariant 4 — anonymous reads published lists only, and no history', async () => {
+    const { docs } = await payload.find({
+      collection: 'school-leaders',
+      draft: true,
+      overrideAccess: false,
+    })
+    expect(docs.every((d) => d._status === 'published')).toBe(true)
+    expect(
+      await isDenied(() =>
+        payload.findVersions({
+          collection: 'school-leaders',
+          where: { parent: { equals: listA } },
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('invariant 5 — A cannot publish their own list by any route, the hook layer included', async () => {
+    for (const overrideAccess of [false, true]) {
+      expect(
+        await isDenied(() =>
+          payload.update({
+            collection: 'school-leaders',
+            id: listA,
+            data: { leaders: people('Self-published'), _status: 'published' } as never,
+            user: f.managerA,
+            overrideAccess,
+          }),
+        ),
+      ).toBe(true)
+    }
+    expect(await live(listA)).toBe('Principal A')
+  })
+
+  it('only the district deletes a list', async () => {
+    expect(
+      await isDenied(() =>
+        payload.delete({
+          collection: 'school-leaders',
+          id: listA,
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('A sends a change; the live list keeps the old one until the district approves what it saw', async () => {
+    const sent = await payload.update({
+      collection: 'school-leaders',
+      id: listA,
+      data: { leaders: people('New principal A'), reviewState: 'submitted' } as never,
+      draft: true,
+      user: f.managerA,
+      overrideAccess: false,
+    })
+    expect(sent.reviewState).toBe('submitted')
+    expect(await live(listA)).toBe('Principal A')
+
+    const seen = await latestVersionToken(payload, 'school-leaders', listA)
+    expect(
+      await approveDocument(
+        await createLocalReq({ user: f.districtAdmin as never }, payload),
+        'school-leaders',
+        listA,
+        seen,
+      ),
+    ).toEqual({ ok: true })
+    expect(await live(listA)).toBe('New principal A')
   })
 })

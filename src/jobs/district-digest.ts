@@ -28,11 +28,11 @@ import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 export const DISTRICT_DIGEST_TASK = 'districtDigest'
 
 /**
- * Every page and announcement waiting for approval, oldest first, with its school's name.
- * Two reads, merged — the queue is one queue whatever was sent.
+ * Every page, announcement and list of administrators waiting for approval, oldest first, with its
+ * school's name. One read per kind, merged — the queue is one queue whatever was sent.
  */
 const waitingPages = async (req: PayloadRequest): Promise<WaitingPage[]> => {
-  const waiting = async (collection: 'pages' | 'posts') =>
+  const waiting = async (collection: 'pages' | 'posts' | 'school-leaders') =>
     (
       await req.payload.find({
         collection,
@@ -43,10 +43,28 @@ const waitingPages = async (req: PayloadRequest): Promise<WaitingPage[]> => {
         overrideAccess: true,
         req,
       })
-    ).docs.map((d) => ({ ...d, kind: collection === 'posts' ? 'post' : 'page' }) as const)
-  const docs = [...(await waiting('pages')), ...(await waiting('posts'))].sort((a, b) =>
-    String(a.submittedAt ?? '').localeCompare(String(b.submittedAt ?? '')),
-  )
+    ).docs.map((d) => {
+      const row = d as unknown as {
+        id: number | string
+        tenant?: unknown
+        submittedAt?: unknown
+        title?: unknown
+      }
+      return {
+        id: row.id,
+        tenant: row.tenant,
+        submittedAt: row.submittedAt,
+        collection,
+        kind: collection === 'posts' ? ('post' as const) : ('page' as const),
+        // A list of administrators has no title of its own (Jason, 2026-12-11).
+        title: collection === 'school-leaders' ? 'Administrators' : row.title,
+      }
+    })
+  const docs = [
+    ...(await waiting('pages')),
+    ...(await waiting('posts')),
+    ...(await waiting('school-leaders')),
+  ].sort((a, b) => String(a.submittedAt ?? '').localeCompare(String(b.submittedAt ?? '')))
   const tenantIds = [
     ...new Set(
       docs.map((d) => relationshipIdOf(d.tenant as never)).filter((id): id is string => !!id),
@@ -66,14 +84,14 @@ const waitingPages = async (req: PayloadRequest): Promise<WaitingPage[]> => {
   const names = new Map(tenants.map((t) => [String(t.id), t.name]))
   const comments = await sentComments(
     req,
-    docs.map((d) => ({ collection: d.kind === 'post' ? 'posts' : 'pages', id: d.id })),
+    docs.map((d) => ({ collection: d.collection, id: d.id })),
   )
   return docs.map((d) => ({
     title: typeof d.title === 'string' ? d.title : '',
     school: names.get(relationshipIdOf(d.tenant as never) ?? '') ?? 'Unknown school',
     sentAt: d.submittedAt,
     kind: d.kind,
-    comment: comments.get(`${d.kind === 'post' ? 'posts' : 'pages'}/${String(d.id)}`) ?? '',
+    comment: comments.get(`${d.collection}/${String(d.id)}`) ?? '',
   }))
 }
 

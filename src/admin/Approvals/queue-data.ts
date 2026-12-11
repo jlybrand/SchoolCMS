@@ -6,7 +6,7 @@ import type { VersionToken } from '@/access/approval'
 import { latestVersion, type ReviewedCollection } from '@/collections/endpoints/approve'
 import { sentComments } from '@/collections/sent-comments'
 
-import { diffPage, diffPost, type PageDiff } from './page-diff'
+import { diffLeaders, diffPage, diffPost, type PageDiff } from './page-diff'
 import { describeWait, DISTRICT_TIME_ZONE, type Wait } from '@/lib/queue-age'
 
 /**
@@ -29,7 +29,7 @@ export type QueueItem = {
   id: number | string
   collection: ReviewedCollection
   /** What the school sent, in words: "page" or "announcement". Events skip approval. */
-  noun: 'page' | 'post'
+  noun: 'page' | 'post' | 'list of administrators'
   title: string
   school: string
   submitter: string
@@ -45,10 +45,15 @@ type Doc = Record<string, unknown>
 const NOUN: Record<ReviewedCollection, QueueItem['noun']> = {
   pages: 'page',
   posts: 'post',
+  'school-leaders': 'list of administrators',
 }
 
 const titleOf = (doc: Doc, noun: QueueItem['noun'] = 'page'): string =>
-  typeof doc.title === 'string' && doc.title.trim() !== '' ? doc.title : `Untitled ${noun}`
+  noun === 'list of administrators'
+    ? 'Administrators'
+    : typeof doc.title === 'string' && doc.title.trim() !== ''
+      ? doc.title
+      : `Untitled ${noun}`
 
 /** id -> display string, for a handful of related rows read as the platform. */
 const namesFor = async (
@@ -78,7 +83,7 @@ const withParentTitle = (doc: Doc, titles: Map<string, string>): Doc => {
 }
 
 /** Not events: they skip approval (Jason, 2026-11-11). */
-const REVIEWED: readonly ReviewedCollection[] = ['pages', 'posts']
+const REVIEWED: readonly ReviewedCollection[] = ['pages', 'posts', 'school-leaders']
 
 /**
  * A post's board, tags, image and the page it sends readers to (Jason, 2026-12-08) as
@@ -260,15 +265,17 @@ const buildItems = async (
       submitter: name(submitters, proposed.submittedBy, 'Unknown sender'),
       wait: describeWait(proposed.submittedAt, now, DISTRICT_TIME_ZONE),
       diff:
-        collection === 'posts'
-          ? diffPost(
-              withPostNames(live, boards, tagNames, imageNames, parents),
-              withPostNames(proposed, boards, tagNames, imageNames, parents)!,
-            )
-          : diffPage(
-              live ? withParentTitle(live, parents) : null,
-              withParentTitle(proposed, parents),
-            ),
+        collection === 'school-leaders'
+          ? diffLeaders(live, proposed)
+          : collection === 'posts'
+            ? diffPost(
+                withPostNames(live, boards, tagNames, imageNames, parents),
+                withPostNames(proposed, boards, tagNames, imageNames, parents)!,
+              )
+            : diffPage(
+                live ? withParentTitle(live, parents) : null,
+                withParentTitle(proposed, parents),
+              ),
       token: latest.token,
       comment: comments.get(`${collection}/${String(id)}`) ?? '',
     }

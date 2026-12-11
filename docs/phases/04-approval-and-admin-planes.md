@@ -796,3 +796,27 @@ repair and its unit test; the whole-screen spec proves the screen still passes.
 
 Not carried: normalising a tenant hostname saved with a port (`shs.localhost:3000`) — dropped by
 Jason, 2026-10-27.
+
+---
+
+## 20. School task forms — slice 1A: a school's administrators (2026-12-11)
+
+The first SCHOOL TASK FORM (Jason, 2026-12-10/11): structured records a manager changes through a
+form, shown on the site by a section, through the same approval as pages. This part is the record,
+its access and its approval; the manager's form (1B) and the public section (1C) follow.
+
+| Piece                                                 | Does                                                                                                                                                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `school-leaders` (`src/collections/SchoolLeaders.ts`) | ONE list per school (`isGlobal` in `payload.config.ts` → unique `tenant`); `leaders[]`: name, title, otherTitle, photo (library image), email; drafts + autosave; the four review fields |
+| `src/access/school-leaders.ts`                        | `posts`' rules: scoped read is a constraint; anonymous reads published only; a manager never publishes; delete and history district-only                                                 |
+| `src/lib/school-leaders.ts`                           | `LEADER_TITLES` (Principal, Assistant principal — repeatable — and Other) and `leaderTitle` (Other → the typed title)                                                                    |
+| Hooks                                                 | `publishGate` → `applyReviewState` (before); `auditChange`, `revalidateOwnSite`, `makeNotifyReviewOutcome` with `titleFor: 'Administrators'` (after)                                     |
+| `ReviewedCollection`                                  | + `'school-leaders'`: the approve endpoint, `latestVersion`, the queue (`REVIEWED`, noun "list of administrators"), its filter, `DocumentReview`                                         |
+| `diffLeaders` (`page-diff.ts`)                        | One line per person — title as the kind, name as the summary — added / removed / changed (which parts) / moved, by row id                                                                |
+| `district-digest` job                                 | Reads waiting lists too, as "Administrators — School"                                                                                                                                    |
+| Admin menu                                            | Hidden from school managers (`admin.hidden`); they get the task form (1B)                                                                                                                |
+
+No auto-approval: grants cover pages and announcements (rule 8). Tests:
+`tests/unit/access/school-leaders.test.ts`, `tests/unit/admin/leaders-diff.test.ts`, the
+`school-leaders` block of `tests/integration/tenant-isolation.test.ts` (invariants 1, 2, 4, 5, one
+list per school, and send → approve the version seen), and `tests/integration/district-digest.test.ts`.

@@ -205,7 +205,9 @@ export const ApprovalItem = ({
         <h2 className={styles.itemTitle} id={titleId}>
           {item.title}
           {item.diff.isNew ? (
-            <span className={styles.badge}>{item.noun === 'post' ? 'New post' : 'New page'}</span>
+            <span className={styles.badge}>
+              {item.noun === 'post' ? 'New post' : item.noun === 'page' ? 'New page' : 'New list'}
+            </span>
           ) : item.noun === 'post' ? (
             <span className={styles.badge}>Post</span>
           ) : null}
