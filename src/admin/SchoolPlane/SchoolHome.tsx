@@ -6,8 +6,10 @@ import type { AuthUser } from '@/access/types'
 import { BrandBand } from '@/admin/Brand/BrandBand'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
-import { listMySubmissions, schoolsOf } from './school-data'
-import { SCHOOL_TASKS, schoolEditPath, submissionStatus } from './school-plane'
+import { schoolTasksFor } from '@/lib/school-forms'
+
+import { formsOfSchool, listMySubmissions, schoolsOf } from './school-data'
+import { schoolEditPath, submissionStatus } from './school-plane'
 import styles from './SchoolPlane.module.css'
 
 /**
@@ -27,6 +29,8 @@ export const SchoolHome = async (props: DashboardViewServerProps) => {
     listMySubmissions(req),
     schoolsOf(req.payload, req.user as AuthUser | null),
   ])
+  // A form's task only when the school's site has it on (Jason, 2026-12-10/11).
+  const tasks = schoolTasksFor(await formsOfSchool(req.payload, schools[0]?.id))
 
   return (
     <Gutter>
@@ -35,7 +39,7 @@ export const SchoolHome = async (props: DashboardViewServerProps) => {
         <h1 className={styles.title}>What would you like to do?</h1>
 
         <ul className={styles.tasks}>
-          {SCHOOL_TASKS.map((task) => (
+          {tasks.map((task) => (
             <li key={task.href}>
               <Link className={styles.task} href={task.href}>
                 <span className={styles.taskLabel}>{task.label}</span>
