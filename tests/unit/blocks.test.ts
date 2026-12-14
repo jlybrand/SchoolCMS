@@ -623,6 +623,7 @@ describe('toPageBlocks — calendar', () => {
         calendars: ['4', '5'],
         display: 'list',
         limit: 8,
+        fullCalendarHref: null,
       },
     ])
   })
@@ -631,13 +632,63 @@ describe('toPageBlocks — calendar', () => {
     expect(
       toPageBlocks([{ blockType: 'calendar', id: 'c', calendars: [4], display: 'grid' }]),
     ).toEqual([
-      { kind: 'calendar', id: 'c', heading: null, calendars: ['4'], display: 'grid', limit: 5 },
+      {
+        kind: 'calendar',
+        id: 'c',
+        heading: null,
+        calendars: ['4'],
+        display: 'grid',
+        limit: 5,
+        fullCalendarHref: null,
+      },
     ])
     expect(
       toPageBlocks([{ blockType: 'calendar', id: 'c', calendars: [4], display: 'x' }]),
     ).toEqual([
-      { kind: 'calendar', id: 'c', heading: null, calendars: ['4'], display: 'list', limit: 5 },
+      {
+        kind: 'calendar',
+        id: 'c',
+        heading: null,
+        calendars: ['4'],
+        display: 'list',
+        limit: 5,
+        fullCalendarHref: null,
+      },
     ])
+  })
+
+  // Bold Plus (Jason, 2026-12-14): the events row, paged, with a "Full calendar" link.
+  it('a row of events, and a Full calendar link to a page or an address', () => {
+    const paths = new Map([['9', '/calendar']])
+    const [row] = toPageBlocks(
+      [
+        {
+          blockType: 'calendar',
+          id: 'c',
+          calendars: [4],
+          display: 'row',
+          linkType: 'page',
+          page: 9,
+        },
+      ],
+      paths,
+    )
+    expect(row).toMatchObject({ display: 'row', fullCalendarHref: '/calendar' })
+    const [address] = toPageBlocks([
+      {
+        blockType: 'calendar',
+        id: 'c',
+        calendars: [4],
+        display: 'list',
+        linkType: 'address',
+        href: 'https://calendar.example.org',
+      },
+    ])
+    expect(address).toMatchObject({ fullCalendarHref: 'https://calendar.example.org' })
+    const [none] = toPageBlocks([
+      { blockType: 'calendar', id: 'c', calendars: [4], display: 'row', linkType: 'none' },
+    ])
+    expect(none).toMatchObject({ fullCalendarHref: null })
   })
 
   it.each([

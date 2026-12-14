@@ -93,6 +93,7 @@ const list = (overrides: Partial<ResolvedCalendarBlock> = {}): ResolvedCalendarB
     heading: 'Upcoming events',
     calendars: [{ id: '1', name: 'School A', href: 'webcal://a.dd2.org/calendars/1.ics' }],
     feedOrigin: 'webcal://a.dd2.org',
+    fullCalendarHref: null,
     display: 'list',
     events: occurrences('en').slice(0, 5),
     limit: 5,
@@ -105,6 +106,7 @@ const grid = (events = occurrences('en')): ResolvedCalendarBlock => ({
   heading: 'District calendar',
   calendars: CALENDARS,
   feedOrigin: 'webcal://dd2.org',
+  fullCalendarHref: null,
   display: 'grid',
   weekdays: weekdayNames('en'),
   months: toGridMonths(events, {
@@ -154,4 +156,31 @@ export const GridOnAPhone: Story = {
       </div>
     ),
   ],
+}
+
+const row = (overrides: Partial<ResolvedCalendarBlock> = {}): ResolvedCalendarBlock =>
+  ({
+    kind: 'calendar',
+    id: 'calendar',
+    heading: 'Upcoming events',
+    calendars: CALENDARS,
+    feedOrigin: 'webcal://dd2.org',
+    fullCalendarHref: '/calendar',
+    display: 'row',
+    events: occurrences('en').slice(0, 8),
+    ...overrides,
+  }) as ResolvedCalendarBlock
+
+/**
+ * The events row (Bold Plus, Jason 2026-12-14): a few at a time with Earlier and Later, a date
+ * badge, the time and the place on lines of their own; "Full calendar" beside the heading.
+ */
+export const Row: Story = { args: { block: row(), baseLevel: 2 } }
+
+/** As few events as fit on one page: no buttons. */
+export const RowShort: Story = {
+  args: {
+    block: row({ events: occurrences('en').slice(0, 2), fullCalendarHref: null }),
+    baseLevel: 2,
+  },
 }

@@ -293,7 +293,7 @@ const calendarLimit = (value: unknown): number =>
  * `resolvePageBlocks`, as a feed's announcements are. No calendars: dropped, for the feed's
  * reason — it would read as "every calendar", which nobody chose.
  */
-const toCalendar = (row: Row, index: number): CalendarBlock | null => {
+const toCalendar = (row: Row, index: number, paths: PagePaths): CalendarBlock | null => {
   const calendars = ids(row.calendars)
   if (calendars.length === 0) return null
   return {
@@ -301,8 +301,10 @@ const toCalendar = (row: Row, index: number): CalendarBlock | null => {
     id: idOf(row, index),
     heading: str(row.heading),
     calendars,
-    display: row.display === 'grid' ? 'grid' : 'list',
+    display: row.display === 'grid' || row.display === 'row' ? row.display : 'list',
     limit: calendarLimit(row.limit),
+    // An optional "Full calendar" link (Bold Plus, 2026-12-14): a page on this site, or an address.
+    fullCalendarHref: hrefOf(row, paths),
   }
 }
 

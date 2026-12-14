@@ -102,6 +102,11 @@ export const UI_STRINGS = {
   noEventsChosen: 'No events from the chosen calendars.',
   noEventsMonth: 'No events this month.',
   previousMonth: 'Previous month',
+  // The events row (Bold Plus, Jason 2026-12-14).
+  earlierEvents: 'Earlier events',
+  laterEvents: 'Later events',
+  showingEvents: 'Showing events {from} to {to} of {total}',
+  fullCalendar: 'Full calendar',
   nextMonth: 'Next month',
   filterCalendars: 'Filter calendars',
   calendarsToShow: 'Calendars to show',

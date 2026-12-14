@@ -481,7 +481,8 @@ export type ResolvedFeedBlock = BlockBase & {
  * events are loaded by the resolve pass into `ResolvedCalendarBlock`, as a feed's announcements
  * are. Its calendars may be any site's: the district chooses them, as a feed's boards.
  */
-export type CalendarDisplay = 'list' | 'grid'
+/** A list of the next events, a month grid, or a paged row of the next events (Bold Plus). */
+export type CalendarDisplay = 'list' | 'grid' | 'row'
 
 export type CalendarBlock = BlockBase & {
   kind: 'calendar'
@@ -491,6 +492,8 @@ export type CalendarBlock = BlockBase & {
   display: CalendarDisplay
   /** A list's number of events, 1-50. The grid shows every event in its months. */
   limit: number
+  /** Where "Full calendar" goes (Bold Plus, Jason 2026-12-14); null, no link. */
+  fullCalendarHref: string | null
 }
 
 /** One day of a month grid: its date, and the keys of the events on it. */
@@ -531,6 +534,8 @@ export type ResolvedCalendarBlock = BlockBase & {
    * block adds `/calendars/<ids>.ics` (`subscribeTarget`).
    */
   feedOrigin: string
+  /** Where "Full calendar" goes (Bold Plus, Jason 2026-12-14); null, no link. */
+  fullCalendarHref: string | null
 } & (
     | {
         display: 'list'
@@ -540,6 +545,14 @@ export type ResolvedCalendarBlock = BlockBase & {
          */
         events: EventOccurrence[]
         limit: number
+      }
+    | {
+        /**
+         * A paged row of the next events (Bold Plus, Jason 2026-12-14): no filter, so simply the
+         * next `limit` across every calendar, earliest first.
+         */
+        display: 'row'
+        events: EventOccurrence[]
       }
     | {
         display: 'grid'
@@ -1007,6 +1020,8 @@ export type EventOccurrence = {
   dateLabel: string
   /** E.g. "6:00 – 8:00 PM", "All day", "Dec 1, 9:00 AM – Dec 3, 3:00 PM". Null for several whole days. */
   timeLabel: string | null
+  /** The events row's date badge (Bold Plus, 2026-12-14): "Dec" and "4", sentence case. */
+  badge: { month: string; day: string }
 }
 
 /**

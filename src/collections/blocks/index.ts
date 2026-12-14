@@ -419,6 +419,8 @@ export const calendarBlock: Block = {
       options: [
         { label: 'A list of the next events', value: 'list' },
         { label: 'A month grid', value: 'grid' },
+        // Bold Plus (Jason, 2026-12-14): a few at a time, with Earlier and Later.
+        { label: 'A row of the next events, a few at a time', value: 'row' },
       ],
     },
     {
@@ -433,6 +435,23 @@ export const calendarBlock: Block = {
         condition: (_data, sibling: { display?: unknown } | undefined) =>
           sibling?.display !== 'grid',
       },
+    },
+    {
+      // A row's "Full calendar" link (Bold Plus, Jason 2026-12-14), beside its heading. A
+      // collapsible holds no data of its own, so the link fields sit on the block, as `hrefOf` reads.
+      type: 'collapsible',
+      label: 'Full calendar link',
+      admin: {
+        initCollapsed: false,
+        description: 'Shown beside the heading as "Full calendar".',
+        condition: (_data, sibling: { display?: unknown } | undefined) =>
+          sibling?.display === 'row',
+      },
+      fields: linkFields({
+        owner: 'pages',
+        optional: true,
+        hrefDescription: 'A path on this site, like /calendar, or a full web address.',
+      }),
     },
   ],
 }

@@ -66,6 +66,12 @@ export const toEventOccurrences = (
     day: 'numeric',
     timeZone: 'UTC',
   })
+  // The events row's date badge (Bold Plus, 2026-12-14): "Dec" over "4" — sentence case, so
+  // a language whose short months are lower case ("dic") still starts with a capital.
+  const monthFormat = new Intl.DateTimeFormat(options.locale, { month: 'short', timeZone: 'UTC' })
+  const dayFormat = new Intl.DateTimeFormat(options.locale, { day: 'numeric', timeZone: 'UTC' })
+  const sentenceCase = (word: string) =>
+    word.charAt(0).toLocaleUpperCase(options.locale) + word.slice(1)
   const all = events.flatMap((event) =>
     occurrences(event.timing, range, options.timeZone).map((o): EventOccurrence => ({
       key: `${event.id}-${o.startDate}`,
@@ -81,6 +87,10 @@ export const toEventOccurrences = (
           ? dateFormat.formatRange(dayAt(o.startDate), dayAt(o.endDate))
           : dateFormat.format(dayAt(o.startDate)),
       timeLabel: label({ ...o, allDay: event.timing.allDay }, options),
+      badge: {
+        month: sentenceCase(monthFormat.format(dayAt(o.startDate))),
+        day: dayFormat.format(dayAt(o.startDate)),
+      },
     })),
   )
   all.sort(order)

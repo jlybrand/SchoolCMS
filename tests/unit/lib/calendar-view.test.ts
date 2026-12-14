@@ -23,6 +23,7 @@ const occ = (key: string, startDate: string, endDate = startDate): EventOccurren
   endDate,
   dateLabel: startDate,
   timeLabel: null,
+  badge: { month: 'Dec', day: '1' },
 })
 
 describe('weekdayNames', () => {

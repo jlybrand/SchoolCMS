@@ -101,6 +101,17 @@ const resolveCalendar = async (
     heading: block.heading,
     calendars,
     feedOrigin: subscribeOrigin(serverUrl, ctx.tenant.hostname),
+    fullCalendarHref: block.fullCalendarHref,
+  }
+  if (block.display === 'row') {
+    // The next N across every calendar (Bold Plus, 2026-12-14): a row has no filter to fill.
+    const events = (
+      await listEventOccurrences(ctx, {
+        calendars: block.calendars,
+        range: { from: today, to: addDays(today, LIST_DAYS_AHEAD) },
+      })
+    ).slice(0, block.limit)
+    return events.length === 0 ? null : { ...base, display: 'row', events }
   }
   if (block.display === 'list') {
     // Each calendar's next N, so a visitor's filter still fills the list (`firstPerCalendar`).
