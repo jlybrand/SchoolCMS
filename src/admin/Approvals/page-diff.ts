@@ -337,6 +337,7 @@ const KINDS: Record<string, string> = {
   image: 'Image',
   hero: 'Hero',
   quickTiles: 'Quick tiles',
+  principalMessage: 'Principal’s message',
 }
 
 type Section = Record<string, unknown>

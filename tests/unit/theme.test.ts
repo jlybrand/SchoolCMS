@@ -176,6 +176,55 @@ describe('brandFillTokens — everything that sits ON the brand color, derived',
     }
   })
 
+  /**
+   * THE BAND OVER A PHOTO (Principal's message, Jason 2026-12-14): the brand color, see-through so
+   * the photo shows — but only as far as its text still reads whatever the photo is. The worst a
+   * photo can be under it is pure black or pure white, so both are checked.
+   */
+  const overlayAlpha = (overlay: string) => Number.parseInt(overlay.slice(7, 9), 16) / 255
+  const blend = (overlay: string, under: string) => {
+    const a = overlayAlpha(overlay)
+    const ch = (h: string, i: number) => Number.parseInt(h.slice(i, i + 2), 16)
+    return `#${[1, 3, 5]
+      .map((i) => Math.round(ch(under, i) + (ch(overlay, i) - ch(under, i)) * a))
+      .map((v) => v.toString(16).padStart(2, '0'))
+      .join('')}`
+  }
+
+  it('THE OVERLAY: the school color 80% see-through, WHITE text 4.5:1 over any photo (Jason, 2026-12-14)', () => {
+    for (let v = 0; v <= 255; v += 15) {
+      for (const brand of [
+        gray(v),
+        rgb(v, 0, 0),
+        rgb(0, v, 0),
+        rgb(0, 0, v),
+        '#2b3170',
+        '#ffcc00',
+        '#1e891e',
+      ]) {
+        const overlay = brandFillTokens(brand)['--brand-overlay']!
+        expect(overlay, brand).toMatch(/^#[\da-f]{6}cc$/)
+        for (const under of ['#000000', '#ffffff']) {
+          expect(
+            contrastRatio('#ffffff', blend(overlay, under)),
+            `${brand} over ${under}`,
+          ).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  })
+
+  it('a dark school color is kept as it is; a lighter one is deepened just enough', () => {
+    expect(brandFillTokens('#2b3170')['--brand-overlay']).toBe('#2b3170cc')
+    expect(brandFillTokens('#7a1f2b')['--brand-overlay']).toBe('#7a1f2bcc')
+    const green = brandFillTokens('#1e891e')['--brand-overlay']!
+    expect(green).not.toBe('#1e891ecc')
+    // Still green: the deepened color keeps the school's hue, darker.
+    const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(green.slice(i, i + 2), 16))
+    expect(g).toBeGreaterThan(r!)
+    expect(g).toBeGreaterThan(b!)
+  })
+
   it('a light brand: black text, a LIGHTER hover (more contrast, not less), a black ring', () => {
     const tokens = brandFillTokens('#ffcc00')
     expect(tokens['--color-brand-contrast']).toBe('#000000')
@@ -301,6 +350,21 @@ describe('toThemeStylesheet — a site’s colors as its own small stylesheet (J
     expect(css).toContain('  --color-accent: #c9a227;\n')
     expect(css).toContain('  --color-brand-text: #7a1f2b;\n')
     expect(css.trimEnd().endsWith('}')).toBe(true)
+  })
+
+  it('writes the see-through brand for a band over a photo — the one #rrggbbaa value', () => {
+    const css = toThemeStylesheet(toTheme({ primaryColor: '#7a1f2b' }))
+    expect(css).toContain('  --brand-overlay: #7a1f2bcc;\n')
+    // An 8-digit value anywhere else is still refused.
+    expect(
+      toThemeStylesheet({
+        tokens: { '--color-brand': '#7a1f2bcc', '--brand-overlay': '#7a1f2b80' },
+      }),
+    ).toBe(':root {\n  --brand-overlay: #7a1f2b80;\n}\n')
+  })
+
+  it('the default band (no site colors) is what the platform navy derives', () => {
+    expect(readRootTokens()['--brand-overlay']).toBe(brandFillTokens('#2b3170')['--brand-overlay'])
   })
 
   it('an unthemed site gets an empty stylesheet — the defaults in tokens.css apply', () => {

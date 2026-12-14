@@ -181,9 +181,27 @@ const TINT = 0.88
  * `REQUIRED_CONTRAST_PAIRS` but brand-as-link-text passes for any brand color —
  * `theme.test.ts` sweeps it.
  */
+/**
+ * THE BRAND OVER A PHOTO (Principal's message, Jason 2026-12-14: "text should be white"): the
+ * school's color, 80% see-through so the photo shows, as `#rrggbbcc` — deepened (toward black, in
+ * 2% steps) only as far as WHITE text then reads 4.5:1 whatever the photo. A white photo is the
+ * worst case: a black one only darkens the band. Navy and maroon are kept as they are; a lighter
+ * color — a green, a gold — becomes a deeper shade of itself.
+ */
+const OVERLAY_ALPHA_BYTE = 0xcc
+const overlayOf = (brand: string): string => {
+  const alpha = OVERLAY_ALPHA_BYTE / 255
+  for (let step = 0; step <= 50; step++) {
+    const band = mix(brand, BLACK, step / 50)
+    if (contrastRatio(WHITE, mix(WHITE, band, alpha)) >= 4.5) return `${band}cc`
+  }
+  return `${BLACK}cc`
+}
+
 export const brandFillTokens = (brand: string): Record<string, string> => {
   const text = textOn(brand)
   return {
+    '--brand-overlay': overlayOf(brand),
     '--color-brand-contrast': text,
     '--color-brand-hover':
       text === WHITE ? DEFAULT_COLOR_TOKENS['--color-text']! : mix(brand, WHITE, 0.35),

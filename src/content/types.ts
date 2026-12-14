@@ -758,6 +758,28 @@ export type QuickTile = {
  * Quick tiles (Jason, 2026-12-14; Bold Plus): icon tiles that link somewhere — Lunch menu, Bell
  * schedule, Enroll. On a home page they overlap the hero above them.
  */
+/**
+ * The Principal's message (Jason, 2026-12-14; Bold Plus) — its SETTINGS: a heading (null: the
+ * page's language's "A message from our principal"), the message in paragraphs, a library photo
+ * behind it, and an optional button. The principal is the school's own, from its administrators
+ * list, loaded by the resolve pass.
+ */
+export type PrincipalMessageBlock = BlockBase & {
+  kind: 'principalMessage'
+  heading: string | null
+  message: string[]
+  background: string | null
+  href: string | null
+  linkLabel: string | null
+  newTab: boolean
+}
+
+/** READY TO RENDER: the photo from the library, the principal from School leaders (or none). */
+export type ResolvedPrincipalMessageBlock = Omit<PrincipalMessageBlock, 'background'> & {
+  background: ImageAsset | null
+  principal: SchoolLeader | null
+}
+
 export type QuickTilesBlock = BlockBase & {
   kind: 'quickTiles'
   heading: string | null
@@ -793,6 +815,7 @@ export type PageBlock =
   | ImageBlock
   | HeroBlock
   | QuickTilesBlock
+  | PrincipalMessageBlock
   | ColumnsBlock
 
 /**
@@ -813,6 +836,7 @@ export type ResolvedPageBlock =
       | DocumentListBlock
       | ImageBlock
       | HeroBlock
+      | PrincipalMessageBlock
       | ColumnsBlock
     >
   | ResolvedFeedBlock
@@ -822,6 +846,7 @@ export type ResolvedPageBlock =
   | ResolvedDocumentListBlock
   | ResolvedImageBlock
   | ResolvedHeroBlock
+  | ResolvedPrincipalMessageBlock
   | ResolvedColumnsBlock
 
 /**

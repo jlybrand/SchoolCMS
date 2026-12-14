@@ -22,6 +22,7 @@ import type {
   HeroBlock,
   QuickTile,
   QuickTilesBlock,
+  PrincipalMessageBlock,
   TileIcon,
   StaffListColumns,
   FeedBlock,
@@ -427,6 +428,35 @@ const toQuickTiles = (row: Row, index: number, paths: PagePaths): QuickTilesBloc
   return { kind: 'quickTiles', id: idOf(row, index), heading: str(row.heading), tiles }
 }
 
+/**
+ * The Principal's message (Jason, 2026-12-14). The message in paragraphs — a blank line between —
+ * and none at all, no section. The button needs its address and its words, as a hero's.
+ */
+const toPrincipalMessage = (
+  row: Row,
+  index: number,
+  paths: PagePaths,
+): PrincipalMessageBlock | null => {
+  const message = (typeof row.message === 'string' ? row.message : '')
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph.length > 0)
+  if (message.length === 0) return null
+  const href = hrefOf(row, paths)
+  const linkLabel = str(row.linkLabel)
+  const button = href !== null && linkLabel !== null
+  return {
+    kind: 'principalMessage',
+    id: idOf(row, index),
+    heading: str(row.heading),
+    message,
+    background: fileOf(row.background),
+    href: button ? href : null,
+    linkLabel: button ? linkLabel : null,
+    newTab: button && row.newTab === true,
+  }
+}
+
 /** At most this many columns are rendered; the schema allows no more. */
 const MAX_COLUMNS = 3
 
@@ -466,6 +496,7 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   image: toImage,
   hero: toHero,
   quickTiles: toQuickTiles,
+  principalMessage: toPrincipalMessage,
   columns: toColumns,
 }
 

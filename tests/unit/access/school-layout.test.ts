@@ -50,10 +50,11 @@ const columns = (id: string, cols: { id: string; heading?: string; content: unkn
 const ok = { ok: true }
 
 describe('SCHOOL_BLOCKS — the simple palette', () => {
-  it('is Text, Button, Cards, Accordion, Divider, Image, Document list and Quick tiles — no layout, no other site’s data', () => {
+  it('is Text, Button, Cards, Accordion, Divider, Image, Document list, Quick tiles and Principal’s message — no layout, no other site’s data', () => {
     // Image joined 2026-11-13 (Jason): a school picks from its own library, alt already required.
     // Document list joined 2026-11-16 (Jason): one of the school's own library folders.
     // Quick tiles joined 2026-12-14 (Jason): a school's own links, through approval.
+    // Principal's message joined 2026-12-14 (Jason): the school's own words and photo, approved.
     expect([...SCHOOL_BLOCKS].sort()).toEqual(
       [
         'accordion',
@@ -62,6 +63,7 @@ describe('SCHOOL_BLOCKS — the simple palette', () => {
         'divider',
         'documentList',
         'image',
+        'principalMessage',
         'quickTiles',
         'richText',
       ].sort(),

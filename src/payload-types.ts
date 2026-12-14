@@ -323,6 +323,7 @@ export interface Page {
         | ImageBlockRow
         | HeroBlockRow
         | QuickTilesBlockRow
+        | PrincipalMessageBlockRow
         | EmbedBlock
         | DividerBlock
         | ColumnsBlock
@@ -928,6 +929,41 @@ export interface QuickTilesBlockRow {
   id?: string | null;
   blockName?: string | null;
   blockType: 'quickTiles';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PrincipalMessageBlockRow".
+ */
+export interface PrincipalMessageBlockRow {
+  /**
+   * Leave empty for "A message from our principal".
+   */
+  heading?: string | null;
+  /**
+   * A few short paragraphs; leave a blank line between them. The principal’s name and photo come from the administrators list.
+   */
+  message: string;
+  /**
+   * Shows through the school color around the words. From this site’s library; it is decoration, so its alt text is not read.
+   */
+  background?: (number | null) | Resource;
+  linkType?: ('none' | 'page' | 'address') | null;
+  /**
+   * Keeps working if the page is renamed or moved.
+   */
+  page?: (number | null) | Page;
+  /**
+   * A page with the full letter, like /principal, or a full web address.
+   */
+  href?: string | null;
+  /**
+   * Like "Read the full letter" — never "Click here".
+   */
+  linkLabel?: string | null;
+  newTab?: boolean | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'principalMessage';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1909,6 +1945,7 @@ export interface PagesSelect<T extends boolean = true> {
         image?: T | ImageBlockRowSelect<T>;
         hero?: T | HeroBlockRowSelect<T>;
         quickTiles?: T | QuickTilesBlockRowSelect<T>;
+        principalMessage?: T | PrincipalMessageBlockRowSelect<T>;
         embed?: T | EmbedBlockSelect<T>;
         divider?: T | DividerBlockSelect<T>;
         columns?: T | ColumnsBlockSelect<T>;
@@ -2116,6 +2153,22 @@ export interface QuickTilesBlockRowSelect<T extends boolean = true> {
         icon?: T;
         id?: T;
       };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PrincipalMessageBlockRow_select".
+ */
+export interface PrincipalMessageBlockRowSelect<T extends boolean = true> {
+  heading?: T;
+  message?: T;
+  background?: T;
+  linkType?: T;
+  page?: T;
+  href?: T;
+  linkLabel?: T;
+  newTab?: T;
   id?: T;
   blockName?: T;
 }

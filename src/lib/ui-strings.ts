@@ -47,6 +47,8 @@ export const UI_STRINGS = {
   opensInNewWindow: 'opens in a new window',
 
   // Sections.
+  // The Principal's message's heading when it has none of its own (Jason, 2026-12-14).
+  principalMessage: 'A message from our principal',
   // A hero's photos, clicked through (Jason, 2026-12-14).
   photos: 'Photos',
   previousPhoto: 'Previous photo',

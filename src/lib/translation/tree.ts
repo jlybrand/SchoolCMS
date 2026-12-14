@@ -188,6 +188,14 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
           subheading: opt(block.subheading, fn),
           linkLabel: opt(block.linkLabel, fn),
         }
+      case 'principalMessage':
+        // The principal's name and title are names (`08` §9); the photo is decoration.
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          message: block.message.map((paragraph) => fn(paragraph)),
+          linkLabel: opt(block.linkLabel, fn),
+        }
       case 'quickTiles':
         // The words on each tile; addresses and icons are not words.
         return {

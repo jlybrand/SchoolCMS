@@ -81,6 +81,19 @@ describe('pages', () => {
     ])
   })
 
+  it('a Principal’s message’s photo counts (Jason, 2026-12-14)', () => {
+    const uses = findFileUses(
+      input({
+        pages: [
+          page(1, 'Home', [{ blockType: 'principalMessage', background: 50 }], { slug: 'home' }),
+        ],
+      }),
+    )
+    expect(uses.pages).toEqual([
+      { id: 1, title: 'Home', path: '/', via: ['principal’s message'], staffOnly: false },
+    ])
+  })
+
   it('inside Columns, and both kinds on one page, listed once', () => {
     const uses = findFileUses(
       input({

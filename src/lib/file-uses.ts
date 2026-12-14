@@ -16,7 +16,7 @@ import { pathIndex } from '@/content/page-tree'
  * (rich text links only to pages, `src/lib/editor.ts`).
  */
 
-export type UseVia = 'image' | 'hero' | 'document list'
+export type UseVia = 'image' | 'hero' | 'principal’s message' | 'document list'
 
 export type FileUsesInput = {
   file: { id: string | number; tenant: unknown; kind: 'image' | 'document' | null; folder: unknown }
@@ -60,7 +60,7 @@ export type FileUses = {
   linked: { id: string | number; title: string; site: string }[]
 }
 
-const VIA_ORDER: readonly UseVia[] = ['hero', 'image', 'document list']
+const VIA_ORDER: readonly UseVia[] = ['hero', 'principal’s message', 'image', 'document list']
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -84,6 +84,10 @@ const viaOf = (block: Record<string, unknown>, file: FileUsesInput['file']): Use
   const id = String(file.id)
   if (block.blockType === 'image') {
     return relationshipIdOf(block.image as never) === id ? 'image' : null
+  }
+  if (block.blockType === 'principalMessage') {
+    // The photo behind the message (Jason, 2026-12-14).
+    return relationshipIdOf(block.background as never) === id ? 'principal’s message' : null
   }
   if (block.blockType === 'hero') {
     // The first photo, or one of the "more photos" (Jason, 2026-12-14).

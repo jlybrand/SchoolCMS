@@ -8,7 +8,13 @@ import { getTenantByHostname, listActiveTenants } from '@/content/tenants'
 import { getSettings } from '@/content/settings'
 import { getTheme } from '@/content/theme'
 import { brandFillTokens } from '@/lib/theme'
-import type { ContentContext, FeedBlock, ResolvedFeedBlock, Tenant } from '@/content/types'
+import type {
+  ContentContext,
+  FeedBlock,
+  PrincipalMessageBlock,
+  ResolvedFeedBlock,
+  Tenant,
+} from '@/content/types'
 import { ROOT_SLUG } from '@/lib/slug'
 import type { Payload } from 'payload'
 
@@ -1664,6 +1670,57 @@ describe('listSchoolLeaders', () => {
       for (const doc of made) {
         await payload.delete({ collection: 'school-leaders', id: doc.id, overrideAccess: true })
       }
+    }
+  })
+})
+
+/**
+ * The Principal's message (Jason, 2026-12-14): the principal is the school's own, from its
+ * APPROVED administrators — never typed into the section, never another school's.
+ */
+describe("resolvePageBlocks — principal's message", () => {
+  const message: PrincipalMessageBlock = {
+    kind: 'principalMessage',
+    id: 'pm',
+    heading: null,
+    message: ['Welcome back.'],
+    background: null,
+    href: null,
+    linkLabel: null,
+    newTab: false,
+  }
+
+  it("names this school's principal; with none approved, the message stands alone", async () => {
+    const tenantA = await getTenantByHostname('a.localhost')
+    const tenantB = await getTenantByHostname('b.localhost')
+    const ctxA = { tenant: tenantA!, locale: 'en' as const }
+    const ctxB = { tenant: tenantB!, locale: 'en' as const }
+    const made = await payload.create({
+      collection: 'school-leaders',
+      data: {
+        tenant: Number(tenantA!.id),
+        leaders: [
+          { name: 'Pat Assistant', title: 'assistant-principal' },
+          { name: 'Dana Principal', title: 'principal' },
+        ],
+        _status: 'published',
+      } as never,
+      user: fixtures.districtAdmin,
+      overrideAccess: false,
+    })
+    try {
+      const [a] = await resolvePageBlocks(ctxA, [message], { serverUrl: '' })
+      expect(a).toMatchObject({
+        kind: 'principalMessage',
+        message: ['Welcome back.'],
+        background: null,
+        principal: { name: 'Dana Principal', title: 'Principal', featured: true },
+      })
+      // School B has no approved list: the message, and no principal — never A's.
+      const [b] = await resolvePageBlocks(ctxB, [message], { serverUrl: '' })
+      expect(b).toMatchObject({ kind: 'principalMessage', principal: null })
+    } finally {
+      await payload.delete({ collection: 'school-leaders', id: made.id, overrideAccess: true })
     }
   })
 })
