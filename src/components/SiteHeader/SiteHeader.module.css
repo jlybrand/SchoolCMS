@@ -217,7 +217,16 @@
 }
 
 /* THE WIDE LAYOUT: one row, the panel always open in it, no Menu button. */
+/* The home page's tiles in the open phone menu (Jason, 2026-12-14); the wide header has none. */
+.menuTiles {
+  margin-block-end: var(--space-md);
+}
+
 @media (min-width: 64rem) {
+  .menuTiles {
+    display: none;
+  }
+
   .nameLevel {
     display: inline;
   }

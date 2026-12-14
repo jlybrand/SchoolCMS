@@ -13,10 +13,12 @@ import styles from './VisuallyHidden.module.css'
 
 export type VisuallyHiddenProps = {
   readonly children: ReactNode
+  /** A `div` around block content, like a heading — a `span` may only hold inline content. */
+  readonly as?: 'span' | 'div'
 }
 
-export const VisuallyHidden = ({ children }: VisuallyHiddenProps) => (
-  <span className={styles.visuallyHidden} data-visually-hidden="true">
+export const VisuallyHidden = ({ children, as: Tag = 'span' }: VisuallyHiddenProps) => (
+  <Tag className={styles.visuallyHidden} data-visually-hidden="true">
     {children}
-  </span>
+  </Tag>
 )

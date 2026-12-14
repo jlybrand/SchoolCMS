@@ -690,7 +690,8 @@ export type ResolvedImageBlock = BlockBase & {
  */
 export type HeroBlock = BlockBase & {
   kind: 'hero'
-  image: string
+  /** The photos, clicked through in this order (Jason, 2026-12-14): the first, then up to 4 more. */
+  images: string[]
   heading: string | null
   subheading: string | null
   href: string | null
@@ -698,7 +699,51 @@ export type HeroBlock = BlockBase & {
   newTab: boolean
 }
 
-export type ResolvedHeroBlock = Omit<HeroBlock, 'image'> & { image: ImageAsset }
+export type ResolvedHeroBlock = Omit<HeroBlock, 'images'> & { images: ImageAsset[] }
+
+/**
+ * The icons a quick tile may wear (Jason, 2026-12-14) — a fixed list, so every tile is drawn from
+ * the same set; `link` when none fits.
+ */
+export const TILE_ICONS = [
+  'link',
+  'lunch',
+  'clock',
+  'calendar',
+  'enroll',
+  'bus',
+  'book',
+  'forms',
+  'health',
+  'athletics',
+  'arts',
+  'phone',
+  'email',
+  'map',
+  'people',
+  'laptop',
+  'payments',
+  'info',
+] as const
+
+export type TileIcon = (typeof TILE_ICONS)[number]
+
+export type QuickTile = {
+  label: string
+  href: string
+  icon: TileIcon
+  newTab: boolean
+}
+
+/**
+ * Quick tiles (Jason, 2026-12-14; Bold Plus): icon tiles that link somewhere — Lunch menu, Bell
+ * schedule, Enroll. On a home page they overlap the hero above them.
+ */
+export type QuickTilesBlock = BlockBase & {
+  kind: 'quickTiles'
+  heading: string | null
+  tiles: QuickTile[]
+}
 
 export type ColumnsBlock = BlockBase & {
   kind: 'columns'
@@ -728,6 +773,7 @@ export type PageBlock =
   | DocumentListBlock
   | ImageBlock
   | HeroBlock
+  | QuickTilesBlock
   | ColumnsBlock
 
 /**

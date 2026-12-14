@@ -741,6 +741,7 @@ describe('the block library and the mapper agree', () => {
       schoolLeaders: {},
       image: { image: 12 },
       hero: { image: 12 },
+      quickTiles: { tiles: [{ label: 'Lunch menu', linkType: 'address', href: '/lunch' }] },
       documentList: { folder: 4 },
       columns: {
         columns: [
@@ -942,7 +943,7 @@ describe('toPageBlocks — hero', () => {
       {
         kind: 'hero',
         id: 'h',
-        image: '12',
+        images: ['12'],
         heading: null,
         subheading: null,
         href: null,
@@ -971,7 +972,7 @@ describe('toPageBlocks — hero', () => {
       {
         kind: 'hero',
         id: 'h',
-        image: '12',
+        images: ['12'],
         heading: 'Welcome',
         subheading: 'Home of the Hawks',
         href: '/enroll',
@@ -994,6 +995,83 @@ describe('toPageBlocks — hero', () => {
 
   it('no image: dropped', () => {
     expect(toPageBlocks([{ blockType: 'hero', id: 'h', heading: 'Welcome' }])).toEqual([])
+  })
+
+  // Jason, 2026-12-14 (Bold Plus): up to five photos, clicked through — the first, then "more".
+  it('the first photo, then the more photos in order — five at most, gone ones skipped', () => {
+    const images = (morePhotos: unknown) =>
+      (
+        toPageBlocks([{ blockType: 'hero', id: 'h', image: 12, morePhotos }])[0] as {
+          images: string[]
+        }
+      ).images
+    expect(images([{ image: 13 }, { image: { id: 14 } }])).toEqual(['12', '13', '14'])
+    expect(images([{ image: null }, {}, { image: 15 }])).toEqual(['12', '15'])
+    expect(images([20, 21, 22, 23, 24, 25].map((image) => ({ image })))).toEqual([
+      '12',
+      '20',
+      '21',
+      '22',
+      '23',
+    ])
+    expect(images(undefined)).toEqual(['12'])
+    expect(images('junk')).toEqual(['12'])
+  })
+
+  it('more photos without a first photo: dropped — the first is required', () => {
+    expect(toPageBlocks([{ blockType: 'hero', id: 'h', morePhotos: [{ image: 13 }] }])).toEqual([])
+  })
+})
+
+/**
+ * Quick tiles (Jason, 2026-12-14; Bold Plus): icon tiles that link somewhere — Lunch menu, Bell
+ * schedule, Enroll. A tile IS a link: no words or nowhere to go, and it is left out.
+ */
+describe('toPageBlocks — quick tiles', () => {
+  const tiles = (rows: unknown[], extra: Record<string, unknown> = {}) =>
+    toPageBlocks(
+      [{ blockType: 'quickTiles', id: 'q', tiles: rows, ...extra }],
+      new Map([['5', '/enroll']]),
+    )
+
+  it('each tile: its words, where it goes, its icon, and whether it opens a new tab', () => {
+    expect(
+      tiles(
+        [
+          { label: ' Lunch menu ', linkType: 'address', href: '/lunch', icon: 'lunch' },
+          { label: 'Enroll', linkType: 'page', page: 5, icon: 'enroll', newTab: true },
+        ],
+        { heading: ' Quick links ' },
+      ),
+    ).toEqual([
+      {
+        kind: 'quickTiles',
+        id: 'q',
+        heading: 'Quick links',
+        tiles: [
+          { label: 'Lunch menu', href: '/lunch', icon: 'lunch', newTab: false },
+          { label: 'Enroll', href: '/enroll', icon: 'enroll', newTab: true },
+        ],
+      },
+    ])
+  })
+
+  it('an icon it does not know is the plain link icon', () => {
+    const [block] = tiles([{ label: 'X', linkType: 'address', href: '/x', icon: 'rocket' }])
+    expect(block).toMatchObject({ tiles: [{ icon: 'link' }] })
+    const [none] = tiles([{ label: 'X', linkType: 'address', href: '/x' }])
+    expect(none).toMatchObject({ tiles: [{ icon: 'link' }] })
+  })
+
+  it('a tile with no words, or nowhere to go, is left out; no tiles left, no section', () => {
+    const [block] = tiles([
+      { label: '', linkType: 'address', href: '/a' },
+      { label: 'Gone', linkType: 'page', page: 99 },
+      { label: 'Kept', linkType: 'address', href: '/kept' },
+    ])
+    expect(block).toMatchObject({ tiles: [{ label: 'Kept' }] })
+    expect(tiles([{ label: 'Gone', linkType: 'none' }])).toEqual([])
+    expect(toPageBlocks([{ blockType: 'quickTiles', id: 'q' }])).toEqual([])
   })
 })
 

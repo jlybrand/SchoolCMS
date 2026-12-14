@@ -1,5 +1,7 @@
 import type { Block, Field } from 'payload'
 
+import type { TileIcon } from '@/content/types'
+
 import { schoolPalette } from '@/access/school-layout'
 import type { AuthUser } from '@/access/types'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
@@ -604,8 +606,22 @@ export const heroBlock: Block = {
   labels: { singular: 'Hero', plural: 'Heroes' },
   fields: [
     libraryImageField({
-      description: 'The large image across the top. Upload it to this site’s library first.',
+      label: 'First photo',
+      description: 'The large photo across the top. Upload it to this site’s library first.',
     }),
+    {
+      /** Jason, 2026-12-14 (Bold Plus): up to five photos, clicked through with previous/next. */
+      name: 'morePhotos',
+      type: 'array',
+      label: 'More photos',
+      labels: { singular: 'Photo', plural: 'Photos' },
+      maxRows: 4,
+      admin: {
+        description:
+          'Up to four more. Visitors click through them with the previous and next buttons; nothing moves on its own.',
+      },
+      fields: [libraryImageField({ label: 'Photo', description: 'From this site’s library.' })],
+    },
     { name: 'heading', type: 'text', label: 'Heading' },
     { name: 'subheading', type: 'text', label: 'Subheading' },
     ...linkFields({
@@ -633,6 +649,80 @@ export const heroBlock: Block = {
         condition: (_data, siblingData) =>
           (siblingData as { linkType?: unknown } | undefined)?.linkType !== 'none',
       },
+    },
+  ],
+}
+
+/** The icon choices, in the order the form lists them (Jason, 2026-12-14). */
+const TILE_ICON_OPTIONS: { label: string; value: TileIcon }[] = [
+  { label: 'Link', value: 'link' },
+  { label: 'Lunch', value: 'lunch' },
+  { label: 'Clock (bell schedule)', value: 'clock' },
+  { label: 'Calendar', value: 'calendar' },
+  { label: 'Graduation cap (enroll)', value: 'enroll' },
+  { label: 'Bus', value: 'bus' },
+  { label: 'Book', value: 'book' },
+  { label: 'Form', value: 'forms' },
+  { label: 'Health', value: 'health' },
+  { label: 'Trophy (athletics)', value: 'athletics' },
+  { label: 'Palette (arts)', value: 'arts' },
+  { label: 'Phone', value: 'phone' },
+  { label: 'Email', value: 'email' },
+  { label: 'Map pin', value: 'map' },
+  { label: 'People', value: 'people' },
+  { label: 'Laptop', value: 'laptop' },
+  { label: 'Card (payments)', value: 'payments' },
+  { label: 'Information', value: 'info' },
+]
+
+/**
+ * Quick tiles (Jason, 2026-12-14; Bold Plus) — icon tiles that link somewhere: Lunch menu, Bell
+ * schedule, Calendar, Enroll. On a home page, straight after the hero, they overlap its photos.
+ * Schools may use it (Jason, 2026-12-14): their own links, through approval.
+ */
+export const quickTilesBlock: Block = {
+  slug: 'quickTiles',
+  interfaceName: 'QuickTilesBlockRow',
+  labels: { singular: 'Quick tiles', plural: 'Quick tiles' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Name for screen readers',
+      admin: {
+        description:
+          'Not shown — it names the tiles for screen readers. Leave empty for "Quick links".',
+      },
+    },
+    {
+      name: 'tiles',
+      type: 'array',
+      required: true,
+      minRows: 1,
+      maxRows: 8,
+      label: 'Tiles',
+      labels: { singular: 'Tile', plural: 'Tiles' },
+      fields: [
+        { name: 'label', type: 'text', required: true, label: 'Words on the tile' },
+        ...linkFields({
+          owner: 'pages',
+          hrefDescription: 'A path on this site, like /lunch, or a full web address.',
+        }),
+        {
+          name: 'newTab',
+          type: 'checkbox',
+          defaultValue: false,
+          label: 'Open in a new tab',
+        },
+        {
+          name: 'icon',
+          // A radio, not a select: Payload's select input fails axe (`docs/phases/04` §17).
+          type: 'radio',
+          label: 'Icon',
+          defaultValue: 'link',
+          options: TILE_ICON_OPTIONS,
+        },
+      ],
     },
   ],
 }
@@ -710,6 +800,7 @@ export const blockLibrary: Block[] = [
   documentListBlock,
   imageBlock,
   heroBlock,
+  quickTilesBlock,
   embedBlock,
   dividerBlock,
   columnsBlock,

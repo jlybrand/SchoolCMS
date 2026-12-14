@@ -3,6 +3,7 @@ import { toEmbedTarget } from '@/lib/embed-url'
 import { toSafeHref } from '@/lib/href'
 import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
 import { toRichText } from './rich-text'
+import { TILE_ICONS } from './types'
 import type {
   SchoolLeadersBlock,
   EmailDisplay,
@@ -19,6 +20,9 @@ import type {
   DocumentListBlock,
   ImageBlock,
   HeroBlock,
+  QuickTile,
+  QuickTilesBlock,
+  TileIcon,
   StaffListColumns,
   FeedBlock,
   FeedShow,
@@ -370,22 +374,51 @@ const toImage = (row: Row, index: number): ImageBlock | null => {
  * heading, a subheading and a button. A button needs both its address and its words, or there is
  * none. No image: dropped.
  */
+/** A hero's photos at most (Jason, 2026-12-14): the first and four more. */
+const MAX_HERO_PHOTOS = 5
+
 const toHero = (row: Row, index: number, paths: PagePaths): HeroBlock | null => {
   const image = fileOf(row.image)
   if (image === null) return null
+  const more = rowsOf(row.morePhotos)
+    .map((photo) => fileOf(photo.image))
+    .filter((id): id is string => id !== null)
   const href = hrefOf(row, paths)
   const linkLabel = str(row.linkLabel)
   const button = href !== null && linkLabel !== null
   return {
     kind: 'hero',
     id: idOf(row, index),
-    image,
+    images: [image, ...more].slice(0, MAX_HERO_PHOTOS),
     heading: str(row.heading),
     subheading: str(row.subheading),
     href: button ? href : null,
     linkLabel: button ? linkLabel : null,
     newTab: button && row.newTab === true,
   }
+}
+
+/**
+ * Quick tiles (Jason, 2026-12-14). A tile IS a link: one with no words, or nowhere to go (an
+ * unsafe address, a page with no current path), is left out; none left, no section. An icon this
+ * list does not know is the plain link icon.
+ */
+const tileIconOf = (value: unknown): TileIcon =>
+  typeof value === 'string' && (TILE_ICONS as readonly string[]).includes(value)
+    ? (value as TileIcon)
+    : 'link'
+
+const toQuickTiles = (row: Row, index: number, paths: PagePaths): QuickTilesBlock | null => {
+  const tiles = rowsOf(row.tiles)
+    .map((tile): QuickTile | null => {
+      const label = str(tile.label)
+      const href = hrefOf(tile, paths)
+      if (label === null || href === null) return null
+      return { label, href, icon: tileIconOf(tile.icon), newTab: tile.newTab === true }
+    })
+    .filter((tile): tile is QuickTile => tile !== null)
+  if (tiles.length === 0) return null
+  return { kind: 'quickTiles', id: idOf(row, index), heading: str(row.heading), tiles }
 }
 
 /** At most this many columns are rendered; the schema allows no more. */
@@ -426,6 +459,7 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   documentList: toDocumentList,
   image: toImage,
   hero: toHero,
+  quickTiles: toQuickTiles,
   columns: toColumns,
 }
 

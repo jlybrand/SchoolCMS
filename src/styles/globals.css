@@ -93,6 +93,11 @@
     padding-block: var(--space-xl);
   }
 
+  /* A home page that opens with its photos (Bold Plus, 2026-12-14): they meet the header. */
+  main:has(> [data-lead]:first-child) {
+    padding-block-start: 0;
+  }
+
   h1,
   h2,
   h3 {

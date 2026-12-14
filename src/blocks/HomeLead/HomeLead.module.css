@@ -1,0 +1,48 @@
+/*
+ * The top of a home page (Bold Plus, 2026-12-14). Logical properties only (rule 5).
+ * The tiles keep the page's gutters; overlapping, they rise into the photos (2.5rem, 3.5rem wide), above them in
+ * the stacking order, and the photos' buttons move up to stay clear of them.
+ */
+.lead {
+  --overlap: 2.5rem;
+
+  display: grid;
+  margin-block-end: var(--space-xl);
+}
+
+.tiles {
+  position: relative;
+  z-index: 1;
+  padding-block-start: var(--space-lg);
+  padding-inline: var(--page-gutter);
+}
+
+.lead[data-overlap] {
+  --controls-clearance: calc(var(--overlap) + var(--space-md));
+}
+
+.lead[data-overlap] .tiles {
+  margin-block-start: calc(-1 * var(--overlap));
+  padding-block-start: 0;
+}
+
+/* Phones overlap less, as in the design's phone (2.5rem); wider screens 3.5rem. */
+@media (min-width: 40rem) {
+  .lead {
+    --overlap: 3.5rem;
+  }
+}
+
+/*
+ * The home page's tiles are in the phone menu below 64rem (Jason, 2026-12-14): there the photos
+ * stand alone — no overlap to make room for, the buttons back at their usual place.
+ */
+@media not all and (min-width: 64rem) {
+  .lead[data-tiles-in-menu] .tiles {
+    display: none;
+  }
+
+  .lead[data-tiles-in-menu] {
+    --controls-clearance: var(--space-lg);
+  }
+}

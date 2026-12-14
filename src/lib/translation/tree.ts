@@ -183,10 +183,17 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
       case 'hero':
         return {
           ...block,
-          image: mapImage(block.image, fn),
+          images: block.images.map((image) => mapImage(image, fn)),
           heading: opt(block.heading, fn),
           subheading: opt(block.subheading, fn),
           linkLabel: opt(block.linkLabel, fn),
+        }
+      case 'quickTiles':
+        // The words on each tile; addresses and icons are not words.
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          tiles: block.tiles.map((tile) => ({ ...tile, label: fn(tile.label) })),
         }
       case 'columns':
         return {

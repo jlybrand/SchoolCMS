@@ -34,6 +34,11 @@ export type PagePreview = {
   title: string
   layout: PageBlock[]
   /**
+   * The site's HOME page — the top-level page slugged "home" — whose opening hero the preview
+   * shows edge to edge, as the public page does (Bold Plus, Jason 2026-12-14).
+   */
+  isHome: boolean
+  /**
    * A LINKED page (Jason, 2026-11-19): what a visitor gets instead of its own sections — a reuse
    * page's title and layout above are the district page's; a redirect or a link to nothing live
    * has no layout, and the route says where visitors go (or that they find nothing). Null when
@@ -72,17 +77,20 @@ export const getPagePreview = async (
   if (!tenant) return null
 
   const ctx = { tenant, locale: 'en' } as const
+  const isHome = doc.slug === 'home' && (doc.parent === null || doc.parent === undefined)
   const link = await resolvePreviewLink(ctx, doc)
   if (link?.kind === 'reuse')
     return {
       hostname,
+      isHome,
       title: link.title,
       layout: link.layout,
       link: { kind: 'reuse', from: link.from },
     }
-  if (link) return { hostname, title: doc.title, layout: [], link }
+  if (link) return { hostname, isHome, title: doc.title, layout: [], link }
   return {
     hostname,
+    isHome,
     title: doc.title,
     layout: toPageBlocks(doc.layout, await listPagePathIndex(ctx)),
     link: null,

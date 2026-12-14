@@ -1,11 +1,15 @@
 /*
- * A hero (Jason, 2026-11-13). Logical properties only (rule 5).
+ * A hero (Jason, 2026-11-13; Bold Plus photos 2026-12-14). Logical properties only (rule 5).
  *
- * WIDER THAN THE TEXT, short of the screen's edges — the staff list's breakout
+ * AS A SECTION: wider than the text, short of the screen's edges — the staff list's breakout
  * (`src/blocks/StaffList/StaffList.module.css`): the wide measure, never closer than --space-xl to
  * either edge, never narrower than the column, centred on it.
  *
- * The words sit on a band under the image; on a wide screen, beside it.
+ * AS THE LEAD (`data-lead`, a home page's opening hero): edge to edge, square-cornered, straight
+ * under the header; its previous/next buttons sit at the inline end, above where quick tiles
+ * overlap.
+ *
+ * The words sit on a band under the photos; on a wide screen, beside them.
  */
 .hero {
   --edge: var(--space-xl);
@@ -18,12 +22,71 @@
   border-radius: var(--radius);
 }
 
+.hero[data-lead] {
+  inline-size: 100%;
+  margin-inline: 0;
+  border-radius: 0;
+}
+
+.photos {
+  position: relative;
+  margin: 0;
+}
+
 .image {
   display: block;
   inline-size: 100%;
   block-size: auto;
   max-block-size: 32rem;
   object-fit: cover;
+}
+
+.image[hidden] {
+  display: none;
+}
+
+.hero[data-lead] .image {
+  block-size: clamp(16rem, 42vw, 34rem);
+  max-block-size: none;
+}
+
+/* Previous and next: white circles at the inline end, clear of overlapping tiles. */
+.controls {
+  position: absolute;
+  inset-block-end: var(--space-md);
+  inset-inline-end: var(--space-md);
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.hero[data-lead] .controls {
+  inset-block-end: var(--controls-clearance, var(--space-lg));
+  inset-inline-end: var(--page-gutter);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-control);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.controlIcon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* The arrows point the way the photos go, which mirrors in a right-to-left language. */
+.control:dir(rtl) .controlIcon {
+  transform: scaleX(-1);
 }
 
 .band {
@@ -36,10 +99,14 @@
   color: var(--color-text);
 }
 
+.hero[data-lead] .band {
+  padding-inline: var(--page-gutter);
+}
+
 .subheading {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 1.125rem;
+  font-size: var(--font-size-body);
 }
 
 .action {
@@ -47,14 +114,18 @@
   margin-block-start: var(--space-xs);
 }
 
-/* Wide enough: the words beside the image, which then fills its half. */
+/* Wide enough: the words beside the photos, which then fill their half. */
 @media (min-width: 60rem) {
   .hero[data-words] {
     grid-template-columns: 3fr 2fr;
   }
 
+  .hero[data-words] .photos,
   .hero[data-words] .image {
     block-size: 100%;
+  }
+
+  .hero[data-words] .image {
     max-block-size: 28rem;
   }
 }

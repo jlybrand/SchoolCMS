@@ -1,0 +1,10 @@
+/*
+ * A Quick tiles section (Jason, 2026-12-14). The home page's tiles live in the phone menu where
+ * the menu is in use, so their copy on the page is hidden there — the header's wide layout
+ * starts at 64rem (`SiteHeader.module.css`).
+ */
+@media not all and (min-width: 64rem) {
+  .section[data-in-menu] {
+    display: none;
+  }
+}

@@ -2,6 +2,7 @@ import { ui } from '@/lib/request-ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Link } from '@/components/Link'
 import { MenuList } from '@/components/MenuList'
+import { Tiles } from '@/components/Tiles'
 import { SearchForm } from '@/components/SearchForm'
 import {
   isSchoolsLink,
@@ -9,6 +10,7 @@ import {
   type Locale,
   type MenuLink,
   type QuickLink,
+  type QuickTilesBlock,
   type SchoolGroup,
 } from '@/content/types'
 import { localizedPath } from '@/lib/locales'
@@ -76,6 +78,11 @@ export type SiteHeaderProps = {
   /** Landmark names. Props because they are visitor-facing text (`08` §4). */
   readonly primaryLabel?: string
   readonly utilityLabel?: string
+  /**
+   * The home page's Quick tiles (Jason, 2026-12-14), first in the open phone menu on every page;
+   * null when the home page has none.
+   */
+  readonly menuTiles?: QuickTilesBlock | null
 }
 
 /**
@@ -158,6 +165,7 @@ export const SiteHeader = ({
   locales,
   primaryLabel = ui().mainMenu,
   utilityLabel = ui().quickLinks,
+  menuTiles = null,
 }: SiteHeaderProps) => {
   const schoolsLink = schools.length > 0 ? (utility.find(isSchoolsLink) ?? null) : null
   return (
@@ -195,6 +203,16 @@ export const SiteHeader = ({
             {secondLine ? <SecondLine line={secondLine} placement="phone" /> : <span />}
             <SearchOpener dialogId={SEARCH_DIALOG} label={ui().searchThisSite} placement="phone" />
           </div>
+          {/*
+           * The home page's Quick tiles, first in the open menu on every page (Jason, 2026-12-14):
+           * two to a row, the icon above the words. Phone only — the wide header has no menu to
+           * open, and there the home page shows them itself.
+           */}
+          {menuTiles && menuTiles.tiles.length > 0 ? (
+            <div className={styles.menuTiles}>
+              <Tiles label={menuTiles.heading} tiles={menuTiles.tiles} variant="menu" />
+            </div>
+          ) : null}
           <MenuList
             currentPath={currentPath}
             label={primaryLabel}
