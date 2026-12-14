@@ -65,10 +65,10 @@ export type Fixtures = {
   /** One `navigation` row per school — the per-tenant record a school-manager may not touch. */
   navigationA: number
   navigationB: number
-  /** One `theme` row per school, with different colors — same rule as the menus. */
-  themeA: number
-  themeB: number
-  /** One `settings` row per school, with different details — same rule again. */
+  /**
+   * One `settings` row per school, with different details and COLORS (the Colors screen folded into
+   * Site settings, 2026-12-10) — same rule as the menus.
+   */
   settingsA: number
   settingsB: number
   districtAdmin: TypedUser
@@ -83,7 +83,7 @@ export type Fixtures = {
  * including a school-manager assigned to NO tenant — the shape most likely to fail open.
  */
 export async function seed(payload: Payload): Promise<Fixtures> {
-  // Order matters: pages, navigation, theme, settings and users all reference tenants.
+  // Order matters: pages, navigation, settings and users all reference tenants.
   for (const collection of [
     // The site search index (2026-11-16): content deletes remove their entries; this clears any
     // a crashed run left behind.
@@ -102,7 +102,6 @@ export async function seed(payload: Payload): Promise<Fixtures> {
     'post-tags',
     'pages',
     'navigation',
-    'theme',
     'settings',
     'users',
     'tenants',
@@ -221,26 +220,16 @@ export async function seed(payload: Payload): Promise<Fixtures> {
       })
     ).id as number
 
-  /** Both valid, and different, so a leak reads as the wrong school's color. */
-  const mkTheme = async (
-    tenant: number,
-    primaryColor: string,
-    secondaryColor?: string,
-  ): Promise<number> =>
-    (
-      await payload.create({
-        collection: 'theme',
-        data: { tenant, primaryColor, ...(secondaryColor ? { secondaryColor } : {}) },
-        overrideAccess: true,
-      })
-    ).id as number
-
-  /** Different per tenant, so a leak reads as the wrong school's phone number. */
+  /**
+   * Different per tenant, so a leak reads as the wrong school's phone number — or color: both
+   * valid, and different.
+   */
   const mkSettings = async (
     tenant: number,
     name: string,
     phone: string,
     on: ('es' | 'zhHans' | 'ko' | 'pt' | 'ar')[],
+    colors: { primaryColor: string; secondaryColor?: string },
   ): Promise<number> =>
     (
       await payload.create({
@@ -251,6 +240,7 @@ export async function seed(payload: Payload): Promise<Fixtures> {
           contact: { address: `1 ${name} Road\nSummerville, SC 29483`, phone },
           socialLinks: [{ platform: 'facebook', url: `https://www.facebook.com/${name}` }],
           defaultDescription: `About ${name}.`,
+          ...colors,
           enabledLocales: Object.fromEntries(
             (['es', 'zhHans', 'ko', 'pt', 'ar'] as const).map((field) => [
               field,
@@ -298,11 +288,14 @@ export async function seed(payload: Payload): Promise<Fixtures> {
     tenantA,
     tenantB,
     // A serves two languages beside English and B none, so both ends of the list are seeded.
-    settingsA: await mkSettings(tenantA, 'Alpha', '(843) 555-0101', ['es', 'ar']),
-    settingsB: await mkSettings(tenantB, 'Bravo', '(843) 555-0202', []),
+    settingsA: await mkSettings(tenantA, 'Alpha', '(843) 555-0101', ['es', 'ar'], {
+      primaryColor: '#7a1f2b',
+      secondaryColor: '#c9a227',
+    }),
+    settingsB: await mkSettings(tenantB, 'Bravo', '(843) 555-0202', [], {
+      primaryColor: '#14532d',
+    }),
     // A has both colors and B only a main one, so the mapper's two shapes are both seeded.
-    themeA: await mkTheme(tenantA, '#7a1f2b', '#c9a227'),
-    themeB: await mkTheme(tenantB, '#14532d'),
     navigationA: await mkNavigation(tenantA, 'School A'),
     navigationB: await mkNavigation(tenantB, 'School B'),
     publishedPageA: await mkPage(tenantA, 'published-page-a', 'published'),

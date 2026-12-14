@@ -39,7 +39,6 @@ import { Events } from './collections/Events'
 import { StaffGroups } from './collections/StaffGroups'
 import { Settings } from './collections/Settings'
 import { Tenants } from './collections/Tenants'
-import { Theme } from './collections/Theme'
 import { Users } from './collections/Users'
 import { districtDigestTask } from './jobs/district-digest'
 import { calendarFeedsTask } from './jobs/calendar-feeds'
@@ -193,7 +192,6 @@ export default buildConfig({
     Events,
     Navigation,
     SchoolLeaders,
-    Theme,
     Settings,
     Alerts,
     People,
@@ -295,10 +293,9 @@ export default buildConfig({
          * Payload global is one document for the whole install, and there are 28 sites. It
          * makes the injected `tenant` field UNIQUE — one row per site, refused by the
          * database rather than by a hook — and has the admin open that row directly instead
-         * of a list of one. `theme` and `settings` are registered the same way.
+         * of a list of one. `settings` is registered the same way.
          */
         navigation: { isGlobal: true },
-        theme: { isGlobal: true },
         settings: { isGlobal: true },
         /** A school's administrators, one list per site (Jason, 2026-12-11). */
         'school-leaders': { isGlobal: true },

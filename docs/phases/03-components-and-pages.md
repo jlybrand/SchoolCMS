@@ -1203,13 +1203,13 @@ is the validator and the render path.
 
 ### Added
 
-| File                          | Holds                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- |
-| `src/lib/theme.ts`            | `DEFAULT_COLOR_TOKENS`, `THEME_FIELDS`, `toHexColor`, `checkThemeColors`, `describeThemeFailures` |
-| `src/collections/Theme.ts`    | `primaryColor`, `secondaryColor`; a normalizing hook and per-field validators                     |
-| `src/content/theme-tokens.ts` | `toTheme` — the pure mapper; re-validates                                                         |
-| `src/content/theme.ts`        | `getTheme({ tenant })` — the query                                                                |
-| `tests/unit/theme.test.ts`    | 50 tests: the mirror, hex parsing, the checker, the message, the mapper                           |
+| File                          | Holds                                                                                                                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/theme.ts`            | `DEFAULT_COLOR_TOKENS`, `THEME_FIELDS`, `toHexColor`, `checkThemeColors`, `describeThemeFailures`                                                                             |
+| `src/collections/Theme.ts`    | `primaryColor`, `secondaryColor`; a normalizing hook and per-field validators. REMOVED 2026-12-14: the fields live in Site settings (`src/collections/fields/site-colors.ts`) |
+| `src/content/theme-tokens.ts` | `toTheme` — the pure mapper; re-validates                                                                                                                                     |
+| `src/content/theme.ts`        | `getTheme({ tenant })` — the query                                                                                                                                            |
+| `tests/unit/theme.test.ts`    | 50 tests: the mirror, hex parsing, the checker, the message, the mapper                                                                                                       |
 
 ### Changed
 

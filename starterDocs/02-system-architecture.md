@@ -121,8 +121,10 @@ fails on its own.
   cross-tenant **by design**; nothing else is.
 
 ### 4.4 Theming
-A `theme` global per tenant holds design tokens (logo, palette, type scale, hero style,
-favicon). The shared component library reads tokens at render. No per-tenant CSS forks. A
+Each tenant's Site settings (`settings`, a per-tenant global) hold its logo and two colors
+(Jason, 2026-12-10; a separate `theme` global until 2026-12-14). The shared component library
+reads tokens at render; a site's color values arrive as its own small `/theme.css`. No
+per-tenant CSS forks. A
 school's brand color is accepted whatever it is; the tokens that sit on a brand fill are derived
 from it so fills always meet AA, and its use as link text is warned about, not refused (`03` §5,
 `07` §3; Jason, 2026-11-18).

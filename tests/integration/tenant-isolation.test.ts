@@ -1153,82 +1153,18 @@ describe('navigation — district-only, one row per tenant (`03` §5, §6.1)', (
   })
 })
 
-describe('theme — district-only, one row per tenant, never a failing palette (`03` §5, `07` §3)', () => {
-  // As for navigation: a manager is refused their OWN school's row too, so both are tried.
-  const rows = () =>
-    [
-      ['their own', f.themeA],
-      ["another tenant's", f.themeB],
-    ] as const
-
-  it('a school-manager reads no theme at all, by list or by id', async () => {
-    expect(
-      await readsNothing(() =>
-        payload.find({ collection: 'theme', user: f.managerA, overrideAccess: false }),
-      ),
-    ).toBe(true)
-
-    for (const [, id] of rows()) {
-      const denied = await isDenied(() =>
-        payload.findByID({ collection: 'theme', id, user: f.managerA, overrideAccess: false }),
-      )
-      expect(denied).toBe(true)
-    }
-  })
-
-  it("a school-manager cannot UPDATE or DELETE a theme — their own or anyone else's", async () => {
-    for (const [, id] of rows()) {
-      expect(
-        await isDenied(() =>
-          payload.update({
-            collection: 'theme',
-            id,
-            data: { primaryColor: '#000000' },
-            user: f.managerA,
-            overrideAccess: false,
-          }),
-        ),
-      ).toBe(true)
-      expect(
-        await isDenied(() =>
-          payload.delete({ collection: 'theme', id, user: f.managerA, overrideAccess: false }),
-        ),
-      ).toBe(true)
-    }
-
-    const { docs } = await payload.find({ collection: 'theme', overrideAccess: true })
-    expect(docs.map((doc) => doc.primaryColor).sort()).toEqual(['#14532d', '#7a1f2b'])
-  })
-
-  it('system-sync and anonymous callers read nothing', async () => {
-    expect(
-      await readsNothing(() =>
-        payload.find({ collection: 'theme', user: f.systemSync, overrideAccess: false }),
-      ),
-    ).toBe(true)
-    expect(
-      await readsNothing(() => payload.find({ collection: 'theme', overrideAccess: false })),
-    ).toBe(true)
-  })
-
-  it('a tenant has ONE theme — a second row is refused, even for the district admin', async () => {
-    const denied = await isDenied(() =>
-      payload.create({
-        collection: 'theme',
-        data: { tenant: f.tenantA, primaryColor: '#000000' },
-        user: f.districtAdmin,
-        overrideAccess: false,
-      }),
-    )
-    expect(denied).toBe(true)
-  })
-
+/**
+ * A site's COLORS, now in Site settings (Jason, 2026-12-10; the Colors screen's `theme` collection
+ * retired 2026-12-14). Who may read and change the row is the settings block below; this is what
+ * the two color fields accept through the API.
+ */
+describe('settings colors — any color, never anything else (`07` §3)', () => {
   it('accepts any main color through the API — #1e891e included (Jason, 2026-11-18)', async () => {
     // Contrast is a warning on the form now, never a refusal (`src/lib/theme.ts`).
     for (const primaryColor of ['#1e891e', '#ffcc00', '#767676']) {
       const updated = await payload.update({
-        collection: 'theme',
-        id: f.themeA,
+        collection: 'settings',
+        id: f.settingsA,
         data: { primaryColor },
         user: f.districtAdmin,
         overrideAccess: false,
@@ -1238,12 +1174,12 @@ describe('theme — district-only, one row per tenant, never a failing palette (
   })
 
   it('refuses a main color that is not a color — through the API, not just the admin form', async () => {
-    // The only refusal left: nothing but a hex color is safe in the style attribute it reaches.
+    // The only refusal left: nothing but a hex color is safe in the stylesheet it reaches.
     for (const primaryColor of ['navy', '#0f4c81;background:red', '#12345']) {
       const denied = await isDenied(() =>
         payload.update({
-          collection: 'theme',
-          id: f.themeA,
+          collection: 'settings',
+          id: f.settingsA,
           data: { primaryColor },
           user: f.districtAdmin,
           overrideAccess: false,
@@ -1256,8 +1192,8 @@ describe('theme — district-only, one row per tenant, never a failing palette (
   it('takes a light color as the SECOND color — and still refuses one that is not a color', async () => {
     // Decorative, as ever (`src/lib/theme.ts`).
     const updated = await payload.update({
-      collection: 'theme',
-      id: f.themeA,
+      collection: 'settings',
+      id: f.settingsA,
       data: { secondaryColor: '#FFCC00' },
       user: f.districtAdmin,
       overrideAccess: false,
@@ -1267,8 +1203,8 @@ describe('theme — district-only, one row per tenant, never a failing palette (
     for (const secondaryColor of ['gold', '#ffcc00;background:red']) {
       const denied = await isDenied(() =>
         payload.update({
-          collection: 'theme',
-          id: f.themeA,
+          collection: 'settings',
+          id: f.settingsA,
           data: { secondaryColor },
           user: f.districtAdmin,
           overrideAccess: false,
@@ -1280,28 +1216,42 @@ describe('theme — district-only, one row per tenant, never a failing palette (
 
   it('stores one spelling per color, and lets the district admin clear it', async () => {
     const updated = await payload.update({
-      collection: 'theme',
-      id: f.themeB,
+      collection: 'settings',
+      id: f.settingsB,
       data: { primaryColor: ' #123 ' },
       user: f.districtAdmin,
       overrideAccess: false,
     })
     expect(updated.primaryColor).toBe('#112233')
 
-    // Empty means "the district's blue" — a theme can always be taken back off.
+    // Empty means "the district's blue" — a site's colors can always be taken back off.
     const cleared = await payload.update({
-      collection: 'theme',
-      id: f.themeB,
+      collection: 'settings',
+      id: f.settingsB,
       data: { primaryColor: null },
       user: f.districtAdmin,
       overrideAccess: false,
     })
     expect(cleared.primaryColor ?? null).toBeNull()
   })
+
+  it("a school-manager cannot change their own site's colors", async () => {
+    expect(
+      await isDenied(() =>
+        payload.update({
+          collection: 'settings',
+          id: f.settingsA,
+          data: { primaryColor: '#000000' },
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
 })
 
 describe('settings — district-only, one row per tenant (`03` §5, §6.1)', () => {
-  // As for navigation and theme: a manager is refused their OWN school's row too.
+  // As for navigation: a manager is refused their OWN school's row too.
   const rows = () =>
     [
       ['their own', f.settingsA],

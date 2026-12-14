@@ -528,37 +528,13 @@ describe('getTheme', () => {
     })
   })
 
-  it('returns no overrides for a tenant with no theme row', async () => {
+  it('returns no overrides for a site whose settings have no colors', async () => {
     expect(await getTheme(await tenantFor('localhost'))).toEqual({ tokens: {} })
-  })
-
-  it('reads the colors from SITE SETTINGS first — they win over the retiring Colors row (Jason, 2026-12-10)', async () => {
-    const tenant = String(fixtures.tenantA)
-    await payload.db.drizzle.execute(
-      `update settings set primary_color = '#2b6cb0', secondary_color = '#f0c419' where tenant_id = ${tenant}`,
-    )
-    try {
-      expect(await getTheme(await tenantFor('a.localhost'))).toEqual({
-        tokens: {
-          '--color-brand': '#2b6cb0',
-          '--color-accent': '#f0c419',
-          ...brandFillTokens('#2b6cb0'),
-        },
-      })
-      // Still scoped by site: B's settings have no colors, so B reads its own Colors row.
-      expect((await getTheme(await tenantFor('b.localhost'))).tokens['--color-brand']).toBe(
-        '#14532d',
-      )
-    } finally {
-      await payload.db.drizzle.execute(
-        `update settings set primary_color = null, secondary_color = null where tenant_id = ${tenant}`,
-      )
-    }
   })
 
   it('serves a light color, with black text on its fills (Jason, 2026-11-18)', async () => {
     await payload.db.drizzle.execute(
-      `update theme set primary_color = '#ffcc00' where tenant_id = ${String(fixtures.tenantA)}`,
+      `update settings set primary_color = '#ffcc00' where tenant_id = ${String(fixtures.tenantA)}`,
     )
     const { tokens } = await getTheme(await tenantFor('a.localhost'))
     expect(tokens['--color-brand']).toBe('#ffcc00')
@@ -571,7 +547,7 @@ describe('getTheme', () => {
      * the style attribute, so the render path re-checks rather than trusting the row.
      */
     await payload.db.drizzle.execute(
-      `update theme set primary_color = '#ffcc00;x' where tenant_id = ${String(fixtures.tenantA)}`,
+      `update settings set primary_color = '#ffcc00;x' where tenant_id = ${String(fixtures.tenantA)}`,
     )
 
     expect(await getTheme(await tenantFor('a.localhost'))).toEqual({ tokens: {} })

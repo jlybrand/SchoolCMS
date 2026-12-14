@@ -5,7 +5,7 @@ import { adminBrand, type AdminBrand } from './brand'
 /** One tenant's row of a per-site collection, the named fields only, read with access overridden. */
 const rowOf = async (
   payload: Payload,
-  collection: 'settings' | 'theme',
+  collection: 'settings',
   tenant: number | string,
   select: Record<string, true>,
 ): Promise<Record<string, unknown> | null> => {
@@ -13,7 +13,7 @@ const rowOf = async (
     collection,
     where: { tenant: { equals: tenant } },
     limit: 1,
-    depth: collection === 'settings' ? 1 : 0,
+    depth: 1,
     overrideAccess: true,
     select,
   })
@@ -42,22 +42,12 @@ export const getAdminBrand = async (
   })
   const districtId = district.docs[0]?.id
   const colors = { primaryColor: true, secondaryColor: true } as const
-  const [districtSettings, schoolSettings, legacyColors] = await Promise.all([
+  const [districtSettings, schoolSettings] = await Promise.all([
     districtId === undefined ? null : rowOf(payload, 'settings', districtId, { logo: true }),
     school ? rowOf(payload, 'settings', school.id, { logo: true, ...colors }) : null,
-    // The retiring Colors screen, read only while a school's colors are still there (2026-12-10).
-    school ? rowOf(payload, 'theme', school.id, colors) : null,
   ])
-  const hasColors = (row: Record<string, unknown> | null) =>
-    Boolean(row && (row.primaryColor || row.secondaryColor))
   return adminBrand(
     districtSettings,
-    school
-      ? {
-          name: school.name,
-          settings: schoolSettings,
-          theme: hasColors(schoolSettings) ? schoolSettings : legacyColors,
-        }
-      : undefined,
+    school ? { name: school.name, settings: schoolSettings, theme: schoolSettings } : undefined,
   )
 }
