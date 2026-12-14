@@ -3,6 +3,7 @@ import { fillUi } from '@/lib/ui-strings'
 import type { SiteAlert } from '@/content/types'
 
 import { Link } from '../Link'
+import { VisuallyHidden } from '../VisuallyHidden'
 
 import { DismissibleAlert } from './DismissibleAlert'
 import styles from './AlertBar.module.css'
@@ -18,6 +19,10 @@ import styles from './AlertBar.module.css'
  *
  * Info and warning can be closed by a visitor for their visit (`DismissibleAlert`); an emergency
  * cannot.
+ *
+ * BOLD PLUS (Jason, 2026-12-14, option B): every alert on the same dark bar; the kind is a LABEL
+ * on a fill of its own — gold Notice, orange Warning, red Emergency. The colon after it is for a
+ * screen reader only ("Notice: Early dismissal…"); the label is enough to the eye.
  */
 
 /** Each banner's kind in words, in the page's language (Phase 7 PR 2b). */
@@ -42,7 +47,11 @@ export type AlertBarProps = {
 
 const Message = ({ alert }: { alert: SiteAlert }) => (
   <p className={styles.message}>
-    <strong className={styles.kind}>{severityWord(alert.severity)}:</strong> {alert.text}
+    <strong className={styles.kind}>
+      {severityWord(alert.severity)}
+      <VisuallyHidden>:</VisuallyHidden>
+    </strong>{' '}
+    {alert.text}
     {alert.link ? (
       <>
         {' '}

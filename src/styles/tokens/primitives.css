@@ -35,6 +35,9 @@
   --palette-red-800: #8a1420;
   --palette-yellow-100: #fff2a8;
   --palette-gold-300: #ffd25e;
+  /* The alert labels' fills (Jason, 2026-12-14): orange for a warning, red for an emergency. */
+  --palette-orange-400: #ff9f43;
+  --palette-red-600: #d7263d;
   /* Half-black: the dimmed page behind a dialog. */
   --palette-black-50: rgb(0 0 0 / 50%);
 

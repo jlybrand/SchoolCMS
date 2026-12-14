@@ -356,21 +356,26 @@ export const REQUIRED_CONTRAST_PAIRS: readonly ContrastPair[] = [
     requirement: 'bodyText',
   },
   /**
-   * The alert banners (Jason, 2026-11-12): each severity as a solid FILL with the surface color as
-   * its text, and the inverse focus ring on it for the banner's link and close button.
+   * The alert banners — Bold Plus (Jason, 2026-12-14, option B): every alert on ONE dark bar, white
+   * text, the inverse focus ring for its link and close button. The kind is a LABEL in words
+   * ("Emergency", "Warning", "Notice") on a fill of its own — never color alone (1.4.1).
    */
-  ...(['info', 'warning', 'emergency'] as const).flatMap((severity): ContrastPair[] => [
-    {
-      label: `${severity} banner text`,
-      foreground: '--color-surface',
-      background: `--color-${severity}`,
-      requirement: 'bodyText',
-    },
-    {
-      label: `focus ring on the ${severity} banner`,
-      foreground: '--focus-ring-color-inverse',
-      background: `--color-${severity}`,
-      requirement: 'nonText',
-    },
-  ]),
+  {
+    label: 'alert bar text',
+    foreground: '--color-text-inverse',
+    background: '--color-alert-bar',
+    requirement: 'bodyText',
+  },
+  {
+    label: 'focus ring on the alert bar',
+    foreground: '--focus-ring-color-inverse',
+    background: '--color-alert-bar',
+    requirement: 'nonText',
+  },
+  ...(['info', 'warning', 'emergency'] as const).map((severity): ContrastPair => ({
+    label: `${severity} label text`,
+    foreground: `--color-alert-label-${severity}-text`,
+    background: `--color-alert-label-${severity}`,
+    requirement: 'bodyText',
+  })),
 ] as const

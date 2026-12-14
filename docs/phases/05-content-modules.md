@@ -1759,7 +1759,7 @@ A visitor can close info and warning banners (`DismissibleAlert`, with a "Close:
 
 **Activity log.** `forAlert` in `src/lib/audit.ts` records each save as a **publish** and each removal as a **delete**. The entry is titled by what visitors read and belongs to no one school, since one alert may reach many. The dashboard calls them "alert".
 
-**Colors.** Each severity is a solid fill (`--color-info`, `--color-warning`, `--color-emergency`) with `--color-surface` text and the inverse focus ring. `src/lib/contrast.ts` checks both pairs at token level.
+**Colors — Bold Plus (Jason, 2026-12-14, option B).** Every alert sits on ONE dark bar (`--color-alert-bar`, white `--color-text-inverse` text, the inverse focus ring), lined up with the header by `--page-gutter`; a line in `--color-border-strong` separates two or more. The kind is a pill label on a fill of its own: `--color-alert-label-info` (gold) / `-warning` (orange) / `-emergency` (red), each with its `-text` token. The colon after the word is for screen readers only. The close button draws lucide `X`. `src/lib/contrast.ts` checks the bar text, the ring on the bar and each label at token level.
 
 ### Files
 

@@ -1,33 +1,30 @@
 /*
- * The alert banners (Jason, 2026-11-12). Each severity is a solid fill with the surface color as
- * text — the pairs are in REQUIRED_CONTRAST_PAIRS, so a palette that fails cannot ship. Never color
- * alone: the kind is said in words (`AlertBar.tsx`). Logical properties only (rule 5).
+ * The alert banners (Jason, 2026-11-12) in Bold Plus (Jason, 2026-12-14, option B): every alert on
+ * ONE dark bar with white text; the kind is a label in words on a fill of its own — gold Notice,
+ * orange Warning, red Emergency. The pairs are in REQUIRED_CONTRAST_PAIRS, so a palette that fails
+ * cannot ship. Never color alone: the kind is said in words (`AlertBar.tsx`). Logical properties
+ * only (rule 5). Lined up with the header: the page gutter on both sides.
  */
 
 .bar {
   display: flex;
   flex-direction: column;
+  background-color: var(--color-alert-bar);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-base);
 }
 
 .alert {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-md);
   padding-block: var(--space-sm);
-  padding-inline: var(--space-lg);
-  color: var(--color-surface);
+  padding-inline: var(--page-gutter);
 }
 
-.alert[data-severity='emergency'] {
-  background-color: var(--color-emergency);
-}
-
-.alert[data-severity='warning'] {
-  background-color: var(--color-warning);
-}
-
-.alert[data-severity='info'] {
-  background-color: var(--color-info);
+/* Two or more: a faint line between them. */
+.alert + .alert {
+  border-block-start: 1px solid var(--color-border-strong);
 }
 
 .message {
@@ -38,21 +35,47 @@
 }
 
 .kind {
+  display: inline-block;
+  margin-inline-end: var(--space-2xs);
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-pill);
   font-weight: 700;
 }
 
+.alert[data-severity='info'] .kind {
+  background-color: var(--color-alert-label-info);
+  color: var(--color-alert-label-info-text);
+}
+
+.alert[data-severity='warning'] .kind {
+  background-color: var(--color-alert-label-warning);
+  color: var(--color-alert-label-warning-text);
+}
+
+.alert[data-severity='emergency'] .kind {
+  background-color: var(--color-alert-label-emergency);
+  color: var(--color-alert-label-emergency-text);
+}
+
 .close {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
   margin-block: calc(-1 * var(--space-xs));
+  padding: 0;
   border: 1px solid currentColor;
   border-radius: var(--radius);
   background: transparent;
   color: inherit;
-  font-size: 1.5rem;
-  line-height: 1;
   cursor: pointer;
+}
+
+.closeIcon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
 }
 
 .close:focus-visible {
