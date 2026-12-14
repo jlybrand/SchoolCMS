@@ -566,6 +566,7 @@ export type StaffListBlock = BlockBase & {
   group: string
   /** The most people side by side in a row (Jason, 2026-11-13): 1–4, fewer on narrow screens. */
   maxColumns: StaffListColumns
+  emailDisplay: EmailDisplay
 }
 
 export type StaffListColumns = 1 | 2 | 3 | 4
@@ -583,6 +584,7 @@ export type ResolvedStaffListBlock = BlockBase & {
   kind: 'staffList'
   heading: string | null
   maxColumns: StaffListColumns
+  emailDisplay: EmailDisplay
   staff: StaffMember[]
 }
 
@@ -593,7 +595,14 @@ export type ResolvedStaffListBlock = BlockBase & {
 export type SchoolLeadersBlock = BlockBase & {
   kind: 'schoolLeaders'
   heading: string | null
+  emailDisplay: EmailDisplay
 }
+
+/**
+ * How a person's email shows in a staff list or school leaders (Jason, 2026-12-14): the person's
+ * NAME links to it, an email ICON, or the full ADDRESS (the default).
+ */
+export type EmailDisplay = 'name' | 'icon' | 'address'
 
 /** One administrator as a page shows them. Names and titles are not translated (`08` §9). */
 export type SchoolLeader = {
@@ -611,6 +620,7 @@ export type SchoolLeader = {
 export type ResolvedSchoolLeadersBlock = BlockBase & {
   kind: 'schoolLeaders'
   heading: string | null
+  emailDisplay: EmailDisplay
   leaders: SchoolLeader[]
 }
 

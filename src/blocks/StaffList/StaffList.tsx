@@ -37,6 +37,7 @@ export const StaffList = ({ block, baseLevel }: StaffListProps) => {
       emailLabel={words.email}
       filterLabel={words.findStaff}
       id={block.id}
+      emailDisplay={block.emailDisplay}
       maxColumns={block.maxColumns}
       noMatchLabel={words.noStaffMatch}
       staff={block.staff}

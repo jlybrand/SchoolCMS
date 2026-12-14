@@ -168,6 +168,7 @@ const resolveBlocks = async (
                 id: block.id,
                 heading: block.heading,
                 maxColumns: block.maxColumns,
+                emailDisplay: block.emailDisplay,
                 staff,
               }
         }
@@ -176,7 +177,13 @@ const resolveBlocks = async (
           const leaders = await listSchoolLeaders(ctx)
           return leaders.length === 0
             ? null
-            : { kind: 'schoolLeaders', id: block.id, heading: block.heading, leaders }
+            : {
+                kind: 'schoolLeaders',
+                id: block.id,
+                heading: block.heading,
+                emailDisplay: block.emailDisplay,
+                leaders,
+              }
         }
         case 'documentList': {
           // An empty folder, or one that is gone, lists nothing — and the block goes.

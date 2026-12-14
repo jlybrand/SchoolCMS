@@ -36,6 +36,7 @@ const block = (overrides: Partial<ResolvedStaffListBlock> = {}): ResolvedStaffLi
   id: 'staff',
   heading: 'Counselors',
   maxColumns: 3,
+  emailDisplay: 'address',
   staff: counselors,
   ...overrides,
 })
@@ -43,6 +44,16 @@ const block = (overrides: Partial<ResolvedStaffListBlock> = {}): ResolvedStaffLi
 export const SubGroup: Story = { args: { block: block(), baseLevel: 2 } }
 
 export const NoHeading: Story = { args: { block: block({ heading: null }), baseLevel: 2 } }
+
+/** The email as a link on the person's name (Jason, 2026-12-14). */
+export const EmailOnName: Story = {
+  args: { block: block({ emailDisplay: 'name' }), baseLevel: 2 },
+}
+
+/** The email as an icon, named "Email <name>" for a screen reader (Jason, 2026-12-14). */
+export const EmailIcon: Story = {
+  args: { block: block({ emailDisplay: 'icon' }), baseLevel: 2 },
+}
 
 /** Ten or more: a name filter appears above the list. */
 export const WholeSchool: Story = {

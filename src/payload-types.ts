@@ -642,6 +642,7 @@ export interface StaffListBlockRow {
    * However many staff there are. Phones show fewer.
    */
   maxColumns?: ('1' | '2' | '3' | '4') | null;
+  emailDisplay?: ('address' | 'name' | 'icon') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'staffList';
@@ -697,6 +698,7 @@ export interface SchoolLeadersBlockRow {
    * A title above the people, like "Our administrators" — it also names this part of the page for screen readers. The people come from the site’s administrators list.
    */
   heading?: string | null;
+  emailDisplay?: ('address' | 'name' | 'icon') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'schoolLeaders';
@@ -1985,6 +1987,7 @@ export interface StaffListBlockRowSelect<T extends boolean = true> {
   heading?: T;
   group?: T;
   maxColumns?: T;
+  emailDisplay?: T;
   id?: T;
   blockName?: T;
 }
@@ -1994,6 +1997,7 @@ export interface StaffListBlockRowSelect<T extends boolean = true> {
  */
 export interface SchoolLeadersBlockRowSelect<T extends boolean = true> {
   heading?: T;
+  emailDisplay?: T;
   id?: T;
   blockName?: T;
 }

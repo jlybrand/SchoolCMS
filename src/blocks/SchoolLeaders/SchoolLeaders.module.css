@@ -33,7 +33,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
   gap: var(--space-lg);
   margin: 0;
   padding: 0;
@@ -41,7 +41,7 @@
 }
 
 .list[data-row='featured'] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
 }
 
 .card {
@@ -49,12 +49,13 @@
   flex-direction: column;
   gap: var(--space-2xs);
   align-items: start;
+  font-size: var(--font-size-body); /* 18px at least (Jason, 2026-12-14) */
   text-align: start;
 }
 
 .photo {
   display: block;
-  inline-size: 8rem;
+  inline-size: 11.25rem; /* about 40% larger than first built (Jason, 2026-12-14) */
   max-inline-size: 100%;
   block-size: auto;
   margin-block-end: var(--space-xs);
@@ -62,7 +63,7 @@
 }
 
 .card[data-featured] .photo {
-  inline-size: 10rem;
+  inline-size: 14rem;
 }
 
 .name,
@@ -87,4 +88,20 @@
 .email a {
   display: inline-block;
   padding-block: var(--space-2xs);
+}
+
+/* The icon alone (2026-12-14): a 44px target, the brand's link color. */
+.email .iconLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  color: var(--color-brand-text);
+}
+
+.icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
 }

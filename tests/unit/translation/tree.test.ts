@@ -187,7 +187,14 @@ describe('mapPageBlocks', () => {
       ],
     },
     { id: '12', kind: 'feed', heading: 'News', items: [], moreHref: '/news' },
-    { id: '13', kind: 'staffList', heading: 'Staff', maxColumns: 2, staff: [] },
+    {
+      id: '13',
+      kind: 'staffList',
+      heading: 'Staff',
+      maxColumns: 2,
+      emailDisplay: 'address',
+      staff: [],
+    },
     { id: '14', kind: 'documentList', heading: 'Forms', documents: [], contactName: 'School A' },
   ]
 

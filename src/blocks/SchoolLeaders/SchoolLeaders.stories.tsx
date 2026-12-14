@@ -46,7 +46,13 @@ const meta = {
   component: SchoolLeaders,
   args: {
     baseLevel: 2,
-    block: { kind: 'schoolLeaders', id: 'leaders', heading: 'Our administrators', leaders },
+    block: {
+      kind: 'schoolLeaders',
+      id: 'leaders',
+      heading: 'Our administrators',
+      emailDisplay: 'address',
+      leaders,
+    },
   },
 } satisfies Meta<typeof SchoolLeaders>
 
@@ -59,7 +65,15 @@ export const Default: Story = {}
 
 /** No heading: just the people, no region. */
 export const NoHeading: Story = {
-  args: { block: { kind: 'schoolLeaders', id: 'leaders', heading: null, leaders } },
+  args: {
+    block: {
+      kind: 'schoolLeaders',
+      id: 'leaders',
+      heading: null,
+      emailDisplay: 'address',
+      leaders,
+    },
+  },
 }
 
 /** A school whose people have no photos yet. */
@@ -69,7 +83,34 @@ export const NoPhotos: Story = {
       kind: 'schoolLeaders',
       id: 'leaders',
       heading: 'Our administrators',
+      emailDisplay: 'address',
       leaders: leaders.map((p) => ({ ...p, photo: null })),
+    },
+  },
+}
+
+/** The email as a link on the person's name (Jason, 2026-12-14). */
+export const EmailOnName: Story = {
+  args: {
+    block: {
+      kind: 'schoolLeaders',
+      id: 'leaders',
+      heading: 'Our administrators',
+      emailDisplay: 'name',
+      leaders,
+    },
+  },
+}
+
+/** The email as an icon, named "Email <name>" for a screen reader (Jason, 2026-12-14). */
+export const EmailIcon: Story = {
+  args: {
+    block: {
+      kind: 'schoolLeaders',
+      id: 'leaders',
+      heading: 'Our administrators',
+      emailDisplay: 'icon',
+      leaders,
     },
   },
 }

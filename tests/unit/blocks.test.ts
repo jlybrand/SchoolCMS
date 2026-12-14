@@ -851,11 +851,35 @@ describe('toPageBlocks — staff list', () => {
         { blockType: 'staffList', id: 's', heading: '  Our counselors ', group: { id: 7 } },
       ]),
     ).toEqual([
-      { kind: 'staffList', id: 's', heading: 'Our counselors', group: '7', maxColumns: 3 },
+      {
+        kind: 'staffList',
+        id: 's',
+        heading: 'Our counselors',
+        group: '7',
+        maxColumns: 3,
+        emailDisplay: 'address',
+      },
     ])
     expect(toPageBlocks([{ blockType: 'staffList', id: 's', group: 7 }])).toEqual([
-      { kind: 'staffList', id: 's', heading: null, group: '7', maxColumns: 3 },
+      {
+        kind: 'staffList',
+        id: 's',
+        heading: null,
+        group: '7',
+        maxColumns: 3,
+        emailDisplay: 'address',
+      },
     ])
+  })
+
+  it('how to show an email, as school leaders (Jason, 2026-12-14): name, icon, or the address', () => {
+    const shown = (emailDisplay: unknown) =>
+      toPageBlocks([{ blockType: 'staffList', id: 's', group: 7, emailDisplay }])[0]
+    expect(shown('name')).toMatchObject({ emailDisplay: 'name' })
+    expect(shown('icon')).toMatchObject({ emailDisplay: 'icon' })
+    expect(shown('address')).toMatchObject({ emailDisplay: 'address' })
+    expect(shown('banner')).toMatchObject({ emailDisplay: 'address' })
+    expect(shown(undefined)).toMatchObject({ emailDisplay: 'address' })
   })
 
   // Jason, 2026-11-13: "a maximum of n columns, whether there is one staff member or 500".
@@ -981,9 +1005,21 @@ describe('toPageBlocks — school leaders', () => {
   it('maps the heading, and needs nothing else', () => {
     expect(
       toPageBlocks([{ blockType: 'schoolLeaders', id: 'l', heading: '  Our administrators ' }]),
-    ).toEqual([{ kind: 'schoolLeaders', id: 'l', heading: 'Our administrators' }])
-    expect(toPageBlocks([{ blockType: 'schoolLeaders', id: 'l' }])).toEqual([
-      { kind: 'schoolLeaders', id: 'l', heading: null },
+    ).toEqual([
+      { kind: 'schoolLeaders', id: 'l', heading: 'Our administrators', emailDisplay: 'address' },
     ])
+    expect(toPageBlocks([{ blockType: 'schoolLeaders', id: 'l' }])).toEqual([
+      { kind: 'schoolLeaders', id: 'l', heading: null, emailDisplay: 'address' },
+    ])
+  })
+
+  it('how to show an email (Jason, 2026-12-14): the name, an icon, or the address — anything else, the address', () => {
+    const shown = (emailDisplay: unknown) =>
+      toPageBlocks([{ blockType: 'schoolLeaders', id: 'l', emailDisplay }])[0]
+    expect(shown('name')).toMatchObject({ emailDisplay: 'name' })
+    expect(shown('icon')).toMatchObject({ emailDisplay: 'icon' })
+    expect(shown('address')).toMatchObject({ emailDisplay: 'address' })
+    expect(shown('banner')).toMatchObject({ emailDisplay: 'address' })
+    expect(shown(null)).toMatchObject({ emailDisplay: 'address' })
   })
 })
