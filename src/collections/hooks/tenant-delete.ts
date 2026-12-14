@@ -32,7 +32,6 @@ const SETUP = [
   'post-boards',
   'post-folders',
   'navigation',
-  'theme',
   'settings',
 ] as const
 

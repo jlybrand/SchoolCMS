@@ -78,7 +78,6 @@ export interface Config {
     events: Event;
     navigation: Navigation;
     'school-leaders': SchoolLeader;
-    theme: Theme;
     settings: Setting;
     alerts: Alert;
     people: Person;
@@ -110,7 +109,6 @@ export interface Config {
     events: EventsSelect<false> | EventsSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     'school-leaders': SchoolLeadersSelect<false> | SchoolLeadersSelect<true>;
-    theme: ThemeSelect<false> | ThemeSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
     alerts: AlertsSelect<false> | AlertsSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
@@ -1196,24 +1194,6 @@ export interface SchoolLeader {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "theme".
- */
-export interface Theme {
-  id: number;
-  tenant?: (number | null) | Tenant;
-  /**
-   * Used for buttons and links. Any color works: the text on a button is chosen to suit it. As link text, a light color is hard to read — you'll see a note below if so. Leave empty for the district's navy.
-   */
-  primaryColor?: string | null;
-  /**
-   * Used for decorative lines, like the one under the header. Any color works here. Leave empty for the district’s lavender.
-   */
-  secondaryColor?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings".
  */
 export interface Setting {
@@ -1672,10 +1652,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'school-leaders';
         value: number | SchoolLeader;
-      } | null)
-    | ({
-        relationTo: 'theme';
-        value: number | Theme;
       } | null)
     | ({
         relationTo: 'settings';
@@ -2266,17 +2242,6 @@ export interface SchoolLeadersSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "theme_select".
- */
-export interface ThemeSelect<T extends boolean = true> {
-  tenant?: T;
-  primaryColor?: T;
-  secondaryColor?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

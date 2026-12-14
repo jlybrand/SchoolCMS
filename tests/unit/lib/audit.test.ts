@@ -408,7 +408,7 @@ describe('users', () => {
 
 describe('anything else', () => {
   it('a collection the trail does not cover records nothing', () => {
-    expect(auditEntries({ ...pages({}), collection: 'theme' })).toEqual([])
+    expect(auditEntries({ ...pages({}), collection: 'search' })).toEqual([])
   })
 })
 

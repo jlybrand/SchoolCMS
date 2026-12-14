@@ -1202,7 +1202,7 @@ button hover use `--color-brand-hover`; `SkipLink`'s ring uses `--focus-ring-col
 **`toTheme`** (`src/content/theme-tokens.ts`) serves any color, drops the row only for a value that
 is not a color, and adds `brandFillTokens(brand)` whenever a main color is set.
 
-**The form** (`src/collections/Theme.ts`): the main color's description says any color works; a UI
+**The form** (`src/collections/Theme.ts`; since 2026-12-14 the Colors group in Site settings, `src/collections/fields/site-colors.ts`): the main color's description says any color works; a UI
 field, `BrandContrastNote` (`src/admin/Theme/`), shows the warning live as the color is typed — a
 polite `role="status"` region, always present, 16px.
 
@@ -1599,13 +1599,13 @@ Dashboard, the plugin reloaded onto whichever site the tenant box held — or th
 each asks which site first, in the admin's frame, and opens that site's record in place. "Filter by
 Tenant" stays (Jason: keep it unless it is no longer needed at all).
 
-| File                                       | Does                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/admin/SiteRecords/site-records.ts`    | PURE: `SITE_RECORDS` (menus → `navigation`, colors → `theme`, settings → `settings`), `recordKindFrom`, `chooseSiteHref`, `recordHref` (a site's record, or `/create`), `SITE_RECORD_REDIRECTS`, `siteRecordRows`                                                                             |
-| `src/admin/admin-redirects.ts`             | `ADMIN_REDIRECTS` — every admin address that goes straight to a DD2 screen: the three below, and "Translations" (the `translation-overrides` list and any record) → `/admin/translations`, so no Payload list view starts and is thrown away (it looked like a second load on the dev server) |
-| `next.config.mjs` `redirects()`            | the three LIST addresses → `/admin/choose-site?for=…` (307) — the side menu's links, the Dashboard's cards, a record's breadcrumb. Kept equal to `ADMIN_REDIRECTS` by a unit test                                                                                                             |
-| `src/admin/SiteRecords/ChooseSiteView.tsx` | `/admin/choose-site` (registered view), in `inPayloadFrame`; district only, unknown `for` → home; every site (`siteChoices`: district first, A–Z), read as the user; "— not set up yet" for a site with no record                                                                             |
-| `src/admin/SiteRecords/SiteRecordLink.tsx` | a `Link` whose click first sets the plugin's tenant (`useTenantSelection().setTenant({ id, refresh: false })`) — so the plugin's `GlobalViewRedirect` keeps the record opened. The id is passed as a NUMBER: the plugin matches with `===`, and a string falls back to the first site         |
+| File                                       | Does                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/admin/SiteRecords/site-records.ts`    | PURE: `SITE_RECORDS` (menus → `navigation`, settings → `settings`; colors joined settings 2026-12-10, and `/admin/collections/theme` still redirects to its chooser), `recordKindFrom`, `chooseSiteHref`, `recordHref` (a site's record, or `/create`), `SITE_RECORD_REDIRECTS`, `siteRecordRows` |
+| `src/admin/admin-redirects.ts`             | `ADMIN_REDIRECTS` — every admin address that goes straight to a DD2 screen: the three below, and "Translations" (the `translation-overrides` list and any record) → `/admin/translations`, so no Payload list view starts and is thrown away (it looked like a second load on the dev server)     |
+| `next.config.mjs` `redirects()`            | the three LIST addresses → `/admin/choose-site?for=…` (307) — the side menu's links, the Dashboard's cards, a record's breadcrumb. Kept equal to `ADMIN_REDIRECTS` by a unit test                                                                                                                 |
+| `src/admin/SiteRecords/ChooseSiteView.tsx` | `/admin/choose-site` (registered view), in `inPayloadFrame`; district only, unknown `for` → home; every site (`siteChoices`: district first, A–Z), read as the user; "— not set up yet" for a site with no record                                                                                 |
+| `src/admin/SiteRecords/SiteRecordLink.tsx` | a `Link` whose click first sets the plugin's tenant (`useTenantSelection().setTenant({ id, refresh: false })`) — so the plugin's `GlobalViewRedirect` keeps the record opened. The id is passed as a NUMBER: the plugin matches with `===`, and a string falls back to the first site             |
 
 ### Tests
 

@@ -22,7 +22,6 @@ erDiagram
     TENANTS ||--o{ ALERTS : owns
     TENANTS ||--o{ REDIRECTS : owns
     TENANTS ||--|| NAVIGATION : has
-    TENANTS ||--|| THEME : has
     TENANTS ||--|| SETTINGS : has
     PAGES ||--o{ BLOCKS : "contains (district only)"
     POSTS }o--o{ TENANTS : "syndicated to"
@@ -408,24 +407,25 @@ seam; an unused collection is maintenance.
 
 ## 5. Globals (per tenant)
 
-- `theme` — design tokens (logo, palette, type scale, hero style, favicon) plus per-locale
-  typography tokens for CJK line-height and font stacks (`08` §6).
 - `navigation` — primary/utility/footer menus.
 - `settings` ("Site settings") — site name, address, phone, fax, email, social links, logos,
-  thumbnails, site description. (Languages were here until 2026-11-18; see below.)
+  thumbnails, site description, and the site's two **colors**. (Languages were here until
+  2026-11-18; see below.) The colors had their own `theme` global until 2026-12-14 (Jason,
+  2026-12-10: "site colors should be inside Site settings"); per-locale typography tokens are in
+  the shared stylesheet (`src/styles/tokens/locale.css`, `08` §6), not per tenant.
 
 **How "per tenant" is expressed.** A Payload global is one document for the whole install, so
 these are not Payload globals. Each is a tenant-scoped **collection** registered with
 `plugin-multi-tenant` as `isGlobal: true`: the `tenant` field is unique, so the database holds
-one row per tenant, and the admin opens that row directly instead of a list. All three are
+one row per tenant, and the admin opens that row directly instead of a list. Both are
 district-only for every operation, reads included (§6.1); the public site reads them through
 `src/content/*` with access overridden and an explicit tenant filter.
 
-`theme` is built with a school's two colors, and **any color is accepted for either** (Jason,
+A site's **colors** (in `settings`) are two, and **any color is accepted for either** (Jason,
 2026-11-18); only a value that is not a hex color is refused, at save and again at render. The
 **main color** is the brand token — buttons, links, the skip link. What sits ON a brand fill is
 derived from it (white or black text, a hover fill, the focus ring), so fills always pass (`07`
-§3); as link text the color is the school's choice, and the theme form warns, live, when it is
+§3); as link text the color is the school's choice, and the settings form warns, live, when it is
 under 4.5:1. The **second color** is an accent used for decorative rules only; it gains a
 contrast pair the day a component puts text on it. Logo and favicon wait
 for `media` (Phase 6) and hero style for the hero block; a type scale has no DD2 usage traced

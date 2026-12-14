@@ -101,8 +101,8 @@ export const Settings: CollectionConfig = {
     }),
     /**
      * The site's two colors (Jason, 2026-12-10: moved here from their own Colors screen, so a
-     * site's settings are in one place). Top-level fields, so the stored shape is the one the old
-     * screen used and `toTheme` reads either.
+     * site's settings are in one place; the old screen's `theme` collection retired 2026-12-14).
+     * Top-level fields, read by `toTheme`.
      */
     {
       type: 'collapsible',

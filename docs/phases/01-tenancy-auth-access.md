@@ -518,7 +518,7 @@ default: deletes every document of the tenant) is **off** in `src/payload.config
   them first — deleting a site never deletes its content." / "… still has 2 staff accounts. Remove
   the site from those accounts first.";
 - none → deletes the site's own setup — `calendars`, `post-boards`, `post-folders`, `navigation`,
-  `theme`, `settings` — with `req.context.deletingSite`, which lets `keepMainCalendar` release its
+  `settings` (`theme` until 2026-12-14, when the colors moved into Site settings) — with `req.context.deletingSite`, which lets `keepMainCalendar` release its
   main calendar. Every other tenant reference is `SET NULL`, so nothing is left without a site.
 
 Tests: `tests/integration/tenant-delete.test.ts`.
