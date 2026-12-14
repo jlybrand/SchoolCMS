@@ -73,6 +73,7 @@ const resolveFeed = async (ctx: ContentContext, block: FeedBlock, { serverUrl }:
       block.show,
     ),
     moreHref: localizedPath(NEWS_PATH, ctx.locale),
+    layout: block.layout,
   }
 }
 

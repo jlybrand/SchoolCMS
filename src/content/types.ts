@@ -444,7 +444,12 @@ export type FeedBlock = BlockBase & {
   show: FeedShow
   /** Newest first (featured posts on top), A–Z by title, or the boards' list order. */
   order: FeedOrder
+  /** A plain list, or a lead story with two beside it (Bold Plus, Jason 2026-12-14). */
+  layout: FeedLayout
 }
+
+/** How a news feed lays out its posts (Bold Plus, Jason 2026-12-14). */
+export type FeedLayout = 'list' | 'lead'
 
 /**
  * Which parts of each post a feed shows (Jason, 2026-12-03). Never all off — the mapper shows the
@@ -474,6 +479,7 @@ export type ResolvedFeedBlock = BlockBase & {
   items: NewsItem[]
   /** The site's full announcement list, for "More news". */
   moreHref: string
+  layout: FeedLayout
 }
 
 /**

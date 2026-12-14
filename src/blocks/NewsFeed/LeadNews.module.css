@@ -1,0 +1,139 @@
+/*
+ * A lead story (Bold Plus, Jason 2026-12-10/14) — see `LeadNews.tsx`. Tokens only; logical
+ * properties only (rule 5). The centred 1200px column (--measure-narrow), short of the screen's
+ * edges; in a Columns column, the column's width. NARROW FIRST by its own room: the lead alone and
+ * a full-width More news button; from 48rem the two beside it and More news by the heading.
+ */
+.wrap {
+  --edge: var(--space-xl);
+  --width: max(100%, min(var(--measure-narrow), 100vw - 2 * var(--edge)));
+
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
+  container-type: inline-size;
+}
+
+:global([data-column]) .wrap {
+  --width: 100%;
+}
+
+.feed {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.head > :first-child {
+  margin: 0;
+}
+
+.headMore {
+  display: none;
+  margin: 0;
+  font-weight: 700;
+}
+
+.stories {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.side {
+  display: none;
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-page);
+}
+
+.picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.words {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+.words > :global(h2),
+.words > :global(h3),
+.words > :global(h4) {
+  margin: 0;
+}
+
+.date {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body);
+}
+
+.phoneMore {
+  margin: 0;
+}
+
+.phoneMore > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  border-radius: var(--radius-pill);
+}
+
+.arrow {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+/* The arrow points the way a reader goes, which mirrors in a right-to-left language. */
+.arrow:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+@container (min-width: 48rem) {
+  .headMore {
+    display: block;
+  }
+
+  .phoneMore {
+    display: none;
+  }
+
+  .stories[data-side] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .side {
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
+  }
+
+  .story[data-lead] .words {
+    padding: var(--space-lg) var(--space-xl) var(--space-xl);
+  }
+}

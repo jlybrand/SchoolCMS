@@ -504,6 +504,7 @@ describe('toPageBlocks — feed', () => {
         limit: 4,
         show: SHOW_DEFAULT,
         order: 'date',
+        layout: 'list',
       },
     ])
   })
@@ -519,6 +520,7 @@ describe('toPageBlocks — feed', () => {
         limit: 5,
         show: SHOW_DEFAULT,
         order: 'date',
+        layout: 'list',
       },
     ])
   })
@@ -527,6 +529,35 @@ describe('toPageBlocks — feed', () => {
    * What a feed shows of each post, and in what order (Jason, 2026-12-03). A choice not stored —
    * a feed saved before the choices existed — is the form's default, so the page and the form agree.
    */
+  // Bold Plus (Jason, 2026-12-14): a lead story with two beside it; phones the lead alone.
+  it('a layout: the list, or a lead story — anything else is the list', () => {
+    const layout = (value: unknown) =>
+      (
+        toPageBlocks([{ blockType: 'feed', id: 'f', boards: [7], layout: value }])[0] as {
+          layout: string
+        }
+      ).layout
+    expect(layout('lead')).toBe('lead')
+    expect(layout('list')).toBe('list')
+    expect(layout('magazine')).toBe('list')
+    expect(layout(undefined)).toBe('list')
+  })
+
+  // Jason, 2026-12-14 ("I don't see the images populating"): a lead story is built around its
+  // pictures, so it shows them whatever the Picture box says; the box still governs a list.
+  it('a lead story always shows pictures; a list only when the Picture box is ticked', () => {
+    const show = (layout: string, thumbnail: boolean) =>
+      (
+        toPageBlocks([
+          { blockType: 'feed', id: 'f', boards: [7], layout, show: { thumbnail } },
+        ])[0] as { show: { thumbnail: boolean } }
+      ).show.thumbnail
+    expect(show('lead', false)).toBe(true)
+    expect(show('lead', true)).toBe(true)
+    expect(show('list', false)).toBe(false)
+    expect(show('list', true)).toBe(true)
+  })
+
   it('maps what to show and the order', () => {
     const [block] = toPageBlocks([
       {

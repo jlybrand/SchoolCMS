@@ -372,6 +372,22 @@ export const feedBlock: Block = {
         { name: 'thumbnail', type: 'checkbox', label: 'Picture', defaultValue: false },
       ],
     },
+    {
+      /** Bold Plus (Jason, 2026-12-14): the newest story large, the next two beside it. */
+      name: 'layout',
+      // A radio, not a select: Payload's select input fails axe (`docs/phases/04` §17).
+      type: 'radio',
+      label: 'Layout',
+      defaultValue: 'list',
+      options: [
+        { label: 'A list', value: 'list' },
+        { label: 'A lead story, with two beside it', value: 'lead' },
+      ],
+      admin: {
+        description:
+          'Lead story shows the first three posts, with their pictures — on a phone, the first alone and a More news button.',
+      },
+    },
   ],
 }
 
