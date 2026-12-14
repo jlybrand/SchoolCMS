@@ -7,15 +7,15 @@ import styles from './QuickTiles.module.css'
  * Quick tiles (Jason, 2026-12-14; Bold Plus) — icon tiles that link somewhere: Lunch menu, Bell
  * schedule, Calendar, Enroll. In the school palette (Jason, 2026-12-14). Drawn by `Tiles`.
  *
- * THE HOME PAGE'S TILES GO IN THE PHONE MENU (Jason, 2026-12-14), on every page; so where the
- * menu is in use (below 64rem) the home page's own copy leaves the page (`inMenu`) — the tiles
- * are in one place, the menu.
+ * THE HOME PAGE'S TILES GO IN THE PHONE MENU (Jason, 2026-12-14), on every page; so on phones
+ * (below 48rem) the home page's own copy leaves the page (`inMenu`) — the tiles are in one place,
+ * the menu. From a tablet up they stay on the page, and the menu leaves them out.
  *
  * OVERLAPPING THE HERO is the home page's doing (`HomeLead`), not this component's.
  */
 export type QuickTilesProps = {
   readonly block: QuickTilesBlock
-  /** These are the home page's tiles, shown in the phone menu: hidden here below 64rem. */
+  /** These are the home page's tiles, shown in the phone menu: hidden here on phones (below 48rem). */
   readonly inMenu?: boolean
 }
 

@@ -205,8 +205,8 @@ export const SiteHeader = ({
           </div>
           {/*
            * The home page's Quick tiles, first in the open menu on every page (Jason, 2026-12-14):
-           * two to a row, the icon above the words. Phone only — the wide header has no menu to
-           * open, and there the home page shows them itself.
+           * two to a row, the icon above the words. PHONES only (below 48rem): from a tablet up the
+           * home page shows them itself, so the menu leaves them out.
            */}
           {menuTiles && menuTiles.tiles.length > 0 ? (
             <div className={styles.menuTiles}>

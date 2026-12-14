@@ -34,10 +34,11 @@
 }
 
 /*
- * The home page's tiles are in the phone menu below 64rem (Jason, 2026-12-14): there the photos
- * stand alone — no overlap to make room for, the buttons back at their usual place.
+ * The home page's tiles are in the phone menu below 48rem (Jason, 2026-12-14): there the photos
+ * stand alone — no overlap to make room for, the buttons back at their usual place. From a tablet
+ * up the tiles stay on the page.
  */
-@media not all and (min-width: 64rem) {
+@media not all and (min-width: 48rem) {
   .lead[data-tiles-in-menu] .tiles {
     display: none;
   }

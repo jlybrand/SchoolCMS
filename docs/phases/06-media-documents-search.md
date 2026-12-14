@@ -1643,7 +1643,7 @@ shows the home page's FIRST Quick tiles section first — two to a row, icon abo
 `leadOf`) picks it; `SiteFrame` reads the published home page (`getPageByPath(ctx, '/')`) and
 `translateQuickTiles` puts it in the visitor's language (English while the home page is flagged for
 review); Live Preview of the home page hands its DRAFT's tiles instead (`SiteFrame` `menuTiles`).
-Below 64rem — where the menu is in use — that section leaves the home page (`QuickTiles` `inMenu`,
+On phones only (below 48rem) the menu shows them and that section leaves the home page; from a tablet up they stay on the page and the menu leaves them out (Jason, 2026-12-14) (`QuickTiles` `inMenu`,
 `HomeLead` `tilesInMenu`, `BlockList` `menuTilesId`). Desktop tiles are never wider than
 `--measure-wide`.
 

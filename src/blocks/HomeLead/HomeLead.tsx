@@ -47,7 +47,7 @@ export const homeTilesOf = <B extends { kind: string }>(
 export type HomeLeadProps = HomeLeadParts & {
   /** The hero's heading level: the page title is the h1, so this is 2. */
   readonly baseLevel: HeadingLevel
-  /** The tiles are the home page's, shown in the phone menu: hidden here below 64rem. */
+  /** The tiles are the home page's, shown in the phone menu: hidden here on phones (below 48rem). */
   readonly tilesInMenu?: boolean
 }
 
