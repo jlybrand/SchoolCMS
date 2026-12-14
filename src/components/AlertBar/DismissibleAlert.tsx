@@ -1,5 +1,6 @@
 'use client'
 
+import { X } from 'lucide-react'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import type { SiteAlert } from '@/content/types'
@@ -67,7 +68,7 @@ export const DismissibleAlert = ({
         }}
         type="button"
       >
-        <span aria-hidden="true">×</span>
+        <X aria-hidden="true" className={styles.closeIcon} focusable="false" />
       </button>
     </div>
   )

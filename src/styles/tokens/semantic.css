@@ -73,6 +73,18 @@
   --color-warning: var(--palette-amber-800);
   --color-emergency: var(--palette-red-800);
 
+  /*
+   * The alert bar — Bold Plus (Jason, 2026-12-14, option B): every alert on one dark bar; the kind
+   * is a label in words on a fill of its own — gold Notice, orange Warning, red Emergency.
+   */
+  --color-alert-bar: var(--palette-ink-900);
+  --color-alert-label-info: var(--palette-gold-300);
+  --color-alert-label-info-text: var(--palette-ink-900);
+  --color-alert-label-warning: var(--palette-orange-400);
+  --color-alert-label-warning-text: var(--palette-ink-900);
+  --color-alert-label-emergency: var(--palette-red-600);
+  --color-alert-label-emergency-text: var(--palette-white);
+
   /* --- Focus (2.4.11 focus appearance, `07` §3) ---------------------- */
   /* 6.4:1 on surface, 5.9:1 on the page. */
   --focus-ring-color: var(--palette-blue-600);
