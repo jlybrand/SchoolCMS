@@ -100,7 +100,9 @@ schoolTest.describe.serial('Update administrators — a school manager', () => {
 
       await page.getByRole('button', { name: 'Add Person' }).click()
       await page.locator('#field-leaders__0__name').fill('Ana Ruiz')
-      await page.getByRole('radio', { name: 'Principal', exact: true }).check()
+      // Payload draws its own radio over the input; a person clicks the words.
+      await page.locator('label[for="field-leaders.0.title-principal"]').click()
+      await expect(page.getByRole('radio', { name: 'Principal', exact: true })).toBeChecked()
 
       await sendForApproval(page)
       await expect(
