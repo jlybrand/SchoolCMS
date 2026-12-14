@@ -1642,3 +1642,51 @@ describe('linked pages — reuse content', () => {
     expect(refusal).toMatch(/district page/)
   })
 })
+
+/**
+ * A school's administrators on its pages (Jason, 2026-12-11): the APPROVED list, this site's only.
+ */
+describe('listSchoolLeaders', () => {
+  it('shows what the district approved — not a change still waiting, not another school’s', async () => {
+    const { listSchoolLeaders } = await import('@/content/school-leaders')
+    const tenantA = await getTenantByHostname('a.localhost')
+    const tenantB = await getTenantByHostname('b.localhost')
+    const made = await Promise.all(
+      [
+        [tenantA!, 'Approved principal A'],
+        [tenantB!, 'Principal B'],
+      ].map(([tenant, name]) =>
+        payload.create({
+          collection: 'school-leaders',
+          data: {
+            tenant: Number((tenant as Tenant).id),
+            leaders: [{ name, title: 'principal' }],
+            _status: 'published',
+          } as never,
+          // Published as the district: the publish gate refuses anyone else (rule 3).
+          user: fixtures.districtAdmin,
+          overrideAccess: false,
+        }),
+      ),
+    )
+    try {
+      // A change sent for approval: in the versions, not on the page.
+      await payload.update({
+        collection: 'school-leaders',
+        id: made[0]!.id,
+        data: { leaders: [{ name: 'Waiting principal A', title: 'principal' }] } as never,
+        draft: true,
+        user: fixtures.districtAdmin,
+        overrideAccess: false,
+      })
+      const leaders = await listSchoolLeaders({ tenant: tenantA!, locale: 'en' })
+      expect(leaders.map((p) => [p.name, p.title, p.featured])).toEqual([
+        ['Approved principal A', 'Principal', true],
+      ])
+    } finally {
+      for (const doc of made) {
+        await payload.delete({ collection: 'school-leaders', id: doc.id, overrideAccess: true })
+      }
+    }
+  })
+})

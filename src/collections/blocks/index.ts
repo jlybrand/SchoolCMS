@@ -447,6 +447,29 @@ export const calendarBlock: Block = {
  * block is stored in the same `pages_blocks_*` table as a top-level one, told apart by its path.
  */
 /**
+ * A school's administrators (Jason, 2026-12-11) — its own approved list ("Update administrators"),
+ * the principal's card slightly larger. Only a heading to set: the people come from the list, so
+ * the page changes when an update to it is approved. District only (Jason, 2026-12-11), like every
+ * data component (`src/access/school-layout.ts`).
+ */
+export const schoolLeadersBlock: Block = {
+  slug: 'schoolLeaders',
+  interfaceName: 'SchoolLeadersBlockRow',
+  labels: { singular: 'School leaders', plural: 'School leaders' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: {
+        description:
+          'A title above the people, like "Our administrators" — it also names this part of the page for screen readers. The people come from the site’s administrators list.',
+      },
+    },
+  ],
+}
+
+/**
  * A staff list (Jason, 2026-11-13) — Finalsite's constituent element. One group or sub-group
  * (SHS, or SHS › Counselors), its staff A–Z by last name, each with an email link. District only
  * (Jason), like every data component (`src/access/school-layout.ts`).
@@ -645,6 +668,7 @@ export const columnsBlock: Block = {
             feedBlock,
             calendarBlock,
             staffListBlock,
+            schoolLeadersBlock,
             documentListBlock,
             imageBlock,
           ],
@@ -663,6 +687,7 @@ export const blockLibrary: Block[] = [
   feedBlock,
   calendarBlock,
   staffListBlock,
+  schoolLeadersBlock,
   documentListBlock,
   imageBlock,
   heroBlock,

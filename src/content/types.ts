@@ -587,6 +587,34 @@ export type ResolvedStaffListBlock = BlockBase & {
 }
 
 /**
+ * A school's administrators on a page (Jason, 2026-12-11) — its SETTINGS: only a heading. The
+ * people are the site's own APPROVED list (`school-leaders`), loaded by the resolve pass.
+ */
+export type SchoolLeadersBlock = BlockBase & {
+  kind: 'schoolLeaders'
+  heading: string | null
+}
+
+/** One administrator as a page shows them. Names and titles are not translated (`08` §9). */
+export type SchoolLeader = {
+  id: string
+  name: string
+  title: string | null
+  /** Described by the person's name (Jason, 2026-12-11). */
+  photo: ImageAsset | null
+  email: ContactLink | null
+  /** The principal's card is slightly larger (Jason, 2026-12-11). */
+  featured: boolean
+}
+
+/** The administrators READY TO RENDER, in the list's order. */
+export type ResolvedSchoolLeadersBlock = BlockBase & {
+  kind: 'schoolLeaders'
+  heading: string | null
+  leaders: SchoolLeader[]
+}
+
+/**
  * A document list (Jason, 2026-11-16): its SETTINGS — one folder of this site's library. The
  * documents are loaded by the resolve pass into `ResolvedDocumentListBlock`.
  */
@@ -686,6 +714,7 @@ export type PageBlock =
   | FeedBlock
   | CalendarBlock
   | StaffListBlock
+  | SchoolLeadersBlock
   | DocumentListBlock
   | ImageBlock
   | HeroBlock
@@ -705,6 +734,7 @@ export type ResolvedPageBlock =
       | FeedBlock
       | CalendarBlock
       | StaffListBlock
+      | SchoolLeadersBlock
       | DocumentListBlock
       | ImageBlock
       | HeroBlock
@@ -713,6 +743,7 @@ export type ResolvedPageBlock =
   | ResolvedFeedBlock
   | ResolvedCalendarBlock
   | ResolvedStaffListBlock
+  | ResolvedSchoolLeadersBlock
   | ResolvedDocumentListBlock
   | ResolvedImageBlock
   | ResolvedHeroBlock

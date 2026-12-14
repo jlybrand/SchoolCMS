@@ -854,3 +854,20 @@ opens. Their side menu draws no collection groups (`ActionNav`), and the list ad
 via the chooser. Locked by `tests/unit/admin/school-forms.test.ts`,
 `tests/unit/admin/update-administrators.test.ts`, `tests/unit/defer-section-validation.test.ts` and
 `tests/e2e/school-forms.spec.ts` (form off → no task; on → open, add, send; Select all; axe).
+
+### Slice 1C — the public "School leaders" section (2026-12-11)
+
+| Piece                                                         | Does                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schoolLeadersBlock` (`src/collections/blocks/index.ts`)      | A section with only a heading; district only (not in `SCHOOL_BLOCKS` — Jason, 2026-12-11)                                                                                                                                                                                                                             |
+| `toSchoolLeaders` mapper (`blocks.ts`) → `SchoolLeadersBlock` | `{ kind: 'schoolLeaders', id, heading }`                                                                                                                                                                                                                                                                              |
+| `listSchoolLeaders` (`src/content/school-leaders.ts`)         | The site's list, `_status: published` only (a waiting change lives in versions), photos via `getImageAsset`; pure half `school-leaders-mapper.ts`                                                                                                                                                                     |
+| `toSchoolLeaders` (`school-leaders-mapper.ts`)                | Order kept; title via `leaderTitle`; photo alt = the person's name; bad email / missing photo left off; `featured` = Principal                                                                                                                                                                                        |
+| `resolvePageBlocks`                                           | `schoolLeaders` → `ResolvedSchoolLeadersBlock` with `leaders`; none → the block goes                                                                                                                                                                                                                                  |
+| `SchoolLeaders` component (`src/blocks/SchoolLeaders/`)       | Featured (principal) row first, slightly larger photo and name; the rest below; people are list items, the block's heading the only one. MINIMAL look for now (Jason, 2026-12-14): photos keep their own (rectangular) shape, cards start-aligned, the section as wide as a four-across staff list so the two line up |
+| Translation / queue                                           | Heading translated, names and titles not (`08` §9); the queue calls it "School leaders"                                                                                                                                                                                                                               |
+
+An approve revalidates the site (`revalidateOwnSite` on `school-leaders`), so the section updates in
+seconds. Tests: `tests/unit/content/school-leaders.test.ts`, `tests/unit/blocks.test.ts`, the
+`listSchoolLeaders` case in `tests/integration/content-layer.test.ts`, and the
+`Blocks/SchoolLeaders` stories under the component axe gate.

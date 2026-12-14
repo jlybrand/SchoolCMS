@@ -4,6 +4,7 @@ import { toSafeHref } from '@/lib/href'
 import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
 import { toRichText } from './rich-text'
 import type {
+  SchoolLeadersBlock,
   AccordionBlock,
   AccordionItem,
   Card,
@@ -321,6 +322,16 @@ const toStaffList = (row: Row, index: number): StaffListBlock | null => {
  * A document list's SETTINGS (Jason, 2026-11-16): the one library folder it shows. The documents
  * are loaded by `resolvePageBlocks`. No folder: dropped.
  */
+/**
+ * A school's administrators (Jason, 2026-12-11): only a heading — the people are the site's own
+ * approved list, read by `resolvePageBlocks`.
+ */
+const toSchoolLeaders = (row: Row, index: number): SchoolLeadersBlock => ({
+  kind: 'schoolLeaders',
+  id: idOf(row, index),
+  heading: str(row.heading),
+})
+
 const toDocumentList = (row: Row, index: number): DocumentListBlock | null => {
   const [folder] = ids(row.folder === undefined || row.folder === null ? [] : [row.folder])
   if (!folder) return null
@@ -404,6 +415,7 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   feed: toFeed,
   calendar: toCalendar,
   staffList: toStaffList,
+  schoolLeaders: toSchoolLeaders,
   documentList: toDocumentList,
   image: toImage,
   hero: toHero,

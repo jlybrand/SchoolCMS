@@ -13,6 +13,7 @@ import { fillRichTextImages } from './rich-text-images'
 import { fillRichTextLinks } from './rich-text-links'
 import { getImageAsset, listFolderDocuments } from './resources'
 import { listPosts } from './posts'
+import { listSchoolLeaders } from './school-leaders'
 import type {
   CalendarBlock,
   ContentContext,
@@ -169,6 +170,13 @@ const resolveBlocks = async (
                 maxColumns: block.maxColumns,
                 staff,
               }
+        }
+        case 'schoolLeaders': {
+          // The site's APPROVED administrators (Jason, 2026-12-11); none, and the block goes.
+          const leaders = await listSchoolLeaders(ctx)
+          return leaders.length === 0
+            ? null
+            : { kind: 'schoolLeaders', id: block.id, heading: block.heading, leaders }
         }
         case 'documentList': {
           // An empty folder, or one that is gone, lists nothing — and the block goes.

@@ -1,0 +1,90 @@
+/*
+ * A school's administrators (Jason, 2026-12-11). Logical properties only (CLAUDE.md rule 5): the
+ * cards wrap from inline-start, so the section mirrors for right-to-left with no rule of its own.
+ * The principal's card is SLIGHTLY larger — a bigger photo and name, in its own row first.
+ * MINIMAL FOR NOW (Jason, 2026-12-14): rows start at inline-start like the staff list, and a photo
+ * keeps its own shape — a rectangle, never cropped to a circle. The full Bold Plus look comes later.
+ */
+
+/*
+ * As wide as a staff list of four across (`StaffList.module.css`, Jason 2026-12-14: "align with All
+ * Staff"), so the two line up on a staff page: the text column or --measure-wide, whichever is
+ * wider, never closer than --edge to the screen's sides, centred on the column. In one of a
+ * Columns block's columns it stays the column's width.
+ */
+.block {
+  --target: var(--measure-wide);
+  --edge: var(--space-xl);
+  --width: max(100%, min(var(--target), 100vw - 2 * var(--edge)));
+
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
+}
+
+:global([data-column]) .block {
+  --target: 0rem;
+}
+
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list[data-row='featured'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  align-items: start;
+  text-align: start;
+}
+
+.photo {
+  display: block;
+  inline-size: 8rem;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-block-end: var(--space-xs);
+  border-radius: var(--radius);
+}
+
+.card[data-featured] .photo {
+  inline-size: 10rem;
+}
+
+.name,
+.title,
+.email {
+  margin: 0;
+}
+
+.name {
+  font-weight: var(--font-weight-heavy);
+}
+
+.card[data-featured] .name {
+  font-size: var(--font-size-card);
+}
+
+.title {
+  color: var(--color-text-muted);
+}
+
+/* As in a menu: bring the email's target to 24px+ (2.5.8). */
+.email a {
+  display: inline-block;
+  padding-block: var(--space-2xs);
+}

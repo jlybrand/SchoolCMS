@@ -320,6 +320,7 @@ export interface Page {
         | FeedBlockRow
         | CalendarBlockRow
         | StaffListBlockRow
+        | SchoolLeadersBlockRow
         | DocumentListBlockRow
         | ImageBlockRow
         | HeroBlockRow
@@ -689,6 +690,19 @@ export interface Person {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SchoolLeadersBlockRow".
+ */
+export interface SchoolLeadersBlockRow {
+  /**
+   * A title above the people, like "Our administrators" — it also names this part of the page for screen readers. The people come from the site’s administrators list.
+   */
+  heading?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'schoolLeaders';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "DocumentListBlockRow".
  */
 export interface DocumentListBlockRow {
@@ -895,6 +909,7 @@ export interface ColumnsBlock {
           | FeedBlockRow
           | CalendarBlockRow
           | StaffListBlockRow
+          | SchoolLeadersBlockRow
           | DocumentListBlockRow
           | ImageBlockRow
         )[]
@@ -1836,6 +1851,7 @@ export interface PagesSelect<T extends boolean = true> {
         feed?: T | FeedBlockRowSelect<T>;
         calendar?: T | CalendarBlockRowSelect<T>;
         staffList?: T | StaffListBlockRowSelect<T>;
+        schoolLeaders?: T | SchoolLeadersBlockRowSelect<T>;
         documentList?: T | DocumentListBlockRowSelect<T>;
         image?: T | ImageBlockRowSelect<T>;
         hero?: T | HeroBlockRowSelect<T>;
@@ -1974,6 +1990,15 @@ export interface StaffListBlockRowSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SchoolLeadersBlockRow_select".
+ */
+export interface SchoolLeadersBlockRowSelect<T extends boolean = true> {
+  heading?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "DocumentListBlockRow_select".
  */
 export interface DocumentListBlockRowSelect<T extends boolean = true> {
@@ -2049,6 +2074,7 @@ export interface ColumnsBlockSelect<T extends boolean = true> {
               feed?: T | FeedBlockRowSelect<T>;
               calendar?: T | CalendarBlockRowSelect<T>;
               staffList?: T | StaffListBlockRowSelect<T>;
+              schoolLeaders?: T | SchoolLeadersBlockRowSelect<T>;
               documentList?: T | DocumentListBlockRowSelect<T>;
               image?: T | ImageBlockRowSelect<T>;
             };

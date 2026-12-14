@@ -738,6 +738,7 @@ describe('the block library and the mapper agree', () => {
       feed: { boards: [7] },
       calendar: { calendars: [4] },
       staffList: { group: 7 },
+      schoolLeaders: {},
       image: { image: 12 },
       hero: { image: 12 },
       documentList: { folder: 4 },
@@ -969,5 +970,20 @@ describe('toPageBlocks — hero', () => {
 
   it('no image: dropped', () => {
     expect(toPageBlocks([{ blockType: 'hero', id: 'h', heading: 'Welcome' }])).toEqual([])
+  })
+})
+
+/**
+ * A school's administrators (Jason, 2026-12-11): only a heading; the people are the site's own
+ * approved list, read by the resolve pass.
+ */
+describe('toPageBlocks — school leaders', () => {
+  it('maps the heading, and needs nothing else', () => {
+    expect(
+      toPageBlocks([{ blockType: 'schoolLeaders', id: 'l', heading: '  Our administrators ' }]),
+    ).toEqual([{ kind: 'schoolLeaders', id: 'l', heading: 'Our administrators' }])
+    expect(toPageBlocks([{ blockType: 'schoolLeaders', id: 'l' }])).toEqual([
+      { kind: 'schoolLeaders', id: 'l', heading: null },
+    ])
   })
 })

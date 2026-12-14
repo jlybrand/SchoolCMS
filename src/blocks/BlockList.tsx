@@ -16,6 +16,7 @@ import { LibraryImage } from './LibraryImage'
 import { NewsFeed } from './NewsFeed'
 import { RichTextBlock } from './RichTextBlock'
 import { DocumentList } from './DocumentList'
+import { SchoolLeaders } from './SchoolLeaders'
 import { StaffList } from './StaffList'
 
 /**
@@ -118,6 +119,9 @@ const Block = ({
     case 'staffList':
       // Already resolved — its staff arrived with it (`resolvePageBlocks`).
       return <StaffList baseLevel={baseLevel} block={block} />
+    case 'schoolLeaders':
+      // Already resolved — the site's approved administrators arrived with it.
+      return <SchoolLeaders baseLevel={baseLevel} block={block} />
     case 'documentList':
       // Already resolved — the folder's documents arrived with it (`resolvePageBlocks`).
       return <DocumentList baseLevel={baseLevel} block={block} />
