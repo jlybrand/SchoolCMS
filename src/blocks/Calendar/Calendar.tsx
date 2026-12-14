@@ -1,13 +1,16 @@
 import { Heading, nextHeadingLevel } from '@/components/Heading'
 import type { HeadingLevel } from '@/components/Heading'
+import { Link } from '@/components/Link'
 import { RichText } from '@/components/RichText'
 import { Section } from '@/components/Section'
+import { VisuallyHidden } from '@/components/VisuallyHidden'
 import type { CalendarMonth, EventOccurrence, ResolvedCalendarBlock } from '@/content/types'
 
 import { ui } from '@/lib/request-ui'
 
 import { CalendarFilterRoot, CalendarToolbar, FilteredList } from './CalendarFilter'
 import { EventDialogButton } from './EventDialogButton'
+import { EventRow } from './EventRow'
 import { MonthSwitcher } from './MonthSwitcher'
 import styles from './Calendar.module.css'
 
@@ -35,8 +38,14 @@ import styles from './Calendar.module.css'
  * one link to what is on; Print prints this calendar as it is on screen (`CalendarFilter`). Every event is still rendered here, tagged with its calendar; the filter only
  * chooses which `FilteredList` shows.
  *
- * Small client components — the month switcher, the button that opens an event, and the filter —
- * are the public site's only script here; everything else renders on the server.
+ *   - **Row** (Bold Plus, Jason 2026-12-10/14): the next events a few at a time, with Earlier and
+ *     Later (`EventRow`) — no sideways scrolling — and an optional "Full calendar" link beside the
+ *     heading. Each event: a date badge ("Dec" over "12", sentence case — detail rule 3), its title,
+ *     and its time and its place on lines of their own (rule 4). Its notes open in the same dialog
+ *     as the grid's. No filter: a row is a glance, the full calendar is a link away.
+ *
+ * Small client components — the month switcher, the button that opens an event, the filter and
+ * the row's paging — are the public site's only script here; everything else renders on the server.
  */
 export type CalendarProps = {
   readonly block: ResolvedCalendarBlock
@@ -217,8 +226,113 @@ const MonthPanel = ({
   )
 }
 
+/** One event in the row: its date badge, title, time, and place. */
+const RowEvent = ({
+  blockId,
+  occurrence,
+}: {
+  readonly blockId: string
+  readonly occurrence: EventOccurrence
+}) => (
+  <div className={styles.rowEvent}>
+    {/* The badge repeats the date for the eye; a screen reader hears the whole date below. */}
+    <span aria-hidden="true" className={styles.badge}>
+      <span className={styles.badgeMonth}>{occurrence.badge.month}</span>
+      <span className={styles.badgeDay}>{occurrence.badge.day}</span>
+    </span>
+    <div className={styles.rowText}>
+      <p className={styles.rowTitle}>
+        {occurrence.notes.length === 0 ? (
+          occurrence.title
+        ) : (
+          <EventDialogButton
+            className={styles.agendaEvent ?? ''}
+            dialogId={dialogIdOf(blockId, occurrence.key)}
+          >
+            {occurrence.title}
+          </EventDialogButton>
+        )}
+      </p>
+      {occurrence.timeLabel === null ? (
+        // Several whole days: the run of dates, for everyone — the badge shows only the first.
+        <p className={styles.rowLine}>
+          <time dateTime={occurrence.start}>{occurrence.dateLabel}</time>
+        </p>
+      ) : (
+        <p className={styles.rowLine}>
+          <VisuallyHidden>
+            <time dateTime={occurrence.start}>{occurrence.dateLabel}</time>{' '}
+          </VisuallyHidden>
+          {occurrence.timeLabel}
+        </p>
+      )}
+      {occurrence.location === null ? null : (
+        <p className={styles.rowLine}>{occurrence.location}</p>
+      )}
+    </div>
+  </div>
+)
+
+/** The events row (Bold Plus): its own heading line, with the link and the buttons beside it. */
+const RowView = ({
+  block,
+  baseLevel,
+}: {
+  readonly block: Extract<ResolvedCalendarBlock, { display: 'row' }>
+  readonly baseLevel: HeadingLevel
+}) => {
+  const headingId = `${block.id}-heading`
+  const words = ui()
+  const row = (
+    <>
+      <EventRow
+        fullCalendar={
+          block.fullCalendarHref === null ? null : (
+            <Link href={block.fullCalendarHref}>{words.fullCalendar}</Link>
+          )
+        }
+        heading={
+          block.heading === null ? null : (
+            <Heading id={headingId} level={baseLevel}>
+              {block.heading}
+            </Heading>
+          )
+        }
+        items={block.events.map((occurrence) => ({
+          key: occurrence.key,
+          node: <RowEvent blockId={block.id} occurrence={occurrence} />,
+        }))}
+        words={{
+          earlier: words.earlierEvents,
+          later: words.laterEvents,
+          showing: words.showingEvents,
+        }}
+      />
+      {block.events
+        .filter((occurrence) => occurrence.notes.length > 0)
+        .map((occurrence) => (
+          <EventDialog
+            blockId={block.id}
+            key={occurrence.key}
+            level={nextHeadingLevel(baseLevel)}
+            occurrence={occurrence}
+          />
+        ))}
+    </>
+  )
+  return block.heading === null ? (
+    <div className={styles.rowBlock}>{row}</div>
+  ) : (
+    <section aria-labelledby={headingId} className={styles.rowBlock}>
+      {row}
+    </section>
+  )
+}
+
 export const Calendar = ({ block, baseLevel }: CalendarProps) => {
-  if (block.display === 'list' && block.events.length === 0) return null
+  if ((block.display === 'list' || block.display === 'row') && block.events.length === 0)
+    return null
+  if (block.display === 'row') return <RowView baseLevel={baseLevel} block={block} />
 
   const body = (level: HeadingLevel) => {
     if (block.display === 'list')

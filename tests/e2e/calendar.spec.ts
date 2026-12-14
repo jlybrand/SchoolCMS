@@ -90,6 +90,16 @@ const setUp = async (
       layout: [
         { blockType: 'calendar', heading: 'Upcoming events', calendars: [calendar], limit: 50 },
         { blockType: 'calendar', heading: 'Month view', calendars: [calendar], display: 'grid' },
+        // The events row (Bold Plus, Jason 2026-12-14), with its "Full calendar" link.
+        {
+          blockType: 'calendar',
+          heading: 'Coming up',
+          calendars: [calendar],
+          display: 'row',
+          limit: 50,
+          linkType: 'address',
+          href: '/calendar',
+        },
       ],
       _status: 'published',
     },
@@ -149,6 +159,43 @@ test.describe('a calendar on a page', () => {
       await expect(entry.getByText(notes)).toBeHidden()
       await entry.getByText(title).click()
       await expect(entry.getByText(notes)).toBeVisible()
+    } finally {
+      await tearDown(f)
+    }
+  })
+
+  test('the row: a few at a time, Earlier and Later at its sides, Full calendar, notes in a dialog', async ({
+    page,
+    baseURL,
+  }) => {
+    const title = uniqueTitle('Science night')
+    const notes = 'Bring a project.'
+    const f = await setUp(baseURL, title, notes)
+    try {
+      await open(page, baseURL, f.slug)
+      const row = page.getByRole('region', { name: 'Coming up' })
+      await expect(row.getByRole('link', { name: 'Full calendar' })).toHaveAttribute(
+        'href',
+        '/calendar',
+      )
+      await expect(row).toContainText(/Showing events 1 to \d+ of \d+/)
+      // Earlier is off at the start; page Later until the event shows (tomorrow is near the front).
+      const later = row.getByRole('button', { name: 'Later events' })
+      if ((await later.count()) > 0) {
+        await expect(row.getByRole('button', { name: 'Earlier events' })).toBeDisabled()
+      }
+      const event = row.getByRole('button', { name: title })
+      for (let i = 0; i < 20 && !(await event.isVisible()); i++) await later.click()
+      await expect(event).toBeVisible()
+      await expect(row.getByRole('listitem').filter({ hasText: title })).toContainText(
+        'Media center',
+      )
+      await event.click()
+      const dialog = page.getByRole('dialog', { name: title })
+      await expect(dialog.getByText(notes)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await expect(event).toBeFocused()
     } finally {
       await tearDown(f)
     }

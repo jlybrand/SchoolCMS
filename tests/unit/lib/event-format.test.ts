@@ -59,6 +59,25 @@ describe('toEventOccurrences', () => {
     expect(plain(only!.timeLabel)).toBe('6:00 – 8:00 PM')
   })
 
+  // The events row's date badge (Bold Plus; detail rule 3, Jason 2026-12-14): sentence case.
+  it('a date badge: the short month in sentence case and the day, in the reader’s language', () => {
+    const [only] = toEventOccurrences([event({})], december, opts)
+    expect(only?.badge).toEqual({ month: 'Dec', day: '4' })
+    const [es] = toEventOccurrences([event({})], december, { ...opts, locale: 'es' })
+    expect(es?.badge.day).toBe('4')
+    expect(es?.badge.month.toLowerCase()).toBe('dic')
+  })
+
+  it('the badge is the LOCAL start day — an evening event late in the time zone keeps its date', () => {
+    // 11 PM in New York on Dec 31 is Jan 1 in UTC; the badge says Dec 31.
+    const [late] = toEventOccurrences(
+      [event({ timing: { start: '2027-01-01T04:00:00.000Z', end: null } })],
+      { from: '2026-12-31', to: '2027-01-01' },
+      opts,
+    )
+    expect(late?.badge).toEqual({ month: 'Dec', day: '31' })
+  })
+
   it('says which calendar each time is on, so a visitor can filter by it (Jason, 2026-11-18)', () => {
     const [only] = toEventOccurrences([event({ calendarId: '12' })], december, opts)
     expect(only?.calendarId).toBe('12')

@@ -1653,3 +1653,24 @@ for block content. Tests: `tests/unit/blocks.test.ts` (hero photos, quick tiles)
 `tests/unit/lib/file-uses.test.ts`, `tests/unit/translation/tree.test.ts`,
 `tests/integration/image-blocks.test.ts`; stories `Blocks/Hero` (Photos, Lead), `Blocks/QuickTiles`,
 `Blocks/HomeLead` under the component axe gate.
+
+## 30. The events row — Bold Plus step 4 (Jason, 2026-12-14)
+
+A third way to show a **Calendar** section: **"A row of the next events, a few at a time"**
+(`display: 'row'`). The same calendars and "How many events" as the list; no filter.
+
+| Piece                                               | Does                                                                                                                                                                                                                                                        |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calendarBlock` (`src/collections/blocks/index.ts`) | `display` gains `row`; a **Full calendar link** collapsible (`linkFields`, optional) shown only for a row                                                                                                                                                   |
+| `toCalendar` (`src/content/blocks.ts`)              | `display` list / grid / row; `fullCalendarHref` from the link (a page's current path, or an address), else null                                                                                                                                             |
+| `toEventOccurrences` (`src/lib/event-format.ts`)    | every occurrence gains `badge: { month, day }` — `Intl` short month in sentence case ("Dec"; "Dic" in Spanish) and the day, from the LOCAL start date                                                                                                       |
+| `resolveCalendar` (`src/content/resolve-blocks.ts`) | a row: the next `limit` occurrences across its calendars, earliest first; none → dropped; carries `fullCalendarHref`                                                                                                                                        |
+| `Calendar` → `RowView` / `RowEvent`                 | a region named by the heading, "Full calendar" beside it; each event: badge (`aria-hidden`; the whole date is read), title (a button to the grid's dialog when it has notes), time and place on their own lines; several whole days show their run of dates |
+| `EventRow` (client)                                 | 1 / 3 / 4 at a time by width (`matchMedia`; 3 on the server); **Earlier at the row's start, Later at its end** (Jason), disabled at the ends; a polite "Showing events 1 to 3 of 9"; never sideways scrolling                                               |
+
+Detail rules: events are information — flat on `--color-page`, `--radius-sm`; badge sentence case;
+time and place on separate lines. The row is as wide as a four-across staff list. New UI words:
+`earlierEvents`, `laterEvents`, `showingEvents`, `fullCalendar`. Tests:
+`tests/unit/lib/event-format.test.ts` (badge), `tests/unit/blocks.test.ts` (row + link),
+`tests/integration/events.test.ts` (row resolution), `tests/e2e/calendar.spec.ts` (paging, link,
+dialog); stories `Blocks/Calendar` Row and RowShort under the axe gate.

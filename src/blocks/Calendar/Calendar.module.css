@@ -407,3 +407,162 @@
     print-color-adjust: exact;
   }
 }
+
+/*
+ * THE EVENTS ROW (Bold Plus, Jason 2026-12-10/14). As wide as a four-across staff list — the
+ * wide measure, short of the screen's edges, centred on the column; in a Columns column, the
+ * column's width. Events are INFORMATION, so flat on the page's light slate with the smaller
+ * radius (detail rules 1 + 2); the date badge in the site's color, "Dec" over "12" (rule 3);
+ * time and place on lines of their own (rule 4).
+ */
+.rowBlock {
+  --edge: var(--space-xl);
+  --width: max(100%, min(var(--measure-wide), 100vw - 2 * var(--edge)));
+
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
+}
+
+:global([data-column]) .rowBlock {
+  --width: 100%;
+}
+
+.row {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.rowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.rowHead > :first-child {
+  margin: 0;
+}
+
+.rowTools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-inline-start: auto;
+  font-weight: 700;
+}
+
+.rowButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.rowButton:disabled {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.rowButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.rowIcon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* The arrows point the way the events go, which mirrors in a right-to-left language. */
+.rowButton:dir(rtl) .rowIcon {
+  transform: scaleX(-1);
+}
+
+/* Earlier | the events | Later — the buttons centred on the row's height. */
+.rowBody[data-paged] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.rowList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rowList[data-per-page='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rowList[data-per-page='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.rowItem[hidden] {
+  display: none;
+}
+
+.rowEvent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  block-size: 100%;
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-page);
+}
+
+.badge {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+  line-height: 1.05;
+}
+
+.badgeMonth {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+}
+
+.badgeDay {
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-heavy);
+}
+
+.rowText {
+  display: grid;
+  gap: var(--space-2xs);
+  min-inline-size: 0;
+}
+
+.rowTitle {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.rowLine {
+  margin: 0;
+  color: var(--color-text-muted);
+}

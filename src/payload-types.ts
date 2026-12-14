@@ -589,11 +589,20 @@ export interface CalendarBlockRow {
    * Tick every calendar this section shows events from — any site’s.
    */
   calendars: (number | Calendar)[];
-  display?: ('list' | 'grid') | null;
+  display?: ('list' | 'grid' | 'row') | null;
   /**
    * Up to 50 of the next events. With none to show, the list is hidden.
    */
   limit?: number | null;
+  linkType?: ('none' | 'page' | 'address') | null;
+  /**
+   * Keeps working if the page is renamed or moved.
+   */
+  page?: (number | null) | Page;
+  /**
+   * A path on this site, like /calendar, or a full web address.
+   */
+  href?: string | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'calendar';
@@ -2015,6 +2024,9 @@ export interface CalendarBlockRowSelect<T extends boolean = true> {
   calendars?: T;
   display?: T;
   limit?: T;
+  linkType?: T;
+  page?: T;
+  href?: T;
   id?: T;
   blockName?: T;
 }

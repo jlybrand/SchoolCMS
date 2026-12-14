@@ -184,6 +184,7 @@ describe('a calendar block, resolved (Jason, 2026-11-11)', () => {
     calendars: [],
     display: 'list',
     limit: 5,
+    fullCalendarHref: null,
     ...overrides,
   })
   const resolve = async (b: CalendarBlock) =>
@@ -282,6 +283,26 @@ describe('a calendar block, resolved (Jason, 2026-11-11)', () => {
     expect(list.limit).toBe(3)
     expect(list.events.filter((e) => e.calendarId === calendar)).toHaveLength(3)
     expect(list.events.map((e) => e.title)).toContain('District open house')
+  })
+
+  // Bold Plus (Jason, 2026-12-14): a paged row with no filter, so the next N across them all.
+  it('a row is the next events from today across its calendars, at most its number', async () => {
+    const [row] = await resolve(
+      block({ calendars: [calendar], display: 'row', limit: 2, fullCalendarHref: '/calendar' }),
+    )
+    expect(row?.display).toBe('row')
+    if (row?.display !== 'row') return
+    expect(row.events.map((e) => [e.title, e.startDate])).toEqual([
+      ['Board meeting', '2027-03-02'],
+      ['Spring concert', '2027-03-12'],
+    ])
+    expect(row.fullCalendarHref).toBe('/calendar')
+    expect(row.events[0]!.badge).toEqual({ month: 'Mar', day: '2' })
+  })
+
+  it('an empty row is dropped, as a list is', async () => {
+    const other = String(await mainCalendarFor(payload, f.tenantA))
+    expect(await resolve(block({ calendars: [other], display: 'row' }))).toEqual([])
   })
 
   it('an empty list is dropped — no heading over nothing', async () => {
