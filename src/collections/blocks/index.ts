@@ -1,4 +1,4 @@
-import type { Block } from 'payload'
+import type { Block, Field } from 'payload'
 
 import { schoolPalette } from '@/access/school-layout'
 import type { AuthUser } from '@/access/types'
@@ -447,6 +447,47 @@ export const calendarBlock: Block = {
  * block is stored in the same `pages_blocks_*` table as a top-level one, told apart by its path.
  */
 /**
+ * How each email shows (Jason, 2026-12-14): the full address, a link on the person's name, or an
+ * email icon. Shared by the staff list and school leaders.
+ */
+const emailDisplayField: Field = {
+  name: 'emailDisplay',
+  // A radio, not a select: Payload's select input fails axe (`docs/phases/04` §17).
+  type: 'radio',
+  label: 'Show each email as',
+  defaultValue: 'address',
+  options: [
+    { label: 'The full address', value: 'address' },
+    { label: 'A link on the person’s name', value: 'name' },
+    { label: 'An email icon', value: 'icon' },
+  ],
+}
+
+/**
+ * A school's administrators (Jason, 2026-12-11) — its own approved list ("Update administrators"),
+ * the principal's card slightly larger. Only a heading to set: the people come from the list, so
+ * the page changes when an update to it is approved. District only (Jason, 2026-12-11), like every
+ * data component (`src/access/school-layout.ts`).
+ */
+export const schoolLeadersBlock: Block = {
+  slug: 'schoolLeaders',
+  interfaceName: 'SchoolLeadersBlockRow',
+  labels: { singular: 'School leaders', plural: 'School leaders' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: {
+        description:
+          'A title above the people, like "Our administrators" — it also names this part of the page for screen readers. The people come from the site’s administrators list.',
+      },
+    },
+    emailDisplayField,
+  ],
+}
+
+/**
  * A staff list (Jason, 2026-11-13) — Finalsite's constituent element. One group or sub-group
  * (SHS, or SHS › Counselors), its staff A–Z by last name, each with an email link. District only
  * (Jason), like every data component (`src/access/school-layout.ts`).
@@ -494,6 +535,7 @@ export const staffListBlock: Block = {
         description: 'However many staff there are. Phones show fewer.',
       },
     },
+    emailDisplayField,
   ],
 }
 
@@ -645,6 +687,7 @@ export const columnsBlock: Block = {
             feedBlock,
             calendarBlock,
             staffListBlock,
+            schoolLeadersBlock,
             documentListBlock,
             imageBlock,
           ],
@@ -663,6 +706,7 @@ export const blockLibrary: Block[] = [
   feedBlock,
   calendarBlock,
   staffListBlock,
+  schoolLeadersBlock,
   documentListBlock,
   imageBlock,
   heroBlock,

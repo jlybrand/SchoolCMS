@@ -159,6 +159,7 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
         return block
       case 'childPageNav':
       case 'staffList':
+      case 'schoolLeaders':
         // Staff names and job titles are never translated (`08` §9).
         return { ...block, heading: opt(block.heading, fn) }
       case 'feed':

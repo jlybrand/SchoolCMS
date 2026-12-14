@@ -115,19 +115,35 @@
   color: var(--color-text-muted);
 }
 
-.email {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  justify-self: start;
-  min-block-size: 2.75rem;
+.email,
+.nameLink {
   color: var(--color-brand);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
 
+/* The full address (Jason, 2026-12-14): a long one breaks rather than spilling out of the card. */
+.email {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* The icon alone (2026-12-14): a 44px target. */
+.iconLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  color: var(--color-brand);
+}
+
 .icon {
-  inline-size: 1.25em;
-  block-size: 1.25em;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
   flex: none;
 }
