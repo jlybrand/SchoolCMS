@@ -322,6 +322,7 @@ export interface Page {
         | DocumentListBlockRow
         | ImageBlockRow
         | HeroBlockRow
+        | QuickTilesBlockRow
         | EmbedBlock
         | DividerBlock
         | ColumnsBlock
@@ -831,9 +832,21 @@ export interface Resource {
  */
 export interface HeroBlockRow {
   /**
-   * The large image across the top. Upload it to this site’s library first.
+   * The large photo across the top. Upload it to this site’s library first.
    */
   image: number | Resource;
+  /**
+   * Up to four more. Visitors click through them with the previous and next buttons; nothing moves on its own.
+   */
+  morePhotos?:
+    | {
+        /**
+         * From this site’s library.
+         */
+        image: number | Resource;
+        id?: string | null;
+      }[]
+    | null;
   heading?: string | null;
   subheading?: string | null;
   linkType?: ('none' | 'page' | 'address') | null;
@@ -853,6 +866,55 @@ export interface HeroBlockRow {
   id?: string | null;
   blockName?: string | null;
   blockType: 'hero';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuickTilesBlockRow".
+ */
+export interface QuickTilesBlockRow {
+  /**
+   * Not shown — it names the tiles for screen readers. Leave empty for "Quick links".
+   */
+  heading?: string | null;
+  tiles: {
+    label: string;
+    linkType?: ('page' | 'address') | null;
+    /**
+     * Keeps working if the page is renamed or moved.
+     */
+    page?: (number | null) | Page;
+    /**
+     * A path on this site, like /lunch, or a full web address.
+     */
+    href?: string | null;
+    newTab?: boolean | null;
+    icon?:
+      | (
+          | 'link'
+          | 'lunch'
+          | 'clock'
+          | 'calendar'
+          | 'enroll'
+          | 'bus'
+          | 'book'
+          | 'forms'
+          | 'health'
+          | 'athletics'
+          | 'arts'
+          | 'phone'
+          | 'email'
+          | 'map'
+          | 'people'
+          | 'laptop'
+          | 'payments'
+          | 'info'
+        )
+      | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'quickTiles';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1833,6 +1895,7 @@ export interface PagesSelect<T extends boolean = true> {
         documentList?: T | DocumentListBlockRowSelect<T>;
         image?: T | ImageBlockRowSelect<T>;
         hero?: T | HeroBlockRowSelect<T>;
+        quickTiles?: T | QuickTilesBlockRowSelect<T>;
         embed?: T | EmbedBlockSelect<T>;
         divider?: T | DividerBlockSelect<T>;
         columns?: T | ColumnsBlockSelect<T>;
@@ -2003,6 +2066,12 @@ export interface ImageBlockRowSelect<T extends boolean = true> {
  */
 export interface HeroBlockRowSelect<T extends boolean = true> {
   image?: T;
+  morePhotos?:
+    | T
+    | {
+        image?: T;
+        id?: T;
+      };
   heading?: T;
   subheading?: T;
   linkType?: T;
@@ -2010,6 +2079,26 @@ export interface HeroBlockRowSelect<T extends boolean = true> {
   href?: T;
   linkLabel?: T;
   newTab?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuickTilesBlockRow_select".
+ */
+export interface QuickTilesBlockRowSelect<T extends boolean = true> {
+  heading?: T;
+  tiles?:
+    | T
+    | {
+        label?: T;
+        linkType?: T;
+        page?: T;
+        href?: T;
+        newTab?: T;
+        icon?: T;
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }

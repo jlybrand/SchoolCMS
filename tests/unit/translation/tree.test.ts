@@ -158,7 +158,10 @@ describe('mapPageBlocks', () => {
     {
       id: '9',
       kind: 'hero',
-      image: { src: '/h.jpg', width: 1, height: 1, alt: 'Students', srcSet: '' },
+      images: [
+        { src: '/h.jpg', width: 1, height: 1, alt: 'Students', srcSet: '' },
+        { src: '/t.jpg', width: 1, height: 1, alt: 'Our team', srcSet: '' },
+      ],
       heading: 'Welcome',
       subheading: null,
       href: '/about',
@@ -196,6 +199,12 @@ describe('mapPageBlocks', () => {
       staff: [],
     },
     { id: '14', kind: 'documentList', heading: 'Forms', documents: [], contactName: 'School A' },
+    {
+      id: '15',
+      kind: 'quickTiles',
+      heading: 'Quick links',
+      tiles: [{ label: 'Lunch menu', href: '/lunch', icon: 'lunch', newTab: false }],
+    },
   ]
 
   it('collects every word a visitor reads — and no address, id or file', () => {
@@ -215,6 +224,7 @@ describe('mapPageBlocks', () => {
       'The gym',
       'Our gym',
       'Students',
+      'Our team',
       'Welcome',
       'About us',
       'Two ways',
@@ -223,6 +233,8 @@ describe('mapPageBlocks', () => {
       'News',
       'Staff',
       'Forms',
+      'Quick links',
+      'Lunch menu',
     ])
   })
 
@@ -238,6 +250,13 @@ describe('mapPageBlocks', () => {
       columns: [{ heading: 'LEFT', blocks: [{ linkLabel: 'GO', href: '/x' }] }],
     })
     expect(out[7]).toMatchObject({ caption: 'OUR GYM', image: { alt: 'THE GYM', src: '/g.jpg' } })
+    expect(out[8]).toMatchObject({
+      images: [{ alt: 'STUDENTS' }, { alt: 'OUR TEAM', src: '/t.jpg' }],
+    })
+    expect(out.find((block) => block.kind === 'quickTiles')).toMatchObject({
+      heading: 'QUICK LINKS',
+      tiles: [{ label: 'LUNCH MENU', href: '/lunch', icon: 'lunch' }],
+    })
   })
 })
 

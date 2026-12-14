@@ -15,6 +15,7 @@ import { getImageAsset, listFolderDocuments } from './resources'
 import { listPosts } from './posts'
 import { listSchoolLeaders } from './school-leaders'
 import type {
+  ImageAsset,
   CalendarBlock,
   ContentContext,
   FeedBlock,
@@ -155,8 +156,11 @@ const resolveBlocks = async (
           return image ? { ...block, image } : null
         }
         case 'hero': {
-          const image = await getImageAsset(block.image)
-          return image ? { ...block, image } : null
+          // Each photo from the library (Jason, 2026-12-14); a gone one is skipped, none left and
+          // the hero goes.
+          const found = await Promise.all(block.images.map((id) => getImageAsset(id)))
+          const images = found.filter((image): image is ImageAsset => image !== null)
+          return images.length === 0 ? null : { ...block, images }
         }
         case 'staffList': {
           // Nobody to list: the block becomes nothing, as an empty feed does.

@@ -82,8 +82,14 @@ const blocksOf = (layout: unknown): Record<string, unknown>[] => {
 
 const viaOf = (block: Record<string, unknown>, file: FileUsesInput['file']): UseVia | null => {
   const id = String(file.id)
-  if (block.blockType === 'image' || block.blockType === 'hero') {
-    return relationshipIdOf(block.image as never) === id ? block.blockType : null
+  if (block.blockType === 'image') {
+    return relationshipIdOf(block.image as never) === id ? 'image' : null
+  }
+  if (block.blockType === 'hero') {
+    // The first photo, or one of the "more photos" (Jason, 2026-12-14).
+    const more = Array.isArray(block.morePhotos) ? block.morePhotos.filter(isRecord) : []
+    const photos = [block.image, ...more.map((photo) => photo.image)]
+    return photos.some((photo) => relationshipIdOf(photo as never) === id) ? 'hero' : null
   }
   if (block.blockType === 'documentList' && file.kind === 'document') {
     const folder = relationshipIdOf(file.folder as never)

@@ -1613,3 +1613,43 @@ Tenant" stays (Jason: keep it unless it is no longer needed at all).
 `SITE_RECORD_REDIRECTS`); `tests/e2e/site-chooser.spec.ts` (each list address asks, in the frame,
 axe; School A then School B each open their own menus and stay; unknown `for` → home; a school
 manager is sent home).
+
+## 29. Hero photos and Quick tiles — Bold Plus step 4 (Jason, 2026-12-14)
+
+The home page's top in the adopted Bold Plus design: up to five hero photos clicked through, and
+icon tiles overlapping them. Decided 2026-12-14: hero first; the words band stays, optional;
+schools may use Quick tiles; the five detail rules (shadow and lift only on tappable things, larger
+radius for tiles, sentence-case date badges, no middle-dot joins, an arrow only where a link goes
+somewhere new).
+
+| Piece                                                  | Does                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `heroBlock` (`src/collections/blocks/index.ts`)        | "First photo" (`image`, required) + **More photos** (`morePhotos`, array of library images, max 4). Additive: existing heroes keep their photo                                                                                                                                                                                              |
+| `toHero` (`src/content/blocks.ts`)                     | `images`: the first, then the more photos in order, gone ones skipped, five at most; no first photo → dropped                                                                                                                                                                                                                               |
+| `resolvePageBlocks`                                    | each photo through `getImageAsset`; a gone one skipped, none left → the hero goes                                                                                                                                                                                                                                                           |
+| `Hero` + `HeroPhotos` (`src/blocks/Hero/`)             | one photo: just the photo. More: a client carousel (`aria-roledescription="carousel"`, named "Photos"), previous/next round, nothing automatic (2.2.2), a polite "Photo n of N"; hidden photos `hidden` + lazy. `lead`: edge to edge, square, taller                                                                                        |
+| `quickTilesBlock` → `toQuickTiles` → `QuickTilesBlock` | name for screen readers (default "Quick links"), 1–8 tiles of words + link (`linkFields`) + new tab + icon (radio of `TILE_ICONS`, unknown → `link`); a tile with no words or nowhere to go is left out                                                                                                                                     |
+| `QuickTiles` (`src/blocks/QuickTiles/`)                | a `nav` landmark of links; lucide icons, `aria-hidden`; card shadow + 3px lift on hover (off under reduced motion), `--radius-md`; by the room they have (container queries): narrow one to a row, words beside the icon; from 40rem two; from 56rem four (three for 3, 5 or 6 tiles); outside the lead as wide as a four-across staff list |
+| `leadOf` + `HomeLead` (`src/blocks/HomeLead/`)         | PURE `leadOf(isHome, blocks)`: the home page opening with a hero → lead (+ quick tiles straight after); `HomeLead` overlaps the tiles 2.5rem (3.5rem from 40rem) when the hero has no words                                                                                                                                                 |
+| Live Preview (`admin-preview/pages/[id]`)              | the same lead, from `PagePreview.isHome` (the top-level page slugged "home")                                                                                                                                                                                                                                                                |
+| page template (`[[...segments]]/page.tsx`)             | with a lead: `[data-lead]` first in `<main>` (its top padding drops, `globals.css`), the `h1` visually hidden and the SITE'S NAME, not the page title (Jason, 2026-12-14), the rest in the column                                                                                                                                           |
+| `SCHOOL_BLOCKS`                                        | + `quickTiles` (Jason, 2026-12-14); the Hero stays the district's                                                                                                                                                                                                                                                                           |
+| file uses (`src/lib/file-uses.ts`)                     | a hero's more photos count as the hero                                                                                                                                                                                                                                                                                                      |
+| translation (`tree.ts`) / queue (`page-diff.ts`)       | each photo's alt text and each tile's words translated; the queue calls it "Quick tiles"                                                                                                                                                                                                                                                    |
+
+**The home page's tiles in the phone menu (Jason, 2026-12-14).** On every page, the open phone menu
+shows the home page's FIRST Quick tiles section first — two to a row, icon above the words (`Tiles`
+`variant="menu"`, `src/components/Tiles/`, shared with the section). `homeTilesOf` (PURE, beside
+`leadOf`) picks it; `SiteFrame` reads the published home page (`getPageByPath(ctx, '/')`) and
+`translateQuickTiles` puts it in the visitor's language (English while the home page is flagged for
+review); Live Preview of the home page hands its DRAFT's tiles instead (`SiteFrame` `menuTiles`).
+On phones only (below 48rem) the menu shows them and that section leaves the home page; from a tablet up they stay on the page and the menu leaves them out (Jason, 2026-12-14) (`QuickTiles` `inMenu`,
+`HomeLead` `tilesInMenu`, `BlockList` `menuTilesId`). Desktop tiles are never wider than
+`--measure-wide`.
+
+New UI words: `photos`, `previousPhoto`, `nextPhoto`, `photoOf`. `VisuallyHidden` takes `as="div"`
+for block content. Tests: `tests/unit/blocks.test.ts` (hero photos, quick tiles),
+`tests/unit/blocks/home-lead.test.ts`, `tests/unit/access/school-layout.test.ts`,
+`tests/unit/lib/file-uses.test.ts`, `tests/unit/translation/tree.test.ts`,
+`tests/integration/image-blocks.test.ts`; stories `Blocks/Hero` (Photos, Lead), `Blocks/QuickTiles`,
+`Blocks/HomeLead` under the component axe gate.

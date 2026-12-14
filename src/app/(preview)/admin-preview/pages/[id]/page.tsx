@@ -3,10 +3,11 @@ import { notFound } from 'next/navigation'
 import type React from 'react'
 
 import { RefreshOnSave } from '@/admin/LivePreview/RefreshOnSave'
-import { BlockList } from '@/blocks'
+import { BlockList, HomeLead, homeTilesOf, leadOf } from '@/blocks'
 import { Container } from '@/components/Container'
-import { Heading, PAGE_TITLE_LEVEL } from '@/components/Heading'
+import { BLOCK_HEADING_LEVEL, Heading, PAGE_TITLE_LEVEL } from '@/components/Heading'
 import { Stack } from '@/components/Stack'
+import { VisuallyHidden } from '@/components/VisuallyHidden'
 import { getPagePreview, getPreviewer, type PagePreview } from '@/content/preview'
 import { resolvePageBlocks } from '@/content/resolve-blocks'
 import { getTheme } from '@/content/theme'
@@ -55,6 +56,10 @@ export default async function PagePreview({ params }: { params: Promise<{ id: st
     serverUrl: process.env.NEXT_PUBLIC_SERVER_URL ?? '',
   })
   const note = linkNote(preview.link)
+  // The home page's top as the public page shows it (Bold Plus, 2026-12-14): `[[...segments]]`.
+  const split = leadOf(preview.isHome, blocks)
+  const draftTiles = preview.isHome ? homeTilesOf(blocks) : null
+  const menuTilesId = draftTiles?.id ?? null
   const serverURL = `${requestHeaders.get('x-forwarded-proto') ?? 'http'}://${requestHeaders.get('host')}`
 
   return (
@@ -65,12 +70,35 @@ export default async function PagePreview({ params }: { params: Promise<{ id: st
      */
     <div style={theme.tokens as React.CSSProperties}>
       <RefreshOnSave serverURL={serverURL} />
-      <SiteFrame site={site} currentPath="" cacheTags="">
+      {/* The home page's draft tiles in its phone menu; any other page, the published home's. */}
+      <SiteFrame
+        site={site}
+        currentPath=""
+        cacheTags=""
+        {...(preview.isHome ? { menuTiles: draftTiles } : {})}
+      >
+        {split ? (
+          <div data-lead="">
+            <VisuallyHidden as="div">
+              <Heading level={PAGE_TITLE_LEVEL}>{site.siteName}</Heading>
+            </VisuallyHidden>
+            <HomeLead
+              baseLevel={BLOCK_HEADING_LEVEL}
+              hero={split.lead.hero}
+              tiles={split.lead.tiles}
+              tilesInMenu={split.lead.tiles !== null && split.lead.tiles.id === menuTilesId}
+            />
+          </div>
+        ) : null}
         <Container>
           <Stack space="lg">
-            <Heading level={PAGE_TITLE_LEVEL}>{preview.title}</Heading>
+            {split ? null : <Heading level={PAGE_TITLE_LEVEL}>{preview.title}</Heading>}
             {note ? <p>{note}</p> : null}
-            <BlockList blocks={blocks} childPages={[]} />
+            <BlockList
+              blocks={split ? split.rest : blocks}
+              childPages={[]}
+              menuTilesId={menuTilesId}
+            />
           </Stack>
         </Container>
       </SiteFrame>

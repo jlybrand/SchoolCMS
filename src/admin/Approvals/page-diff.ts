@@ -336,6 +336,7 @@ const KINDS: Record<string, string> = {
   documentList: 'Document list',
   image: 'Image',
   hero: 'Hero',
+  quickTiles: 'Quick tiles',
 }
 
 type Section = Record<string, unknown>
@@ -360,6 +361,8 @@ const summaryOf = (section: Section): string => {
       return shorten(textOf(section.heading) ?? textOf(section.linkLabel) ?? '')
     case 'cardGrid':
       return shorten(textOf(section.heading) ?? items('cards', 'title').join(' · '))
+    case 'quickTiles':
+      return shorten(items('tiles', 'label').join(' · '))
     case 'accordion':
       return shorten(textOf(section.heading) ?? items('items', 'heading').join(' · '))
     case 'embed':

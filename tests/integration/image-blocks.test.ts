@@ -89,7 +89,7 @@ describe('resolving', () => {
       {
         kind: 'hero',
         id: 'h',
-        image: String(file.id),
+        images: [String(file.id), '999999'],
         heading: null,
         subheading: null,
         href: null,
@@ -97,7 +97,9 @@ describe('resolving', () => {
         newTab: false,
       },
     ])
-    expect(hero).toMatchObject({ kind: 'hero', image: { alt: '' } })
+    // A photo gone from the library is skipped; the hero keeps the rest.
+    expect(hero).toMatchObject({ kind: 'hero', images: [{ alt: '' }] })
+    expect((hero as { images: unknown[] }).images).toHaveLength(1)
   })
 
   it('a missing file, or a document, drops the block', async () => {

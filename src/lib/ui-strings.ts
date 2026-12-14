@@ -47,6 +47,11 @@ export const UI_STRINGS = {
   opensInNewWindow: 'opens in a new window',
 
   // Sections.
+  // A hero's photos, clicked through (Jason, 2026-12-14).
+  photos: 'Photos',
+  previousPhoto: 'Previous photo',
+  nextPhoto: 'Next photo',
+  photoOf: 'Photo {n} of {total}',
   moreNews: 'More news',
   inThisSection: 'In this section',
   findStaff: 'Find a staff member',

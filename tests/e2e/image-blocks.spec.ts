@@ -129,3 +129,85 @@ test.describe('images on a page', () => {
     }
   })
 })
+
+/**
+ * Hero photos and Quick tiles (Jason, 2026-12-14; Bold Plus): a hero's photos clicked through with
+ * previous and next — nothing moves on its own — and a screen reader told which photo it is; quick
+ * tiles as a landmark of links named by their words.
+ */
+test.describe('hero photos and quick tiles', () => {
+  test.skip(credentials === null, SKIP)
+
+  test(`@a11y previous and next go round the photos; the tiles are links`, async ({
+    page,
+    baseURL,
+  }) => {
+    const admin = await playwrightRequest.newContext({
+      ...(baseURL ? { baseURL } : {}),
+      storageState: ADMIN_STORAGE_STATE,
+    })
+    const tenant = await tenantIdFor(admin, 'b.localhost')
+    const first = await upload(admin, tenant, { alt: 'The front of the school' })
+    const second = await upload(admin, tenant, { alt: 'Students in the library' })
+    const slug = `photos-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+    const made = await admin.post('/api/pages?depth=0', {
+      data: {
+        tenant,
+        title: uniqueTitle('Photos'),
+        slug,
+        visibility: 'public',
+        layout: [
+          { blockType: 'hero', image: first, morePhotos: [{ image: second }], linkType: 'none' },
+          {
+            blockType: 'quickTiles',
+            tiles: [
+              { label: 'Lunch menu', linkType: 'address', href: '/lunch', icon: 'lunch' },
+              { label: 'Bell schedule', linkType: 'address', href: '/bell', icon: 'clock' },
+            ],
+          },
+        ],
+        _status: 'published',
+      },
+    })
+    expect(made.ok(), await made.text()).toBe(true)
+    const pageId = ((await made.json()).doc as { id: number }).id
+    try {
+      await expect(async () => {
+        await page.goto(siteUrl(baseURL, 'b.localhost', `/${slug}`))
+        await expect(page.getByRole('img', { name: 'The front of the school' })).toBeVisible({
+          timeout: 1_000,
+        })
+      }).toPass({ timeout: 15_000 })
+
+      const photos = page.getByRole('region', { name: 'Photos' })
+      await expect(photos.getByRole('img', { name: 'Students in the library' })).toBeHidden()
+      await expect(photos).toContainText('Photo 1 of 2')
+
+      await photos.getByRole('button', { name: 'Next photo' }).click()
+      await expect(photos.getByRole('img', { name: 'Students in the library' })).toBeVisible()
+      await expect(photos.getByRole('img', { name: 'The front of the school' })).toBeHidden()
+      await expect(photos).toContainText('Photo 2 of 2')
+
+      // Round again: next from the last is the first; previous from the first is the last.
+      await photos.getByRole('button', { name: 'Next photo' }).click()
+      await expect(photos.getByRole('img', { name: 'The front of the school' })).toBeVisible()
+      await photos.getByRole('button', { name: 'Previous photo' }).click()
+      await expect(photos.getByRole('img', { name: 'Students in the library' })).toBeVisible()
+
+      const tiles = page.getByRole('navigation', { name: 'Quick links' })
+      await expect(tiles.getByRole('link', { name: 'Lunch menu' })).toHaveAttribute(
+        'href',
+        '/lunch',
+      )
+      await expect(tiles.getByRole('link', { name: 'Bell schedule' })).toHaveAttribute(
+        'href',
+        '/bell',
+      )
+      expect(await blockingViolations(page)).toEqual([])
+    } finally {
+      await admin.delete(`/api/pages/${pageId}`)
+      for (const id of [first, second]) await admin.delete(`/api/resources/${id}`)
+      await admin.dispose()
+    }
+  })
+})

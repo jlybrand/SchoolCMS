@@ -1,15 +1,22 @@
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import { homeTilesOf } from '@/blocks/HomeLead'
 import { AlertBar } from '@/components/AlertBar'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { MAIN_CONTENT_ID } from '@/components/SkipLink'
 import { getAlerts } from '@/content/alerts'
 import { getNavigation } from '@/content/navigation'
+import { getPageByPath } from '@/content/pages'
 import { getSettings } from '@/content/settings'
 import { getTenantByHostname, listActiveTenants, listSchoolGroups } from '@/content/tenants'
-import { getUiStrings, translateAlerts, translateNavigation } from '@/content/translate'
+import {
+  getUiStrings,
+  translateAlerts,
+  translateNavigation,
+  translateQuickTiles,
+} from '@/content/translate'
 import { setUi } from '@/lib/request-ui'
 import { siteOrigin } from '@/lib/seo'
 import {
@@ -17,6 +24,7 @@ import {
   type AlertPageRef,
   type ContentContext,
   type Navigation,
+  type QuickTilesBlock,
   type SchoolGroup,
   type SiteSettings,
   type Tenant,
@@ -76,6 +84,19 @@ export const resolveSite = async (
 }
 
 /**
+ * The home page's Quick tiles, for the phone menu on every page (Jason, 2026-12-14): its first
+ * Quick tiles section, in the visitor's language; none when the home page has none. Publishing
+ * the home page revalidates the whole site (`revalidate-on-publish.ts`), so every page's menu
+ * follows.
+ */
+const getHomeTiles = async (ctx: ContentContext): Promise<QuickTilesBlock | null> => {
+  const home = await getPageByPath(ctx, '/')
+  const tiles = home ? homeTilesOf(home.layout) : null
+  if (!home || !tiles) return null
+  return translateQuickTiles(ctx, home, tiles)
+}
+
+/**
  * The header, `<main>` and footer.
  *
  * Rendered by each page rather than the layout, because the layout cannot see the path: the
@@ -91,6 +112,7 @@ export const SiteFrame = async ({
   currentPath,
   cacheTags,
   alertPage = null,
+  menuTiles,
   children,
 }: {
   site: Site
@@ -101,13 +123,19 @@ export const SiteFrame = async ({
    * Null for a screen that is not a page — it shows only the alerts placed on every page.
    */
   alertPage?: AlertPageRef
+  /**
+   * The phone menu's tiles when the caller already has them — Live Preview of the home page shows
+   * its DRAFT's. Not given: the published home page's (`getHomeTiles`).
+   */
+  menuTiles?: QuickTilesBlock | null
   children: ReactNode
 }) => {
   const { secondLine, secondLineToDistrict } = site.settings.header
-  const [navigation, alerts, district]: [
+  const [navigation, alerts, district, homeTiles]: [
     Navigation,
     Awaited<ReturnType<typeof getAlerts>>,
     string | null,
+    QuickTilesBlock | null,
   ] = await Promise.all([
     // The menus in the visitor's language (Phase 7 PR 2b).
     getNavigation(site.ctx).then((nav) => translateNavigation(site.ctx, nav)),
@@ -120,6 +148,8 @@ export const SiteFrame = async ({
           return found ? siteOrigin(found.hostname) : null
         })
       : Promise.resolve(null),
+    // The home page's Quick tiles, in the phone menu (Jason, 2026-12-14).
+    menuTiles === undefined ? getHomeTiles(site.ctx) : Promise.resolve(menuTiles),
   ])
   // Every school, by level — read only when the quick links hold "Our schools" (Jason, 2026-12-10).
   const schools: SchoolGroup[] = navigation.utility.some(isSchoolsLink)
@@ -139,6 +169,7 @@ export const SiteFrame = async ({
         currentPath={currentPath}
         locale={site.ctx.locale}
         locales={site.settings.enabledLocales}
+        menuTiles={homeTiles}
       />
       <main data-cache-tag={cacheTags} id={MAIN_CONTENT_ID}>
         {children}

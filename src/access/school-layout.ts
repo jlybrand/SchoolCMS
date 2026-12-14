@@ -25,6 +25,8 @@ export const SCHOOL_BLOCKS: ReadonlySet<string> = new Set([
   'image',
   // Jason, 2026-11-16: one of the school's own library folders (checked on save).
   'documentList',
+  // Jason, 2026-12-14: icon tiles of the school's own links.
+  'quickTiles',
 ])
 
 export type SchoolLayoutCheck = { ok: true } | { ok: false; reason: string }

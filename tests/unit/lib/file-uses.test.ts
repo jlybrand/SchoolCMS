@@ -66,6 +66,21 @@ describe('pages', () => {
     ])
   })
 
+  it('a hero’s MORE photos count as the hero (Jason, 2026-12-14)', () => {
+    const uses = findFileUses(
+      input({
+        pages: [
+          page(1, 'Home', [{ blockType: 'hero', image: 51, morePhotos: [{ image: { id: 50 } }] }], {
+            slug: 'home',
+          }),
+        ],
+      }),
+    )
+    expect(uses.pages).toEqual([
+      { id: 1, title: 'Home', path: '/', via: ['hero'], staffOnly: false },
+    ])
+  })
+
   it('inside Columns, and both kinds on one page, listed once', () => {
     const uses = findFileUses(
       input({

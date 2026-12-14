@@ -1,0 +1,163 @@
+/*
+ * Icon tiles (Jason, 2026-12-14; Bold Plus) — see `Tiles.tsx`. Tokens only; logical properties
+ * only (rule 5).
+ * Tappable, so (detail rules 1 + 2) a card shadow that lifts on hover and the larger radius; the
+ * lift is off under reduced motion. The icon sits on the site's light tint in its link color.
+ *
+ * NARROW FIRST (the design's phone), by the room the tiles have (a container query, so a Columns
+ * column counts as narrow): ONE to a row, the words beside the icon, so every word fits in any
+ * language (Jason, 2026-12-14); from 40rem two to a row, larger, the words under the icon; from 56rem
+ * four to a row — three for 3, 5 or 6 tiles — so the rows stay even and no tile is left alone on
+ * a row (after Jason, 2026-12-14: tiles stretched two to a row in the text column looked long).
+ */
+
+/*
+ * AS WIDE AS A FOUR-ACROSS STAFF LIST (Jason, 2026-12-14: tiles in the text column looked
+ * stretched, two to a row): --measure-wide, short of the screen's edges, centred — in the home
+ * page's lead too, where the room is the page's full width; in one of a Columns block's columns
+ * it stays the column's width.
+ */
+.tiles {
+  --edge: var(--space-xl);
+  /* Never wider than --measure-wide (Jason, 2026-12-14: "on desktop they still appear too wide"). */
+  --width: min(var(--measure-wide), max(100%, min(var(--measure-wide), 100vw - 2 * var(--edge))));
+
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
+  container-type: inline-size;
+}
+
+:global([data-column]) .tiles {
+  --width: 100%;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-xs);
+  block-size: 100%;
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    transform var(--duration-lift) var(--ease-out),
+    box-shadow var(--duration-lift) var(--ease-out);
+}
+
+.tile:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-3px);
+}
+
+.tile:hover .label {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+
+  .tile:hover {
+    transform: none;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-tint);
+  color: var(--color-brand-text);
+}
+
+.icon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.label {
+  min-inline-size: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-heavy);
+  /* A word longer than even a full-width row breaks rather than spilling out of the tile. */
+  overflow-wrap: break-word;
+}
+
+@container (min-width: 40rem) {
+  .tiles[data-variant='section'] .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+
+  .tiles[data-variant='section'] .tile {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    padding: var(--space-lg);
+  }
+
+  .tiles[data-variant='section'] .icon {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .tiles[data-variant='section'] .icon svg {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+  }
+
+  .tiles[data-variant='section'] .label {
+    font-size: var(--font-size-body);
+  }
+}
+
+@container (min-width: 56rem) {
+  .tiles[data-variant='section'] .list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tiles[data-variant='section'] .list:has(> li:last-child:nth-child(3)),
+  .tiles[data-variant='section'] .list:has(> li:last-child:nth-child(5)),
+  .tiles[data-variant='section'] .list:has(> li:last-child:nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/*
+ * IN THE PHONE MENU (Jason, 2026-12-14): always two to a row, the icon above the words, at the
+ * menu's own width — whatever the room, so after every rule above.
+ */
+.tiles[data-variant='menu'] {
+  --width: 100%;
+}
+
+.tiles[data-variant='menu'] .list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.tiles[data-variant='menu'] .tile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+}

@@ -12,6 +12,7 @@ import { Columns } from './Columns'
 import { Divider } from './Divider'
 import { Embed } from './Embed'
 import { Hero } from './Hero'
+import { QuickTiles } from './QuickTiles'
 import { LibraryImage } from './LibraryImage'
 import { NewsFeed } from './NewsFeed'
 import { RichTextBlock } from './RichTextBlock'
@@ -75,16 +76,23 @@ export type BlockListProps = {
    * server components (`src/components/Heading/levels.ts`).
    */
   readonly baseLevel?: HeadingLevel
+  /**
+   * The home page's Quick tiles section, by id, which the phone menu also shows (Jason,
+   * 2026-12-14) — hidden on the page where the menu is in use (`QuickTiles`'s `inMenu`).
+   */
+  readonly menuTilesId?: string | null
 }
 
 const Block = ({
   block,
   baseLevel,
   childPages,
+  menuTilesId = null,
 }: {
   readonly block: ResolvedPageBlock
   readonly baseLevel: HeadingLevel
   readonly childPages: readonly PageLink[]
+  readonly menuTilesId?: string | null
 }) => {
   switch (block.kind) {
     case 'richText':
@@ -116,6 +124,8 @@ const Block = ({
       return <LibraryImage block={block} />
     case 'hero':
       return <Hero baseLevel={baseLevel} block={block} />
+    case 'quickTiles':
+      return <QuickTiles block={block} inMenu={block.id === menuTilesId} />
     case 'staffList':
       // Already resolved — its staff arrived with it (`resolvePageBlocks`).
       return <StaffList baseLevel={baseLevel} block={block} />
@@ -151,6 +161,7 @@ export const BlockList = ({
   blocks,
   childPages,
   baseLevel = BLOCK_HEADING_LEVEL,
+  menuTilesId = null,
 }: BlockListProps) => {
   /**
    * FLOORED AT `h2`, here and not in each block. `Heading` clamps to the 1-6 range but does
@@ -194,7 +205,13 @@ export const BlockList = ({
   return (
     <Stack space="xl">
       {visible.map((block) => (
-        <Block baseLevel={resolved} block={block} childPages={childPages} key={block.id} />
+        <Block
+          baseLevel={resolved}
+          block={block}
+          childPages={childPages}
+          key={block.id}
+          menuTilesId={menuTilesId}
+        />
       ))}
     </Stack>
   )

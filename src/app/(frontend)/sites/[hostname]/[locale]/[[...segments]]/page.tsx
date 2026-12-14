@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 
-import { BlockList } from '@/blocks'
+import { BlockList, HomeLead, homeTilesOf, leadOf } from '@/blocks'
 import { Container } from '@/components/Container'
-import { Heading, PAGE_TITLE_LEVEL } from '@/components/Heading'
+import { BLOCK_HEADING_LEVEL, Heading, PAGE_TITLE_LEVEL } from '@/components/Heading'
 import { Stack } from '@/components/Stack'
 import { TranslationNotice } from '@/components/TranslationNotice'
+import { VisuallyHidden } from '@/components/VisuallyHidden'
 import { getPageByPath } from '@/content/pages'
 import { mapBlockLinks } from '@/content/rehome-links'
 import { resolvePageBlocks } from '@/content/resolve-blocks'
@@ -182,6 +183,17 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
     held,
   } = await translatePage(resolved.ctx, page, resolvedBlocks)
 
+  /**
+   * THE HOME PAGE'S LEAD (Bold Plus, Jason 2026-12-14): a home page that opens with a hero shows
+   * it edge to edge under the header, quick tiles overlapping it (`HomeLead`). Its h1 is then for
+   * screen readers only, and is the SITE'S NAME (Jason, 2026-12-14) — "Alston Middle School", not
+   * the page's title, "Home" — as the design has it; the name shows in the header just above.
+   */
+  const split = leadOf(page.path === '/', blocks)
+  // The home page's first Quick tiles are also in the phone menu, so they leave the page there.
+  const menuTilesId = page.path === '/' ? (homeTilesOf(blocks)?.id ?? null) : null
+  const title = <Heading level={PAGE_TITLE_LEVEL}>{shown.title}</Heading>
+
   return (
     /**
      * Header, `<main>` and footer come from `SiteFrame` (`../site.tsx`), shared with the
@@ -195,6 +207,19 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
       cacheTags={`${tenantTag(resolved.tenant.id)} ${documentTag('pages', page.id)}`}
       alertPage={{ id: String(page.id), isHome: page.path === '/' }}
     >
+      {split ? (
+        <div data-lead="" lang={held ? 'en' : undefined}>
+          <VisuallyHidden as="div">
+            <Heading level={PAGE_TITLE_LEVEL}>{resolved.siteName}</Heading>
+          </VisuallyHidden>
+          <HomeLead
+            baseLevel={BLOCK_HEADING_LEVEL}
+            hero={split.lead.hero}
+            tiles={split.lead.tiles}
+            tilesInMenu={split.lead.tiles !== null && split.lead.tiles.id === menuTilesId}
+          />
+        </div>
+      ) : null}
       <Container>
         <Stack space="lg">
           {notice ? (
@@ -216,14 +241,18 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
           */}
           <div lang={held ? 'en' : undefined}>
             <Stack space="lg">
-              <Heading level={PAGE_TITLE_LEVEL}>{shown.title}</Heading>
+              {split ? null : title}
 
               {/*
                 Every page is composed (Jason, 2026-11-04): its words are Text sections among its
                 components. `BlockList` renders nothing for an empty layout, and the mapper already
                 dropped sections that would have rendered empty.
               */}
-              <BlockList blocks={blocks} childPages={shown.children} />
+              <BlockList
+                blocks={split ? split.rest : blocks}
+                childPages={shown.children}
+                menuTilesId={menuTilesId}
+              />
             </Stack>
           </div>
         </Stack>

@@ -95,6 +95,21 @@ describe('getPagePreview', () => {
     expect(await getPagePreview(id, null)).toBeNull()
   })
 
+  it('knows the HOME page — the top-level page slugged "home" (Bold Plus lead, 2026-12-14)', async () => {
+    const home = await payload.create({
+      collection: 'pages',
+      data: { tenant: f.tenantA, title: 'Home', slug: 'home', visibility: 'public' },
+      draft: true,
+      user: f.districtAdmin,
+      overrideAccess: true,
+    })
+    made.push(home.id as number)
+    expect((await getPagePreview(String(home.id), as(f.districtAdmin)))?.isHome).toBe(true)
+    // Any other page is not.
+    const other = await pageWithDraft(f.tenantA)
+    expect((await getPagePreview(other, as(f.districtAdmin)))?.isHome).toBe(false)
+  })
+
   it('an unknown or malformed id is nothing, not an error', async () => {
     expect(await getPagePreview('999999', as(f.districtAdmin))).toBeNull()
     expect(await getPagePreview('not-a-number', as(f.districtAdmin))).toBeNull()

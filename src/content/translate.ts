@@ -30,6 +30,7 @@ import type {
   ContentContext,
   Navigation,
   Page,
+  QuickTilesBlock,
   Post,
   ResolvedPageBlock,
   SearchResult,
@@ -138,6 +139,25 @@ export const translatePage = async (
     ...(await translateTree({ page, blocks, notice: NOTICE }, mapPageView, translatorFor(ctx))),
     held: false,
   }
+}
+
+/**
+ * The home page's Quick tiles for the phone menu (Jason, 2026-12-14), in the request's language.
+ * A home page whose translations wait for a person's check keeps them in English here — the menu
+ * cannot afford the whole page's check on every page of the site.
+ */
+export const translateQuickTiles = async (
+  ctx: ContentContext,
+  page: Page,
+  tiles: QuickTilesBlock,
+): Promise<QuickTilesBlock> => {
+  if (ctx.locale === DEFAULT_LOCALE) return tiles
+  if (page.requiresTranslationReview && TIER_1_LOCALES.includes(ctx.locale)) return tiles
+  return translateTree(
+    tiles,
+    (block, fn) => mapPageBlocks([block], fn)[0] as QuickTilesBlock,
+    translatorFor(ctx),
+  )
 }
 
 /** What a page's `<head>` describes, in the request's language (`mapPageHead`). */
