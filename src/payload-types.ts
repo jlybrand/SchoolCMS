@@ -519,6 +519,10 @@ export interface FeedBlockRow {
     summary?: boolean | null;
     thumbnail?: boolean | null;
   };
+  /**
+   * Lead story shows the first three posts, with their pictures — on a phone, the first alone and a More news button.
+   */
+  layout?: ('list' | 'lead') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'feed';
@@ -2012,6 +2016,7 @@ export interface FeedBlockRowSelect<T extends boolean = true> {
         summary?: T;
         thumbnail?: T;
       };
+  layout?: T;
   id?: T;
   blockName?: T;
 }

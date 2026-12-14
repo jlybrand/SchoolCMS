@@ -270,6 +270,8 @@ const feedShow = (value: unknown): FeedShow => {
 const toFeed = (row: Row, index: number): FeedBlock | null => {
   const boards = ids(row.boards)
   if (boards.length === 0) return null
+  const layout = row.layout === 'lead' ? 'lead' : 'list'
+  const show = feedShow(row.show)
   return {
     kind: 'feed',
     id: idOf(row, index),
@@ -277,8 +279,10 @@ const toFeed = (row: Row, index: number): FeedBlock | null => {
     boards,
     tags: ids(row.tags),
     limit: feedLimit(row.limit),
-    show: feedShow(row.show),
+    // A lead story is built around its pictures, so it always shows them (Jason, 2026-12-14).
+    show: layout === 'lead' ? { ...show, thumbnail: true } : show,
     order: row.order === 'title' || row.order === 'list' ? row.order : 'date',
+    layout,
   }
 }
 

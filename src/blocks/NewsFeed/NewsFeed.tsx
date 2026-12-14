@@ -1,11 +1,14 @@
 import { ui } from '@/lib/request-ui'
-import { nextHeadingLevel } from '@/components/Heading'
+import { Heading, nextHeadingLevel } from '@/components/Heading'
 import type { HeadingLevel } from '@/components/Heading'
 import { Link } from '@/components/Link'
 import { NewsList } from '@/components/NewsList'
 import { Section } from '@/components/Section'
 import { Stack } from '@/components/Stack'
 import type { ResolvedFeedBlock } from '@/content/types'
+
+import { LeadNews } from './LeadNews'
+import leadStyles from './LeadNews.module.css'
 
 /**
  * A news feed on a page (Jason, 2026-10-28) — e.g. SHS's homepage showing District News tagged
@@ -31,6 +34,35 @@ const UNUSED_EMPTY = ''
 
 export const NewsFeed = ({ block, baseLevel }: NewsFeedProps) => {
   if (block.items.length === 0) return null
+
+  /*
+   * A LEAD STORY (Bold Plus, Jason 2026-12-14): its own heading line, with More news beside it,
+   * so it draws its heading itself — a region named by it, as `Section` would make.
+   */
+  if (block.layout === 'lead') {
+    const headingId = `${block.id}-heading`
+    const lead = (
+      <LeadNews
+        heading={
+          block.heading === null ? null : (
+            <Heading id={headingId} level={baseLevel}>
+              {block.heading}
+            </Heading>
+          )
+        }
+        items={block.items}
+        level={block.heading === null ? baseLevel : nextHeadingLevel(baseLevel)}
+        moreHref={block.moreHref}
+      />
+    )
+    return block.heading === null ? (
+      <div className={leadStyles.wrap}>{lead}</div>
+    ) : (
+      <section aria-labelledby={headingId} className={leadStyles.wrap}>
+        {lead}
+      </section>
+    )
+  }
 
   const body = (level: HeadingLevel) => (
     <Stack space="md">

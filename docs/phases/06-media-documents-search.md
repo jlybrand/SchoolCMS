@@ -1674,3 +1674,18 @@ time and place on separate lines. The row is as wide as a four-across staff list
 `tests/unit/lib/event-format.test.ts` (badge), `tests/unit/blocks.test.ts` (row + link),
 `tests/integration/events.test.ts` (row resolution), `tests/e2e/calendar.spec.ts` (paging, link,
 dialog); stories `Blocks/Calendar` Row and RowShort under the axe gate.
+
+## 31. News as a lead story — Bold Plus step 4 (Jason, 2026-12-14)
+
+A **News feed** section gains **Layout**: "A list" (as before) or **"A lead story, with two beside
+it"** (`layout: 'lead'`; `toFeed` maps anything else to `list`; `resolveFeed` passes it through).
+
+`LeadNews` (`src/blocks/NewsFeed/`) draws the first post large — picture (16:9, empty alt: the
+headline names it), date, headline (`Heading size="xl"`), summary — and the next two stacked beside
+it, in the centred 1200px column (`--measure-narrow`), "More news" beside the heading. Narrow first
+by its own room (a container query): the lead alone and a full-width More news button with an arrow
+(it goes somewhere new — detail rule 5); from 48rem the side stories and the heading's link. Flat
+cards on `--color-page`, `--radius-md` (rule 1). A lead story always shows a post's picture when it has
+one (Jason, 2026-12-14: "I don't see the images populating"); the "Picture" box governs only a list. Headlines sit one level below the section heading, as `NewsList`'s. Tests:
+`tests/unit/blocks.test.ts` (layout); stories `Blocks/NewsFeed` LeadStory and
+LeadStoryWithoutPictures under the axe gate.

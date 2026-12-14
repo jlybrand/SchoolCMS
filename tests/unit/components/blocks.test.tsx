@@ -443,6 +443,7 @@ describe('NewsFeed', () => {
   const feed = (overrides: Partial<ResolvedFeedBlock> = {}): ResolvedFeedBlock => ({
     kind: 'feed',
     id: 'feed-1',
+    layout: 'list',
     heading: 'District news',
     items: [
       {

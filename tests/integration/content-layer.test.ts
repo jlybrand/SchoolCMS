@@ -911,6 +911,7 @@ describe('resolvePageBlocks', () => {
     limit: 5,
     show: { title: true, date: true, time: false, summary: true, thumbnail: true, link: true },
     order: 'date',
+    layout: 'list',
     ...extra,
   })
 

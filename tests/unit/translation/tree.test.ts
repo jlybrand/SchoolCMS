@@ -189,7 +189,7 @@ describe('mapPageBlocks', () => {
         },
       ],
     },
-    { id: '12', kind: 'feed', heading: 'News', items: [], moreHref: '/news' },
+    { id: '12', kind: 'feed', heading: 'News', items: [], moreHref: '/news', layout: 'list' },
     {
       id: '13',
       kind: 'staffList',
