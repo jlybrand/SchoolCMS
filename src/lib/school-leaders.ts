@@ -21,3 +21,12 @@ export const leaderTitle = (row: { title?: unknown; otherTitle?: unknown }): str
   if (row.title === 'other') return text(row.otherTitle)
   return LEADER_TITLES.find((t) => t.value === row.title && t.value !== 'other')?.label ?? null
 }
+
+/**
+ * The list's own heading on its form and in the district's lists (Jason, 2026-12-11: the form
+ * showed the list's number, "2").
+ */
+export const leadersListTitle = (school: string | null | undefined): string => {
+  const name = text(school)
+  return name === null ? 'Administrators' : `Administrators — ${name}`
+}

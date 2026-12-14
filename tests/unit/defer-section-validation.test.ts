@@ -120,3 +120,51 @@ describe('deferSectionValidation', () => {
     expect(title.validate).toBeUndefined()
   })
 })
+
+/**
+ * A LIST OF ROWS can ask for the same (Jason, 2026-12-11: a school's administrators) — an array
+ * marked `custom.deferValidation`: a person just added shows no error until Send for approval or
+ * Publish. An unmarked array keeps checking as it always did.
+ */
+describe('deferSectionValidation — an array that asks for it', () => {
+  const out = deferSectionValidation({
+    collections: [
+      {
+        slug: 'school-leaders',
+        fields: [
+          {
+            name: 'leaders',
+            type: 'array',
+            custom: { deferValidation: true },
+            fields: [{ name: 'name', type: 'text', required: true }],
+          },
+          {
+            name: 'other',
+            type: 'array',
+            fields: [{ name: 'label', type: 'text', required: true }],
+          },
+        ],
+      },
+    ],
+  } as unknown as Config)
+  const [leaders, other] = fieldsOf(out) as unknown as { fields: { validate?: Validate }[] }[]
+
+  it('a person just added is not an error while editing or on an autosave', async () => {
+    const name = leaders!.fields[0]!
+    expect(await name.validate!('', opts({ event: 'onChange', req: req() }))).toBe(true)
+    expect(
+      await name.validate!('', opts({ event: 'submit', req: req({ autosave: 'true' }) })),
+    ).toBe(true)
+  })
+
+  it('Send for approval or Publish checks it in full', async () => {
+    const name = leaders!.fields[0]!
+    expect(
+      await name.validate!('', opts({ event: 'submit', req: req({ draft: 'true' }) })),
+    ).not.toBe(true)
+  })
+
+  it('an array that does not ask is untouched', () => {
+    expect(other!.fields[0]!.validate).toBeUndefined()
+  })
+})

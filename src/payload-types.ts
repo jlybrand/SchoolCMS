@@ -1152,6 +1152,7 @@ export interface Navigation {
 export interface SchoolLeader {
   id: number;
   tenant?: (number | null) | Tenant;
+  title?: string | null;
   /**
    * In the order they appear on the website — the principal first. Drag to reorder.
    */
@@ -1263,6 +1264,12 @@ export interface Setting {
    * One or two sentences about the school, for search results and link previews. Used only for a page that has no description and no text of its own.
    */
   defaultDescription?: string | null;
+  /**
+   * Which forms this site’s managers use to keep its information up to date. Each change still goes through approval.
+   */
+  forms?: {
+    administrators?: boolean | null;
+  };
   enabledLocales?: {
     es?: boolean | null;
     zhHans?: boolean | null;
@@ -2211,6 +2218,7 @@ export interface NavigationSelect<T extends boolean = true> {
  */
 export interface SchoolLeadersSelect<T extends boolean = true> {
   tenant?: T;
+  title?: T;
   leaders?:
     | T
     | {
@@ -2279,6 +2287,11 @@ export interface SettingsSelect<T extends boolean = true> {
         id?: T;
       };
   defaultDescription?: T;
+  forms?:
+    | T
+    | {
+        administrators?: T;
+      };
   enabledLocales?:
     | T
     | {

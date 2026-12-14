@@ -826,3 +826,31 @@ No auto-approval: grants cover pages and announcements (rule 8). Tests:
 `tests/unit/access/school-leaders.test.ts`, `tests/unit/admin/leaders-diff.test.ts`, the
 `school-leaders` block of `tests/integration/tenant-isolation.test.ts` (invariants 1, 2, 4, 5, one
 list per school, and send → approve the version seen), and `tests/integration/district-digest.test.ts`.
+
+### Slice 1B — the manager's form and the per-site switch (2026-12-11)
+
+| Piece                                                     | Does                                                                                                                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/school-forms.ts`                                 | `SCHOOL_FORMS` (today: administrators → task "Update administrators", `/admin/update-administrators`); `formsTurnedOn(settings)`; `schoolTasksFor`; `allFormsOn` |
+| `settings.forms` ("Forms for this site")                  | One checkbox per form, plus "Select all" (`src/admin/SiteForms/SelectAllForms.tsx`, dispatches each box true); district-only like all settings                   |
+| `SchoolHome`                                              | Tasks = `schoolTasksFor(formsOfSchool(...))` — a form's task only when the manager's site has it on                                                              |
+| `UpdateAdministratorsView` + `updateAdministratorsTarget` | Manager with the form on → their school's list (made empty first, as the manager, when none); form off / no school → home; district → "Which site?"              |
+| `school-leaders` form                                     | Save controls in the bottom save bar for everyone (`SaveBar`): Send for approval for managers, Publish / review link for the district                            |
+| `listMySubmissions`                                       | Includes a waiting list of administrators, titled "Administrators"                                                                                               |
+| `deferSectionValidation`                                  | An array marked `custom.deferValidation` (the leaders) is checked like a section: no errors while editing or on autosave, full check on send/publish             |
+
+**The manager's form (Jason, 2026-12-11):** headed "Administrators — School" (`title`, written from
+the school's name by a field hook, `leadersListTitle`; `useAsTitle`); breadcrumb just "Administrators"
+(`LeadersStepNav`); no API tab (`views.edit.api.tab.condition`, district only); no Approval radios
+(`reviewState` condition) — the box above the list says where it stands. The district's view is
+unchanged.
+
+NOT the plugin's one-per-site REDIRECT (`withoutGlobalViewRedirect`, `src/lib/global-view-redirect.ts`,
+after the plugins): it looks for the site's record without drafts, so a list still waiting for
+approval was missed, a second refused, and the manager sent home. The unique tenant stays.
+
+NOT `admin.hidden` for managers: Payload refuses a hidden collection's document view, which the task
+opens. Their side menu draws no collection groups (`ActionNav`), and the list address sends them home
+via the chooser. Locked by `tests/unit/admin/school-forms.test.ts`,
+`tests/unit/admin/update-administrators.test.ts`, `tests/unit/defer-section-validation.test.ts` and
+`tests/e2e/school-forms.spec.ts` (form off → no task; on → open, add, send; Select all; axe).

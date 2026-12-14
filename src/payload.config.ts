@@ -32,6 +32,7 @@ import { PostFolders } from './collections/PostFolders'
 import { Posts } from './collections/Posts'
 import { crossTenantRelationships } from './lib/cross-tenant-relationships'
 import { deferSectionValidation } from './lib/defer-section-validation'
+import { withoutGlobalViewRedirect } from './lib/global-view-redirect'
 import { PostTags } from './collections/PostTags'
 import { Calendars } from './collections/Calendars'
 import { Events } from './collections/Events'
@@ -89,6 +90,11 @@ export default buildConfig({
         newPost: {
           Component: '/admin/SchoolPlane/NewPostView#NewPostView',
           path: '/new-post',
+        },
+        /** "Update administrators" — the first school task form (Jason, 2026-12-11). */
+        updateAdministrators: {
+          Component: '/admin/SchoolPlane/UpdateAdministratorsView#UpdateAdministratorsView',
+          path: '/update-administrators',
         },
         /** "Add an event" (Jason, 2026-11-11). */
         newEvent: {
@@ -311,6 +317,12 @@ export default buildConfig({
      * src/lib/defer-section-validation.ts.
      */
     deferSectionValidation,
+    /**
+     * After the tenant plugin: a school's administrators keep its one-per-site rule but not its
+     * redirect, which misses a list still waiting for approval (Jason, 2026-12-11). See
+     * src/lib/global-view-redirect.ts.
+     */
+    withoutGlobalViewRedirect(['school-leaders']),
   ],
 
   secret: process.env.PAYLOAD_SECRET ?? '',

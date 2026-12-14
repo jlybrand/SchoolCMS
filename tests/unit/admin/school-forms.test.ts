@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+
+import { SCHOOL_TASKS } from '@/admin/SchoolPlane/school-plane'
+import { SCHOOL_FORMS, allFormsOn, formsTurnedOn, schoolTasksFor } from '@/lib/school-forms'
+
+/**
+ * THE SCHOOL TASK FORMS (Jason, 2026-12-10/11): each site's Site settings has one checkbox per form
+ * (district-only), and a manager sees a form's task only when their site has it on — so a site
+ * moves to the forms one at a time, keeping today's workflow until then.
+ */
+describe('SCHOOL_FORMS', () => {
+  it('starts with the administrators', () => {
+    expect(SCHOOL_FORMS.map((form) => form.key)).toEqual(['administrators'])
+    expect(SCHOOL_FORMS[0]?.task).toEqual({
+      label: 'Update administrators',
+      description: 'Change who leads your school — names, titles and photos.',
+      href: '/admin/update-administrators',
+    })
+  })
+
+  it('in the school plane’s words: never collection, draft or publish', () => {
+    const text = SCHOOL_FORMS.map((f) => `${f.label} ${f.task.label} ${f.task.description}`).join(
+      ' ',
+    )
+    expect(text.toLowerCase()).not.toMatch(/collection|draft|publish/)
+  })
+})
+
+describe('formsTurnedOn — read from a site’s settings', () => {
+  it('a form is on only when its box is ticked', () => {
+    expect([...formsTurnedOn({ forms: { administrators: true } })]).toEqual(['administrators'])
+    expect([...formsTurnedOn({ forms: { administrators: false } })]).toEqual([])
+    expect([...formsTurnedOn({})]).toEqual([])
+    expect([...formsTurnedOn(null)]).toEqual([])
+    expect([...formsTurnedOn({ forms: { administrators: 'yes' } })]).toEqual([])
+  })
+})
+
+describe('schoolTasksFor — the manager’s home', () => {
+  it('today’s tasks, and a form’s task only when its site has it on', () => {
+    expect(schoolTasksFor(new Set())).toEqual(SCHOOL_TASKS)
+    const on = schoolTasksFor(new Set(['administrators']))
+    expect(on.map((t) => t.label)).toEqual([
+      ...SCHOOL_TASKS.map((t) => t.label),
+      'Update administrators',
+    ])
+  })
+})
+
+describe('allFormsOn — "Select all"', () => {
+  it('every form’s box, ticked', () => {
+    expect(allFormsOn()).toEqual({ administrators: true })
+  })
+})
