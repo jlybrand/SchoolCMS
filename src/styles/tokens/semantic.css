@@ -67,6 +67,13 @@
    * DDTwo lavender by default.
    */
   --color-accent: var(--palette-lavender-300);
+  /**
+   * The brand SEE-THROUGH, for a band over a photo (Principal's message, Jason 2026-12-14) — derived
+   * per site (`brandFillTokens`): the school's color at 80%, deepened only as far as WHITE text
+   * reads 4.5:1 whatever the photo. Not a --color- token: it is a veil, always under white, and its
+   * guarantee is tested in `tests/unit/theme.test.ts`.
+   */
+  --brand-overlay: var(--palette-navy-700-overlay);
 
   /* --- Color: alert severity (`03` §2 — never color-only, `07` §3) --- */
   --color-info: var(--palette-blue-700);

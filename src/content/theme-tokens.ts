@@ -49,6 +49,10 @@ const THEME_PROPERTIES: ReadonlySet<string> = new Set([
 ])
 
 const EXACT_HEX = /^#[\da-f]{6}$/
+/** The see-through brand over a photo (`--brand-overlay`) is the one `#rrggbbaa` value. */
+const EXACT_HEX_ALPHA = /^#[\da-f]{8}$/
+const valueFits = (property: string, value: string) =>
+  property === '--brand-overlay' ? EXACT_HEX_ALPHA.test(value) : EXACT_HEX.test(value)
 
 /**
  * A site's colors as its own small stylesheet, `/theme.css` (Jason, 2026-12-10) — in place of an
@@ -61,7 +65,7 @@ const EXACT_HEX = /^#[\da-f]{6}$/
  */
 export const toThemeStylesheet = (theme: Theme): string => {
   const lines = Object.entries(theme.tokens)
-    .filter(([property, value]) => THEME_PROPERTIES.has(property) && EXACT_HEX.test(value))
+    .filter(([property, value]) => THEME_PROPERTIES.has(property) && valueFits(property, value))
     .map(([property, value]) => `  ${property}: ${value};`)
   return lines.length === 0 ? '' : `:root {\n${lines.join('\n')}\n}\n`
 }

@@ -27,6 +27,8 @@
   /* The navy 88% of the way to white: its light tint (`brandFillTokens` derives it per school). */
   --palette-navy-50: #e6e6ee;
   --palette-lavender-300: #99a1e7;
+  /* The navy 80% opaque: a band over a photo whose white text still reads (`brandFillTokens`). */
+  --palette-navy-700-overlay: #2b3170cc;
 
   /* --- Signals -------------------------------------------------------- */
   --palette-blue-700: #0f4c81;

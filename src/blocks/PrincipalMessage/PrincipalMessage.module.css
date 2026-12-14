@@ -1,0 +1,157 @@
+/*
+ * The Principal's message (Jason, 2026-12-14; Bold Plus) — see `PrincipalMessage.tsx`. Tokens
+ * only; logical properties only (rule 5). As wide as the news column on narrower screens, and on
+ * a wide one about 65% of the screen, set to the inline start (Jason, 2026-12-14); rounded; the photo fills it, the school's see-through color over it, WHITE words
+ * over both (Jason: "text should be white") — `--brand-overlay` is deepened per site so they read.
+ * The veil sits on the site's dark ink, so the band is a deep shade of the school color (Jason:
+ * "darker"); white over it reads better still than the guarantee. By its own room (a container query): the portrait above
+ * the words when narrow, beside them from 48rem.
+ */
+.band {
+  --edge: var(--space-xl);
+  --width: max(100%, min(var(--measure-narrow), 100vw - 2 * var(--edge)));
+  /* Links and controls on the band ring in white, which reads on it. */
+  --focus-ring-color: var(--focus-ring-color-inverse);
+
+  position: relative;
+  isolation: isolate;
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  /* A dark base under the veil (Jason, 2026-12-14: "darker"): a deep shade of the school color. */
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+  container-type: inline-size;
+}
+
+/* In a Columns column: the column's width, whatever the screen (more specific than below). */
+:global([data-column]) .band {
+  --width: 100%;
+
+  margin-inline: 0;
+}
+
+/*
+ * The photo behind (Jason, 2026-12-14: "about 60% smaller and off-center"): 40% of the band's
+ * width, its own shape, toward the inline end and partly past it — a mark behind the words, not a
+ * backdrop. Mirrors in a right-to-left language.
+ */
+.photo {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: -6%;
+  z-index: -2;
+  inline-size: 40%;
+  block-size: auto;
+  max-block-size: 140%;
+  object-fit: contain;
+  transform: translateY(-50%);
+  /* Its edges fade into the band, so a picture with a box around it (a logo on white) melts in. */
+  mask-image: radial-gradient(closest-side, var(--color-text) 55%, transparent 100%);
+}
+
+/*
+ * On a wide screen (Jason, 2026-12-14): about 65% of the screen, set to the inline start — its
+ * edge at the page gutter, not centred. Narrower screens keep the column's width (above).
+ */
+@media (min-width: 64rem) {
+  .band {
+    --width: 65vw;
+
+    margin-inline: calc(var(--page-gutter) - (100vw - 100%) / 2) 0;
+  }
+}
+
+/* The school's color, 80% see-through, over the photo and the dark base. */
+.band::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--brand-overlay);
+  content: '';
+}
+
+.content {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.portrait {
+  display: block;
+  inline-size: 8rem;
+  block-size: auto;
+  border-radius: var(--radius-md);
+}
+
+.words {
+  display: grid;
+  gap: var(--space-sm);
+  align-content: center;
+}
+
+.words > :first-child {
+  margin: 0;
+  color: inherit;
+}
+
+.paragraph {
+  margin: 0;
+  font-size: var(--font-size-body);
+}
+
+.signature {
+  display: grid;
+  margin: 0;
+  margin-block-start: var(--space-xs);
+}
+
+.name {
+  font-weight: var(--font-weight-heavy);
+}
+
+.action {
+  margin: 0;
+  margin-block-start: var(--space-sm);
+}
+
+/*
+ * White, its words in the band's color as it shows over white — the very blend checked for 4.5:1
+ * (`brandFillTokens`), so as readable as the band's own words.
+ */
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-lg);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--brand-overlay);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@container (min-width: 48rem) {
+  .content {
+    padding: var(--space-2xl) var(--space-2xl);
+  }
+
+  .content[data-portrait] {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .portrait {
+    inline-size: 14rem;
+  }
+}

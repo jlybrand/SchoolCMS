@@ -762,6 +762,68 @@ export const quickTilesBlock: Block = {
   ],
 }
 
+/**
+ * The Principal's message (Jason, 2026-12-14; Bold Plus) — a band in the school's color over a
+ * photo, to stand out from the page. The principal's name, title and photo come from the school's
+ * administrators list (whoever is Principal); here only the words, the photo and a button. In the
+ * school palette (Jason, 2026-12-14).
+ */
+export const principalMessageBlock: Block = {
+  slug: 'principalMessage',
+  interfaceName: 'PrincipalMessageBlockRow',
+  labels: { singular: 'Principal’s message', plural: 'Principal’s messages' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: { description: 'Leave empty for "A message from our principal".' },
+    },
+    {
+      name: 'message',
+      type: 'textarea',
+      required: true,
+      label: 'Message',
+      admin: {
+        description:
+          'A few short paragraphs; leave a blank line between them. The principal’s name and photo come from the administrators list.',
+      },
+    },
+    libraryImageField({
+      name: 'background',
+      label: 'Photo behind the message',
+      required: false,
+      description:
+        'Shows through the school color around the words. From this site’s library; it is decoration, so its alt text is not read.',
+    }),
+    ...linkFields({
+      owner: 'pages',
+      optional: true,
+      hrefDescription: 'A page with the full letter, like /principal, or a full web address.',
+    }),
+    {
+      name: 'linkLabel',
+      type: 'text',
+      label: 'Button words',
+      admin: {
+        description: 'Like "Read the full letter" — never "Click here".',
+        condition: (_data, siblingData) =>
+          (siblingData as { linkType?: unknown } | undefined)?.linkType !== 'none',
+      },
+    },
+    {
+      name: 'newTab',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Open in a new tab',
+      admin: {
+        condition: (_data, siblingData) =>
+          (siblingData as { linkType?: unknown } | undefined)?.linkType !== 'none',
+      },
+    },
+  ],
+}
+
 export const columnsBlock: Block = {
   slug: 'columns',
   interfaceName: 'ColumnsBlock',
@@ -836,6 +898,7 @@ export const blockLibrary: Block[] = [
   imageBlock,
   heroBlock,
   quickTilesBlock,
+  principalMessageBlock,
   embedBlock,
   dividerBlock,
   columnsBlock,

@@ -188,6 +188,19 @@ const resolveBlocks = async (
                 staff,
               }
         }
+        case 'principalMessage': {
+          // Its photo from the library; the principal — the featured leader — from the school's
+          // APPROVED administrators (Jason, 2026-12-14). Neither found, still the message.
+          const [background, leaders] = await Promise.all([
+            block.background === null ? null : getImageAsset(block.background),
+            listSchoolLeaders(ctx),
+          ])
+          return {
+            ...block,
+            background,
+            principal: leaders.find((leader) => leader.featured) ?? null,
+          }
+        }
         case 'schoolLeaders': {
           // The site's APPROVED administrators (Jason, 2026-12-11); none, and the block goes.
           const leaders = await listSchoolLeaders(ctx)

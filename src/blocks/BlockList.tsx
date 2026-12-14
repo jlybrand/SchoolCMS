@@ -12,6 +12,7 @@ import { Columns } from './Columns'
 import { Divider } from './Divider'
 import { Embed } from './Embed'
 import { Hero } from './Hero'
+import { PrincipalMessage } from './PrincipalMessage'
 import { QuickTiles } from './QuickTiles'
 import { LibraryImage } from './LibraryImage'
 import { NewsFeed } from './NewsFeed'
@@ -124,6 +125,8 @@ const Block = ({
       return <LibraryImage block={block} />
     case 'hero':
       return <Hero baseLevel={baseLevel} block={block} />
+    case 'principalMessage':
+      return <PrincipalMessage baseLevel={baseLevel} block={block} />
     case 'quickTiles':
       return <QuickTiles block={block} inMenu={block.id === menuTilesId} />
     case 'staffList':

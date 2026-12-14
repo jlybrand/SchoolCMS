@@ -824,6 +824,7 @@ describe('the block library and the mapper agree', () => {
       image: { image: 12 },
       hero: { image: 12 },
       quickTiles: { tiles: [{ label: 'Lunch menu', linkType: 'address', href: '/lunch' }] },
+      principalMessage: { message: 'Welcome back.' },
       documentList: { folder: 4 },
       columns: {
         columns: [
@@ -1181,5 +1182,66 @@ describe('toPageBlocks — school leaders', () => {
     expect(shown('address')).toMatchObject({ emailDisplay: 'address' })
     expect(shown('banner')).toMatchObject({ emailDisplay: 'address' })
     expect(shown(null)).toMatchObject({ emailDisplay: 'address' })
+  })
+})
+
+/**
+ * The Principal's message (Jason, 2026-12-14; Bold Plus): the principal — name, title, photo — from
+ * the school's administrators list (resolved later), and here only what the section holds: its
+ * heading, the message in paragraphs, a photo behind it, and an optional "read more" button.
+ */
+describe('toPageBlocks — principal’s message', () => {
+  it('the message in paragraphs (a blank line between), the photo behind, a button', () => {
+    expect(
+      toPageBlocks([
+        {
+          blockType: 'principalMessage',
+          id: 'p',
+          heading: ' From the principal ',
+          message: 'Welcome back, Eagles!\n\nThis year we start a new reading program.\n',
+          background: 12,
+          linkType: 'address',
+          href: '/principal',
+          linkLabel: 'Read the full message',
+          newTab: false,
+        },
+      ]),
+    ).toEqual([
+      {
+        kind: 'principalMessage',
+        id: 'p',
+        heading: 'From the principal',
+        message: ['Welcome back, Eagles!', 'This year we start a new reading program.'],
+        background: '12',
+        href: '/principal',
+        linkLabel: 'Read the full message',
+        newTab: false,
+      },
+    ])
+  })
+
+  it('no heading, no photo, no button: still the message', () => {
+    expect(toPageBlocks([{ blockType: 'principalMessage', id: 'p', message: 'Hello.' }])).toEqual([
+      {
+        kind: 'principalMessage',
+        id: 'p',
+        heading: null,
+        message: ['Hello.'],
+        background: null,
+        href: null,
+        linkLabel: null,
+        newTab: false,
+      },
+    ])
+  })
+
+  it('a button needs its address and its words; no message at all, no section', () => {
+    const [noWords] = toPageBlocks([
+      { blockType: 'principalMessage', id: 'p', message: 'Hi.', linkType: 'address', href: '/x' },
+    ])
+    expect(noWords).toMatchObject({ href: null, linkLabel: null })
+    expect(toPageBlocks([{ blockType: 'principalMessage', id: 'p', message: '  \n\n ' }])).toEqual(
+      [],
+    )
   })
 })
