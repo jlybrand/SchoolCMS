@@ -3393,3 +3393,176 @@ describe('report-cards — one per school, through approval', () => {
     expect(await live(cardA)).toBe(at('new'))
   })
 })
+
+/**
+ * CONTACT INFORMATION (Jason, 2026-12-15: the third school task form) — one per site, through
+ * approval. The same invariants, over the real stack.
+ */
+describe('contact-info — one per site, through approval', () => {
+  const PHONE = { a: '(843) 555-0111', b: '(843) 555-0222', bad: '(843) 555-0666' }
+  let infoA: number
+  let infoB: number
+
+  beforeAll(async () => {
+    const make = async (tenant: number, phone: string) =>
+      (
+        await payload.create({
+          collection: 'contact-info',
+          data: { tenant, phone, _status: 'published' } as never,
+          user: f.districtAdmin,
+          overrideAccess: false,
+        })
+      ).id as number
+    infoA = await make(f.tenantA, PHONE.a)
+    infoB = await make(f.tenantB, PHONE.b)
+  })
+
+  afterAll(async () => {
+    for (const id of [infoA, infoB])
+      await payload.delete({ collection: 'contact-info', id, overrideAccess: true })
+  })
+
+  const live = async (id: number) =>
+    (await payload.findByID({ collection: 'contact-info', id, overrideAccess: true })).phone
+
+  it('invariant 1 — a manager reads only their own school’s; nobody without a school reads any', async () => {
+    expect(
+      await isDenied(() =>
+        payload.findByID({
+          collection: 'contact-info',
+          id: infoA,
+          user: f.managerB,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+    const { docs } = await payload.find({
+      collection: 'contact-info',
+      user: f.managerA,
+      draft: true,
+      overrideAccess: false,
+    })
+    expect(docs.map((d) => d.id)).toEqual([infoA])
+    for (const user of [f.systemSync, f.noTenantManager])
+      expect(
+        await readsNothing(() =>
+          payload.find({ collection: 'contact-info', user, overrideAccess: false }),
+        ),
+      ).toBe(true)
+  })
+
+  it('invariant 2 — A cannot change B’s, singly or in bulk, nor make one for B', async () => {
+    for (const target of [{ id: infoB }, { where: {} }])
+      await isDenied(() =>
+        payload.update({
+          collection: 'contact-info',
+          ...target,
+          data: { phone: PHONE.bad } as never,
+          draft: true,
+          user: f.managerA,
+          overrideAccess: false,
+        } as never),
+      )
+    const b = await payload.findByID({
+      collection: 'contact-info',
+      id: infoB,
+      draft: true,
+      overrideAccess: true,
+    })
+    expect(b.phone).toBe(PHONE.b)
+    expect(
+      await isDenied(() =>
+        payload.create({
+          collection: 'contact-info',
+          data: { tenant: f.tenantB, phone: PHONE.bad } as never,
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('one per site, even for the district; only the district deletes one', async () => {
+    expect(
+      await isDenied(() =>
+        payload.create({
+          collection: 'contact-info',
+          data: { tenant: f.tenantA, phone: PHONE.bad } as never,
+          user: f.districtAdmin,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+    expect(
+      await isDenied(() =>
+        payload.delete({
+          collection: 'contact-info',
+          id: infoA,
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('invariant 4 — anonymous reads published ones only, and no history', async () => {
+    const { docs } = await payload.find({
+      collection: 'contact-info',
+      draft: true,
+      overrideAccess: false,
+    })
+    expect(docs.every((d) => d._status === 'published')).toBe(true)
+    expect(
+      await isDenied(() =>
+        payload.findVersions({
+          collection: 'contact-info',
+          where: { parent: { equals: infoA } },
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('invariant 5 — A cannot publish their own by any route, the hook layer included', async () => {
+    for (const overrideAccess of [false, true])
+      expect(
+        await isDenied(() =>
+          payload.update({
+            collection: 'contact-info',
+            id: infoA,
+            data: { phone: PHONE.bad, _status: 'published' } as never,
+            user: f.managerA,
+            overrideAccess,
+          }),
+        ),
+      ).toBe(true)
+    expect(await live(infoA)).toBe(PHONE.a)
+  })
+
+  it('A sends a change; the live number stays until the district approves what it saw', async () => {
+    const send = (phone: string) =>
+      payload.update({
+        collection: 'contact-info',
+        id: infoA,
+        data: { phone, reviewState: 'submitted' } as never,
+        draft: true,
+        user: f.managerA,
+        overrideAccess: false,
+      })
+    expect(await isDenied(() => send('call the office'))).toBe(true)
+    expect((await send('(843) 555-0199')).reviewState).toBe('submitted')
+    expect(await live(infoA)).toBe(PHONE.a)
+
+    const seen = await latestVersionToken(payload, 'contact-info', infoA)
+    expect(
+      await approveDocument(
+        await createLocalReq({ user: f.districtAdmin as never }, payload),
+        'contact-info',
+        infoA,
+        seen,
+      ),
+    ).toEqual({ ok: true })
+    expect(await live(infoA)).toBe('(843) 555-0199')
+  })
+})

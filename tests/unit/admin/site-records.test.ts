@@ -26,6 +26,7 @@ describe('the kinds — Colors joined Site settings (Jason, 2026-12-10); Add man
       leaders: { collection: 'school-leaders', label: 'Add manually' },
       // Each school's State Report Card (Jason, 2026-12-15).
       reportCards: { collection: 'report-cards', label: 'State report cards' },
+      contactInfo: { collection: 'contact-info', label: 'Contact information' },
     })
   })
 
@@ -62,6 +63,10 @@ describe('addresses', () => {
       {
         source: '/admin/collections/report-cards',
         destination: '/admin/choose-site?for=reportCards',
+      },
+      {
+        source: '/admin/collections/contact-info',
+        destination: '/admin/choose-site?for=contactInfo',
       },
       // Colors joined Site settings (Jason, 2026-12-10): the old address asks for the site's settings.
       { source: '/admin/collections/theme', destination: '/admin/choose-site?for=settings' },

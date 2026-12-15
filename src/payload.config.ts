@@ -18,6 +18,7 @@ import { TranslationOverrides } from './collections/TranslationOverrides'
 import { TranslationVerifications } from './collections/TranslationVerifications'
 import { Languages } from './globals/Languages'
 import { Navigation } from './collections/Navigation'
+import { ContactInfo } from './collections/ContactInfo'
 import { ReportCards } from './collections/ReportCards'
 import { SchoolLeaders } from './collections/SchoolLeaders'
 import { SCHEDULE_CRON } from './lib/schedule-step'
@@ -100,6 +101,11 @@ export default buildConfig({
         updateReportCard: {
           Component: '/admin/SchoolPlane/SchoolFormView#UpdateReportCardView',
           path: '/update-report-card',
+        },
+        /** "Update contact information" (Jason, 2026-12-15). */
+        updateContactInfo: {
+          Component: '/admin/SchoolPlane/SchoolFormView#UpdateContactInfoView',
+          path: '/update-contact-information',
         },
         /** "Add an event" (Jason, 2026-11-11). */
         newEvent: {
@@ -199,6 +205,7 @@ export default buildConfig({
     Navigation,
     SchoolLeaders,
     ReportCards,
+    ContactInfo,
     Settings,
     Alerts,
     People,
@@ -308,6 +315,8 @@ export default buildConfig({
         'school-leaders': { isGlobal: true },
         /** A school's State Report Card, one per site (Jason, 2026-12-15). */
         'report-cards': { isGlobal: true },
+        /** A site's contact information, one per site (Jason, 2026-12-15). */
+        'contact-info': { isGlobal: true },
       },
     }),
     /** The site search index (Phase 6 D) — see src/collections/search-index.ts. */
@@ -328,7 +337,7 @@ export default buildConfig({
      * redirect, which misses a list still waiting for approval (Jason, 2026-12-11). See
      * src/lib/global-view-redirect.ts.
      */
-    withoutGlobalViewRedirect(['school-leaders', 'report-cards']),
+    withoutGlobalViewRedirect(['school-leaders', 'report-cards', 'contact-info']),
   ],
 
   secret: process.env.PAYLOAD_SECRET ?? '',

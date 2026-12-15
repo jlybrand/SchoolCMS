@@ -103,6 +103,22 @@ const TENANTS = [
 const THEMED_TENANT = { slug: 'school-a', primaryColor: '#7a1f2b', secondaryColor: '#c9a227' }
 
 /**
+ * School A's contact information, approved (Jason, 2026-12-15); the others have none, so both shapes
+ * render locally and in e2e. Made once: a record already there is left alone.
+ */
+const CONTACT_INFO: Record<string, Record<string, unknown>> = {
+  'school-a': {
+    street: '100 School A Road',
+    city: 'Summerville',
+    state: 'SC',
+    zip: '29483',
+    phone: '(843) 555-0100',
+    fax: '(843) 555-0101',
+    email: 'office@a.localhost',
+  },
+}
+
+/**
  * Settings for the two schools and none for the district (`03` §5), so all three shapes
  * render locally and in e2e: School A has contact details and every language (its row never
  * narrows the list — the e2e locale tests run against it); School B renames itself and
@@ -112,16 +128,6 @@ const THEMED_TENANT = { slug: 'school-a', primaryColor: '#7a1f2b', secondaryColo
  */
 const SETTINGS: Record<string, Record<string, unknown>> = {
   'school-a': {
-    // The address in parts, plus a fax (Jason, 2026-11-18).
-    contact: {
-      street: '100 School A Road',
-      city: 'Summerville',
-      state: 'SC',
-      zip: '29483',
-      phone: '(843) 555-0100',
-      fax: '(843) 555-0101',
-      email: 'office@a.localhost',
-    },
     socialLinks: [
       { platform: 'facebook', url: 'https://www.facebook.com/' },
       { platform: 'youtube', url: 'https://www.youtube.com/' },
@@ -387,6 +393,24 @@ const run = async () => {
           ...asDistrict,
         })
         payload.logger.info(`created settings for ${tenant.slug}`)
+      }
+    }
+
+    const contactInfo = CONTACT_INFO[tenant.slug]
+    if (contactInfo) {
+      const { totalDocs: existing } = await payload.count({
+        collection: 'contact-info',
+        where: { tenant: { equals: tenantId } },
+        overrideAccess: true,
+      })
+      if (existing === 0) {
+        await payload.create({
+          collection: 'contact-info',
+          data: { tenant: tenantId, ...contactInfo, _status: 'published' } as never,
+          overrideAccess: true,
+          ...asDistrict,
+        })
+        payload.logger.info(`created contact information for ${tenant.slug}`)
       }
     }
   }

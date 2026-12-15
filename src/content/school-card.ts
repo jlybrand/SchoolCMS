@@ -34,13 +34,17 @@ const hrefOf = (row: unknown, paths: PagePaths): string | null => {
   return row.linkType === 'page' ? pathOfPage(row.page, paths) : toSafeHref(row.href)
 }
 
-/** Null when there is nothing to show, and the section goes. */
-export const toSchoolCard = (doc: unknown, paths: PagePaths = NO_PAGE_PATHS): SchoolCard | null => {
-  const card = cardOf(doc)
-  const officeHours = (typeof card.officeHours === 'string' ? card.officeHours : '')
+/** The hours, line by line as typed. */
+export const toOfficeHours = (value: unknown): string[] =>
+  (typeof value === 'string' ? value : '')
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '')
+
+/** Null when there is nothing to show, and the section goes. */
+export const toSchoolCard = (doc: unknown, paths: PagePaths = NO_PAGE_PATHS): SchoolCard | null => {
+  const card = cardOf(doc)
+  const officeHours = toOfficeHours(card.officeHours)
   const links = SCHOOL_CARD_LINKS.flatMap((kind) => {
     const href = hrefOf(card[kind], paths)
     return href === null ? [] : [{ kind, href }]

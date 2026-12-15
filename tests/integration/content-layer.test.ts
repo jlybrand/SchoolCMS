@@ -1916,3 +1916,77 @@ describe('getReportCard, and the School card it joins', () => {
     }
   })
 })
+
+/**
+ * A site's contact information on its pages (Jason, 2026-12-15): its own record, once the district has
+ * approved one — and until then what Site settings held, so no site loses its phone number midway.
+ */
+describe('contact information — its own record, then what Site settings held', () => {
+  const site = async (hostname: string) => ({ tenant: (await getTenantByHostname(hostname))! })
+  const card = { kind: 'schoolCard' as const, id: 'sc', heading: null }
+
+  it('a new one starts with what Site settings held; a draft shows nothing new; approved, it is the one place', async () => {
+    const a = await site('a.localhost')
+    const resolve = () => resolvePageBlocks({ ...a, locale: 'en' }, [card], { serverUrl: '' })
+    // As the manager's task makes it: the school, and nothing else.
+    const made = await payload.create({
+      collection: 'contact-info',
+      data: { tenant: Number(a.tenant.id) } as never,
+      draft: true,
+      user: fixtures.districtAdmin,
+      overrideAccess: false,
+    })
+    try {
+      expect(made).toMatchObject({
+        street: '1 Alpha Road',
+        city: 'Summerville',
+        state: 'SC',
+        zip: '29483',
+        phone: '(843) 555-0101',
+      })
+      const save = (data: object, draft: boolean) =>
+        payload.update({
+          collection: 'contact-info',
+          id: made.id,
+          data: data as never,
+          draft,
+          user: fixtures.districtAdmin,
+          overrideAccess: false,
+        })
+      await save({ phone: '(843) 555-0177', officeHours: 'Monday–Friday\n8 to 4' }, true)
+      expect((await getSettings(a)).contact.phone?.text).toBe('(843) 555-0101')
+      expect(await resolve()).toEqual([])
+
+      await save({ _status: 'published', street: '9 Alpha Road' }, false)
+      const { contact } = await getSettings(a)
+      expect(contact.phone).toEqual({ text: '(843) 555-0177', href: 'tel:8435550177' })
+      expect(contact.address).toEqual(['9 Alpha Road', 'Summerville, SC 29483'])
+      expect(await resolve()).toMatchObject([{ officeHours: ['Monday–Friday', '8 to 4'] }])
+      // Never another site's.
+      expect((await getSettings(await site('b.localhost'))).contact.phone?.text).toBe(
+        '(843) 555-0202',
+      )
+    } finally {
+      await payload.delete({ collection: 'contact-info', id: made.id, overrideAccess: true })
+    }
+  })
+
+  it('the move gives every site with details its record, once, published as it was', async () => {
+    const { moveContactInfo } = await import('@/lib/move-contact-info')
+    const moved = await moveContactInfo(payload)
+    try {
+      expect(moved).toEqual(expect.arrayContaining(['School A', 'School B']))
+      const { contact } = await getSettings(await site('a.localhost'))
+      expect(contact.address).toEqual(['1 Alpha Road', 'Summerville, SC 29483'])
+      expect(contact.phone?.text).toBe('(843) 555-0101')
+      // Again: nothing left to do, and nothing changed since is overwritten.
+      expect(await moveContactInfo(payload)).toEqual([])
+    } finally {
+      await payload.delete({
+        collection: 'contact-info',
+        where: { id: { exists: true } },
+        overrideAccess: true,
+      })
+    }
+  })
+})

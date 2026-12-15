@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { diffPage, diffReportCard, diffPost } from '@/admin/Approvals/page-diff'
+import { diffPage, diffContactInfo, diffReportCard, diffPost } from '@/admin/Approvals/page-diff'
 
 /**
  * The inline diff the district approves from (`04` §4.2): "field-by-field for typed content
@@ -353,5 +353,37 @@ describe('diffReportCard', () => {
       isNew: true,
       fields: [{ before: null, after: 'https://screportcards.com/a' }],
     })
+  })
+})
+
+/** Contact information in the queue (Jason, 2026-12-15): each detail that changed, as visitors read it. */
+describe('diffContactInfo', () => {
+  const live = {
+    street: '1 Alpha Road',
+    city: 'Summerville',
+    state: 'SC',
+    zip: '29483',
+    phone: '843-555-0100',
+    officeHours: 'Monday–Friday\n8 to 4',
+  }
+
+  it('only what changed; the address as one', () => {
+    const diff = diffContactInfo(live, { ...live, street: '2 Alpha Road', phone: '843-555-0199' })
+    expect(diff.fields).toEqual([
+      {
+        field: 'address',
+        label: 'Address',
+        before: '1 Alpha Road, Summerville, SC 29483',
+        after: '2 Alpha Road, Summerville, SC 29483',
+      },
+      { field: 'phone', label: 'Phone', before: '843-555-0100', after: '843-555-0199' },
+    ])
+  })
+
+  it('a detail taken away is shown going', () => {
+    const { officeHours: _gone, ...rest } = live
+    expect(diffContactInfo(live, rest).fields).toEqual([
+      { field: 'officeHours', label: 'Office hours', before: 'Monday–Friday, 8 to 4', after: null },
+    ])
   })
 })

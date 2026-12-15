@@ -13,6 +13,7 @@ const PLURAL: Record<QueueKind, [string, string]> = {
   posts: ['post', 'posts'],
   'school-leaders': ['list of administrators', 'lists of administrators'],
   'report-cards': ['state report card', 'state report cards'],
+  'contact-info': ['contact information update', 'contact information updates'],
 }
 
 const KINDS = Object.keys(PLURAL) as QueueKind[]

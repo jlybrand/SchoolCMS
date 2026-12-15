@@ -139,11 +139,18 @@ export const Settings: CollectionConfig = {
         },
       ],
     },
+    /**
+     * NO LONGER HERE (Jason, 2026-12-15): contact information is a form of its own, one record a site
+     * (`src/collections/ContactInfo.ts`), so schools keep theirs up to date. HIDDEN, not removed —
+     * expand/contract (CLAUDE.md): a site with no record yet still shows these (`getSettings`), and
+     * `pnpm contact:move` copies them over. Drop the columns, and the School card's hours below, once
+     * every environment has moved.
+     */
     {
       name: 'contact',
       type: 'group',
       label: 'Contact details',
-      admin: { description: 'Shown at the bottom of every page. Leave any of these empty.' },
+      admin: { hidden: true },
       fields: [
         // The address in parts (Jason, 2026-11-18), as an envelope has it.
         { name: 'street', type: 'text', label: 'Street address', maxLength: 120 },
@@ -214,7 +221,7 @@ export const Settings: CollectionConfig = {
       label: 'School card',
       admin: {
         description:
-          'Shown wherever a page has the School card section. Leave any of these empty and the card goes without it.',
+          'The links on the School card, wherever a page has one. The office hours are in Contact information. Leave any of these empty and the card goes without it.',
       },
       fields: [
         {
@@ -222,7 +229,8 @@ export const Settings: CollectionConfig = {
           type: 'textarea',
           label: 'Office hours',
           maxLength: 300,
-          admin: { placeholder: 'Monday–Friday, 7:30 AM – 4:00 PM' },
+          // Moved to contact information — see `contact` above.
+          admin: { hidden: true },
         },
         ...(
           [

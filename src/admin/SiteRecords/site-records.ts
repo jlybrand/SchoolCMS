@@ -19,6 +19,8 @@ export const SITE_RECORDS = {
   leaders: { collection: 'school-leaders', label: 'Add manually' },
   /** Each school's State Report Card (Jason, 2026-12-15) — schools only: the district has none. */
   reportCards: { collection: 'report-cards', label: 'State report cards' },
+  /** Each site's phone, email, address and hours (Jason, 2026-12-15) — the district's own too. */
+  contactInfo: { collection: 'contact-info', label: 'Contact information' },
 } as const
 
 export type SiteRecordKind = keyof typeof SITE_RECORDS

@@ -23,6 +23,8 @@ const nextConfig = {
         ['school-leaders', 'leaders'],
         // Each school's State Report Card (Jason, 2026-12-15).
         ['report-cards', 'reportCards'],
+        // Each site's phone, email, address and hours (Jason, 2026-12-15).
+        ['contact-info', 'contactInfo'],
         // Colors joined Site settings (Jason, 2026-12-10): the old address asks for the settings.
         ['theme', 'settings'],
       ].map(([collection, kind]) => ({

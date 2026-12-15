@@ -100,12 +100,11 @@ const SendButton = () => {
     },
   } = useConfig()
   const { code: locale } = useLocale()
-  const { submit } = useForm()
+  const { getData, submit } = useForm()
 
   const body = useFormFields(([fields]) => fields.body?.value)
   const linkMode = useFormFields(([fields]) => fields.linkMode?.value)
   const linkTarget = useFormFields(([fields]) => fields.linkTarget?.value)
-  const url = useFormFields(([fields]) => fields.url?.value)
   const storedState = useFormFields(([fields]) => fields.reviewState?.value)
   const modified = useFormModified()
 
@@ -141,13 +140,18 @@ const SendButton = () => {
   // Stopped before the dialog opens — see `sendRefusal` for why not leave it to the server.
   const open = useCallback(() => {
     if (!collectionSlug || uploadStatus === 'uploading') return
-    const refusal = sendRefusal(collectionSlug, body, { mode: linkMode, target: linkTarget }, url)
+    const refusal = sendRefusal(
+      collectionSlug,
+      body,
+      { mode: linkMode, target: linkTarget },
+      getData(),
+    )
     if (refusal) {
       toast.error(refusal)
       return
     }
     dialog.current?.showModal()
-  }, [body, collectionSlug, linkMode, linkTarget, uploadStatus, url])
+  }, [body, collectionSlug, getData, linkMode, linkTarget, uploadStatus])
 
   const send = useCallback(async () => {
     if (!collectionSlug || sending) return

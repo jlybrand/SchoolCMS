@@ -80,6 +80,7 @@ import { NewPageView as NewPageView_75d5b0676850069cc52fd8659e0483db } from '../
 import { NewPostView as NewPostView_77e93fa34962fc9debb861b64f9a1c69 } from '../../../admin/SchoolPlane/NewPostView'
 import { UpdateAdministratorsView as UpdateAdministratorsView_685f1ff1c8adeddfebf6d7bc969a7e12 } from '../../../admin/SchoolPlane/SchoolFormView'
 import { UpdateReportCardView as UpdateReportCardView_685f1ff1c8adeddfebf6d7bc969a7e12 } from '../../../admin/SchoolPlane/SchoolFormView'
+import { UpdateContactInfoView as UpdateContactInfoView_685f1ff1c8adeddfebf6d7bc969a7e12 } from '../../../admin/SchoolPlane/SchoolFormView'
 import { NewEventView as NewEventView_2bf2c031e47ebf55ba21b803e08fdd96 } from '../../../admin/SchoolPlane/NewEventView'
 import { UploadFileView as UploadFileView_b874b44d70a837a4c4c39977426847f4 } from '../../../admin/SchoolPlane/UploadFileView'
 import { ReplaceFileView as ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2 } from '../../../admin/SchoolPlane/ReplaceFileView'
@@ -174,6 +175,7 @@ export const importMap = {
   "/admin/SchoolPlane/NewPostView#NewPostView": NewPostView_77e93fa34962fc9debb861b64f9a1c69,
   "/admin/SchoolPlane/SchoolFormView#UpdateAdministratorsView": UpdateAdministratorsView_685f1ff1c8adeddfebf6d7bc969a7e12,
   "/admin/SchoolPlane/SchoolFormView#UpdateReportCardView": UpdateReportCardView_685f1ff1c8adeddfebf6d7bc969a7e12,
+  "/admin/SchoolPlane/SchoolFormView#UpdateContactInfoView": UpdateContactInfoView_685f1ff1c8adeddfebf6d7bc969a7e12,
   "/admin/SchoolPlane/NewEventView#NewEventView": NewEventView_2bf2c031e47ebf55ba21b803e08fdd96,
   "/admin/SchoolPlane/UploadFileView#UploadFileView": UploadFileView_b874b44d70a837a4c4c39977426847f4,
   "/admin/SchoolPlane/ReplaceFileView#ReplaceFileView": ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2,

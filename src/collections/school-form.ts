@@ -1,4 +1,4 @@
-import type { CollectionConfig, Field, PayloadRequest } from 'payload'
+import type { CollectionBeforeValidateHook, CollectionConfig, Field, PayloadRequest } from 'payload'
 
 import {
   schoolLeadersCreateAccess,
@@ -50,6 +50,8 @@ type SchoolForm = {
   /** The record's heading, from its school's name — "Administrators — Summerville High School". */
   titleOf: (school: string | null) => string
   fields: Field[]
+  /** The form's own hooks before validation — contact information fills a new record in. */
+  beforeValidate?: CollectionBeforeValidateHook[]
 }
 
 export const schoolForm = ({
@@ -59,6 +61,7 @@ export const schoolForm = ({
   name,
   titleOf,
   fields,
+  beforeValidate = [],
 }: SchoolForm): CollectionConfig => {
   /** From the school's name — read as the platform: a name is not a secret. */
   const titleFor = async (req: PayloadRequest, tenant: unknown): Promise<string> => {
@@ -114,6 +117,7 @@ export const schoolForm = ({
     },
 
     hooks: {
+      beforeValidate,
       /** The publish gate first, the review state last — the order pages and posts use. */
       beforeChange: [publishGate, applyReviewState],
       afterChange: [

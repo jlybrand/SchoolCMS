@@ -3,7 +3,14 @@ import { DEFAULT_LOCALE } from '@/lib/locales'
 
 import { toImageAsset } from './image-asset'
 
-import type { ContactLink, HeaderContent, SiteSettings, SocialLink, SocialPlatform } from './types'
+import type {
+  ContactBlock,
+  ContactLink,
+  HeaderContent,
+  SiteSettings,
+  SocialLink,
+  SocialPlatform,
+} from './types'
 
 /**
  * Payload `settings` row -> DD2 site settings (`03` §5, `02` §11).
@@ -102,18 +109,26 @@ const toFax = (value: unknown): string | null => {
   return text !== null && toPhoneHref(text) !== null ? text : null
 }
 
+/** The footer's contact block, from a `contact-info` record — or the old Site settings group. */
+export const toContactBlock = (value: unknown): ContactBlock => {
+  const contact: Row = isRow(value) ? value : {}
+  return {
+    address: toAddress(contact),
+    phone: toContactLink(contact.phone, toPhoneHref),
+    fax: toFax(contact.fax),
+    email: toContactLink(contact.email, toEmailHref),
+  }
+}
+
 export const toSiteSettings = (doc: unknown): SiteSettings => {
   const row: Row = isRow(doc) ? doc : {}
   const contact: Row = isRow(row.contact) ? row.contact : {}
 
   return {
     siteTitle: str(row.siteTitle),
-    contact: {
-      address: toAddress(contact),
-      phone: toContactLink(contact.phone, toPhoneHref),
-      fax: toFax(contact.fax),
-      email: toContactLink(contact.email, toEmailHref),
-    },
+    // What Site settings held before contact information had its own record; `getSettings` puts that
+    // in its place where the site has one (Jason, 2026-12-15).
+    contact: toContactBlock(contact),
     social: toSocial(row.socialLinks),
     defaultDescription: str(row.defaultDescription),
     // English only, until languages are handled another way (Jason, 2026-11-18). The row's old

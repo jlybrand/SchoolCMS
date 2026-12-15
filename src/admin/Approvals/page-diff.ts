@@ -5,6 +5,7 @@ import { toReportCardHref } from '@/lib/report-card'
 import { leaderTitle } from '@/lib/school-leaders'
 import { lookChanges } from '@/lib/section-look'
 import type { RichTextBlock, RichTextInline } from '@/content/types'
+import { toContactBlock } from '@/content/site-settings'
 
 /**
  * The inline diff the district approves from (`04` §4.2).
@@ -493,6 +494,33 @@ export const diffLayout = (live: unknown, proposed: unknown): SectionsDiff =>
 /** The same diff over an announcement's fields; the district-only ones are absent, as on pages. */
 export const diffPost = (live: Doc | null, proposed: Doc): PageDiff =>
   diffFields(POST_FIELDS, live, proposed)
+
+const linesOf = (value: unknown): string | null =>
+  textOf(
+    (textOf(value) ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '')
+      .join(', '),
+  )
+
+/** Contact information (Jason, 2026-12-15): each detail as visitors read it, the address as one. */
+export const diffContactInfo = (live: Doc | null, proposed: Doc): PageDiff =>
+  diffFields(
+    [
+      {
+        field: 'address',
+        label: 'Address',
+        key: (d) => textOf(toContactBlock(d).address.join(', ')),
+      },
+      { field: 'phone', label: 'Phone', key: (d) => textOf(d.phone) },
+      { field: 'fax', label: 'Fax', key: (d) => textOf(d.fax) },
+      { field: 'email', label: 'Email', key: (d) => textOf(d.email) },
+      { field: 'officeHours', label: 'Office hours', key: (d) => linesOf(d.officeHours) },
+    ],
+    live,
+    proposed,
+  )
 
 /** A school's State Report Card (Jason, 2026-12-15): one address, so the old one and the new. */
 export const diffReportCard = (live: Doc | null, proposed: Doc): PageDiff =>

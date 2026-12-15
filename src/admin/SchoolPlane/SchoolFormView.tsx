@@ -63,3 +63,6 @@ export const UpdateAdministratorsView = (props: AdminViewServerProps) =>
 
 /** `/admin/update-report-card` */
 export const UpdateReportCardView = (props: AdminViewServerProps) => openForm('reportCard', props)
+
+/** `/admin/update-contact-information` */
+export const UpdateContactInfoView = (props: AdminViewServerProps) => openForm('contactInfo', props)
