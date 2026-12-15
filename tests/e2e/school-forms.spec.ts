@@ -39,7 +39,7 @@ const asDistrict = async <T>(
 
 const setForm = (
   baseURL: string | undefined,
-  form: 'administrators' | 'reportCard' | 'contactInfo',
+  form: 'administrators' | 'reportCard' | 'contactInfo' | 'sicMeetings',
   on: boolean,
 ) =>
   asDistrict(baseURL, async (district) => {
@@ -55,15 +55,19 @@ const setForm = (
     expect(res.ok(), `turn the form ${on ? 'on' : 'off'}: ${res.status()}`).toBe(true)
   })
 
-/** Removes School A's record of a form, so each run starts with none. */
-const dropSchoolA = (baseURL: string | undefined, collection: 'school-leaders' | 'report-cards') =>
+/** Removes School A's records of a form, so each run starts with none. */
+const dropSchoolA = (
+  baseURL: string | undefined,
+  collection: 'school-leaders' | 'report-cards' | 'sic-papers' | 'sic-meetings',
+) =>
   asDistrict(baseURL, async (district) => {
     const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
     const found = await district.get(
-      `/api/${collection}?where[tenant][equals]=${tenant}&limit=1&depth=0&draft=true`,
+      `/api/${collection}?where[tenant][equals]=${tenant}&limit=50&depth=0&draft=true`,
     )
-    const [list] = (await found.json()).docs as { id: number }[]
-    if (list) await district.delete(`/api/${collection}/${list.id}`)
+    for (const { id } of (await found.json()).docs as { id: number }[])
+      // Payload locks a record the manager has just had open; this is the spec's own clearing up.
+      expect((await district.delete(`/api/${collection}/${id}?overrideLock=true`)).ok()).toBe(true)
   })
 
 schoolTest.describe.serial('Update administrators — a school manager', () => {
@@ -211,6 +215,95 @@ schoolTest.describe.serial('Update contact information — a school manager', ()
       await expect(
         page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
       ).toBeVisible({ timeout: 20_000 })
+    },
+  )
+})
+
+/**
+ * The fourth (Jason, 2026-12-15): SIC meetings. The dates first, live at once; each one's agenda and
+ * minutes through approval.
+ */
+schoolTest.describe.serial('Update SIC meetings — a school manager', () => {
+  schoolTest.skip(credentials === null, SKIP)
+
+  const clear = async (baseURL: string | undefined) => {
+    await dropSchoolA(baseURL, 'sic-papers')
+    await dropSchoolA(baseURL, 'sic-meetings')
+  }
+
+  schoolTest.afterAll(async ({ baseURL }) => {
+    await setForm(baseURL, 'sicMeetings', false)
+    await clear(baseURL)
+  })
+
+  schoolTest(
+    '@a11y dates first, with no approval; then an agenda, which is sent; a bare date can be removed',
+    async ({ page, baseURL }) => {
+      await clear(baseURL)
+      await setForm(baseURL, 'sicMeetings', true)
+      await page.goto('/admin')
+      await page
+        .locator('#school-home')
+        .getByRole('link', { name: /Update SIC meetings/ })
+        .click()
+      await expect(page.getByRole('heading', { name: 'SIC meetings', level: 1 })).toBeVisible({
+        timeout: 30_000,
+      })
+      const add = page.getByRole('button', { name: 'Add this date' })
+      const date = page.getByLabel('Meeting date')
+      await add.click()
+      await expect(page.getByText('Choose the day of the meeting.')).toBeVisible()
+
+      // One after another, staying here.
+      for (const [typed, day] of [
+        ['2027-01-06', 'January 6, 2027'],
+        ['2027-02-03', 'February 3, 2027'],
+      ] as const) {
+        await date.fill(typed)
+        await add.click()
+        await expect(page.getByText(`${day} added.`)).toBeVisible({ timeout: 20_000 })
+        await expect(page.getByRole('row', { name: new RegExp(day) })).toBeVisible()
+      }
+      await date.fill('2027-01-06')
+      await add.click()
+      await expect(page.getByText(/You already have a meeting on January 6, 2027/)).toBeVisible()
+      await expectNoBlockingViolations(page, '#sic-meetings')
+
+      // A mistaken date goes, after asking once.
+      await page.getByRole('button', { name: 'Remove February 3, 2027' }).click()
+      await page.getByRole('button', { name: 'Yes, remove February 3, 2027' }).click()
+      await expect(page.getByRole('row', { name: /February 3, 2027/ })).toHaveCount(0, {
+        timeout: 20_000,
+      })
+
+      // The meeting's own form: its date on top, saved by itself; then the agenda, sent.
+      await page.getByRole('link', { name: 'January 6, 2027' }).click()
+      await expect(page).toHaveURL(/\/admin\/collections\/sic-papers\/\d+$/, { timeout: 30_000 })
+      const agenda = page.locator('.ContentEditable__root').first()
+      await expect(agenda).toBeVisible({ timeout: 30_000 })
+      await expect(date).toHaveValue('2027-01-06')
+      await date.fill('2027-01-13')
+      await page.getByRole('button', { name: 'Save the new date' }).click()
+      await expect(page.getByText('Saved. The meeting is on January 13, 2027.')).toBeVisible({
+        timeout: 20_000,
+      })
+      await expectNoBlockingViolations(page, 'main')
+
+      await page.locator('#action-send-for-approval').click()
+      await expect(page.getByText(/Add the agenda or the minutes/)).toBeVisible()
+      await agenda.click()
+      await page.keyboard.type('Budget for the spring')
+      await sendForApproval(page)
+      await expect(
+        page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
+      ).toBeVisible({ timeout: 20_000 })
+
+      await page.goto('/admin/sic-meetings')
+      const row = page.getByRole('row', { name: /January 13, 2027/ })
+      await expect(row.getByRole('cell').nth(0)).toHaveText('Added')
+      await expect(row.getByRole('cell').nth(1)).toHaveText('Not yet')
+      await expect(row).toContainText('Sent for approval')
+      await expect(row.getByRole('button')).toHaveCount(0)
     },
   )
 })

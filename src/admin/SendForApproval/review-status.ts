@@ -3,6 +3,7 @@ import type { AuthUser } from '@/access/types'
 import { toRichText } from '@/content/rich-text'
 import { NEEDS_REPORT_CARD, toReportCardHref } from '@/lib/report-card'
 import { contactProblem } from '@/lib/contact-info'
+import { papersProblem } from '@/lib/sic-meetings'
 
 /**
  * The two decisions under the school plane's "Send for approval" control (`04` §2.3), kept
@@ -152,12 +153,15 @@ export const sendRefusal = (
   link?: { mode: unknown; target: unknown },
   /** A school task form's fields as they stand (Jason, 2026-12-15). */
   values?: object,
+  /** Whether a version of it is on the website. */
+  live = false,
 ): string | null => {
   if (collection === 'report-cards') {
     const { url } = (values ?? {}) as { url?: unknown }
     return toReportCardHref(url) === null ? NEEDS_REPORT_CARD : null
   }
   if (collection === 'contact-info') return contactProblem(values)
+  if (collection === 'sic-papers') return papersProblem(values, live)
   if (collection !== 'posts') return null
   if (link?.mode === 'redirect') {
     const target = link.target

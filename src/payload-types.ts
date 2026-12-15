@@ -80,6 +80,8 @@ export interface Config {
     'school-leaders': SchoolLeader;
     'report-cards': ReportCard;
     'contact-info': ContactInfo;
+    'sic-meetings': SicMeeting;
+    'sic-papers': SicPaper;
     settings: Setting;
     alerts: Alert;
     people: Person;
@@ -113,6 +115,8 @@ export interface Config {
     'school-leaders': SchoolLeadersSelect<false> | SchoolLeadersSelect<true>;
     'report-cards': ReportCardsSelect<false> | ReportCardsSelect<true>;
     'contact-info': ContactInfoSelect<false> | ContactInfoSelect<true>;
+    'sic-meetings': SicMeetingsSelect<false> | SicMeetingsSelect<true>;
+    'sic-papers': SicPapersSelect<false> | SicPapersSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
     alerts: AlertsSelect<false> | AlertsSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
@@ -1467,6 +1471,68 @@ export interface ContactInfo {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sic-meetings".
+ */
+export interface SicMeeting {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title?: string | null;
+  /**
+   * Shows on the school’s site as soon as it is saved.
+   */
+  date: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sic-papers".
+ */
+export interface SicPaper {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title?: string | null;
+  meeting: number | SicMeeting;
+  agenda?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  minutes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  reviewState?: ('editing' | 'submitted' | 'changes-requested' | 'scheduled') | null;
+  reviewNote?: string | null;
+  submittedAt?: string | null;
+  submittedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings".
  */
 export interface Setting {
@@ -1635,6 +1701,7 @@ export interface Setting {
     administrators?: boolean | null;
     reportCard?: boolean | null;
     contactInfo?: boolean | null;
+    sicMeetings?: boolean | null;
   };
   enabledLocales?: {
     es?: boolean | null;
@@ -2029,6 +2096,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'contact-info';
         value: number | ContactInfo;
+      } | null)
+    | ({
+        relationTo: 'sic-meetings';
+        value: number | SicMeeting;
+      } | null)
+    | ({
+        relationTo: 'sic-papers';
+        value: number | SicPaper;
       } | null)
     | ({
         relationTo: 'settings';
@@ -2769,6 +2844,35 @@ export interface ContactInfoSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sic-meetings_select".
+ */
+export interface SicMeetingsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  date?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sic-papers_select".
+ */
+export interface SicPapersSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  meeting?: T;
+  agenda?: T;
+  minutes?: T;
+  reviewState?: T;
+  reviewNote?: T;
+  submittedAt?: T;
+  submittedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
 export interface SettingsSelect<T extends boolean = true> {
@@ -2846,6 +2950,7 @@ export interface SettingsSelect<T extends boolean = true> {
         administrators?: T;
         reportCard?: T;
         contactInfo?: T;
+        sicMeetings?: T;
       };
   enabledLocales?:
     | T

@@ -321,7 +321,12 @@ export type SectionChange = {
   words: BodyDiff | null
 }
 
-export type SectionsDiff = { changes: SectionChange[]; unchanged: number }
+export type SectionsDiff = {
+  changes: SectionChange[]
+  unchanged: number
+  /** What these are, when not the sections of a page. */
+  caption?: string
+}
 
 const KINDS: Record<string, string> = {
   richText: 'Text',
@@ -494,6 +499,36 @@ export const diffLayout = (live: unknown, proposed: unknown): SectionsDiff =>
 /** The same diff over an announcement's fields; the district-only ones are absent, as on pages. */
 export const diffPost = (live: Doc | null, proposed: Doc): PageDiff =>
   diffFields(POST_FIELDS, live, proposed)
+
+/**
+ * An SIC meeting's papers (Jason, 2026-12-15): the lines of the agenda and the minutes that changed, so
+ * minutes added to a meeting read as just that. The day is in the title: it is the meeting's, which
+ * the school sets without approval.
+ */
+export const diffPapers = (live: Doc | null, proposed: Doc): PageDiff => {
+  const diff: PageDiff = { isNew: live === null, fields: [], body: null }
+  let unchanged = 0
+  const changes = (
+    [
+      ['agenda', 'Agenda'],
+      ['minutes', 'Minutes'],
+    ] as const
+  ).flatMap(([field, kind]): SectionChange[] => {
+    const before = live === null ? [] : blocksOf(live[field])
+    const after = blocksOf(proposed[field])
+    const words = diffBlocks(before, after)
+    if (words === null) return []
+    if (words.changes.length === 0) {
+      unchanged += 1
+      return []
+    }
+    const change = before.length === 0 ? 'added' : after.length === 0 ? 'removed' : 'changed'
+    return [{ change, kind, summary: '', where: null, words }]
+  })
+  return changes.length === 0
+    ? diff
+    : { ...diff, sections: { changes, unchanged, caption: 'The agenda and minutes' } }
+}
 
 const linesOf = (value: unknown): string | null =>
   textOf(

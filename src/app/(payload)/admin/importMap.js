@@ -50,6 +50,7 @@ import { EventSaveButton as EventSaveButton_9d8ff44ca1c1d15e1c244354a4498e4a } f
 import { SchoolSaveDraftButton as SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1 } from '../../../admin/SendForApproval/SchoolSaveDraftButton'
 import { SchoolFormStepNav as SchoolFormStepNav_a6011c13dbb286a61f3a62d2dc19be1d } from '../../../admin/SchoolPlane/SchoolFormStepNav'
 import { LeaderTitleField as LeaderTitleField_9cab9cf6c3420ac1463a52ff044c3ec3 } from '../../../admin/SchoolLeaders/LeaderTitleField'
+import { MeetingDateField as MeetingDateField_a5ce8b3b6960cfb0b0a0988caf41d2ab } from '../../../admin/SchoolPlane/MeetingDateField'
 import { BrandContrastNote as BrandContrastNote_ec2c057553788d3993e9f2cddec59957 } from '../../../admin/Theme/BrandContrastNote'
 import { FigureIconField as FigureIconField_13b11ae56e6579f4f44b48d81bb75bfc } from '../../../admin/FigureIcon/FigureIconField'
 import { SelectAllForms as SelectAllForms_dc675d1cfb8d5c27048b7c6861f62c13 } from '../../../admin/SiteForms/SelectAllForms'
@@ -81,6 +82,8 @@ import { NewPostView as NewPostView_77e93fa34962fc9debb861b64f9a1c69 } from '../
 import { UpdateAdministratorsView as UpdateAdministratorsView_685f1ff1c8adeddfebf6d7bc969a7e12 } from '../../../admin/SchoolPlane/SchoolFormView'
 import { UpdateReportCardView as UpdateReportCardView_685f1ff1c8adeddfebf6d7bc969a7e12 } from '../../../admin/SchoolPlane/SchoolFormView'
 import { UpdateContactInfoView as UpdateContactInfoView_685f1ff1c8adeddfebf6d7bc969a7e12 } from '../../../admin/SchoolPlane/SchoolFormView'
+import { SicMeetingsView as SicMeetingsView_3b9ae9b9d143bfaf7f1f0cc626edb4db } from '../../../admin/SchoolPlane/SicMeetingsView'
+import { SicPapersView as SicPapersView_3f83a8a533a33e424a0927c0589432cf } from '../../../admin/SchoolPlane/SicPapersView'
 import { NewEventView as NewEventView_2bf2c031e47ebf55ba21b803e08fdd96 } from '../../../admin/SchoolPlane/NewEventView'
 import { UploadFileView as UploadFileView_b874b44d70a837a4c4c39977426847f4 } from '../../../admin/SchoolPlane/UploadFileView'
 import { ReplaceFileView as ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2 } from '../../../admin/SchoolPlane/ReplaceFileView'
@@ -145,6 +148,7 @@ export const importMap = {
   "/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton": SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1,
   "/admin/SchoolPlane/SchoolFormStepNav#SchoolFormStepNav": SchoolFormStepNav_a6011c13dbb286a61f3a62d2dc19be1d,
   "/admin/SchoolLeaders/LeaderTitleField#LeaderTitleField": LeaderTitleField_9cab9cf6c3420ac1463a52ff044c3ec3,
+  "/admin/SchoolPlane/MeetingDateField#MeetingDateField": MeetingDateField_a5ce8b3b6960cfb0b0a0988caf41d2ab,
   "/admin/Theme/BrandContrastNote#BrandContrastNote": BrandContrastNote_ec2c057553788d3993e9f2cddec59957,
   "/admin/FigureIcon/FigureIconField#FigureIconField": FigureIconField_13b11ae56e6579f4f44b48d81bb75bfc,
   "/admin/SiteForms/SelectAllForms#SelectAllForms": SelectAllForms_dc675d1cfb8d5c27048b7c6861f62c13,
@@ -176,6 +180,8 @@ export const importMap = {
   "/admin/SchoolPlane/SchoolFormView#UpdateAdministratorsView": UpdateAdministratorsView_685f1ff1c8adeddfebf6d7bc969a7e12,
   "/admin/SchoolPlane/SchoolFormView#UpdateReportCardView": UpdateReportCardView_685f1ff1c8adeddfebf6d7bc969a7e12,
   "/admin/SchoolPlane/SchoolFormView#UpdateContactInfoView": UpdateContactInfoView_685f1ff1c8adeddfebf6d7bc969a7e12,
+  "/admin/SchoolPlane/SicMeetingsView#SicMeetingsView": SicMeetingsView_3b9ae9b9d143bfaf7f1f0cc626edb4db,
+  "/admin/SchoolPlane/SicPapersView#SicPapersView": SicPapersView_3f83a8a533a33e424a0927c0589432cf,
   "/admin/SchoolPlane/NewEventView#NewEventView": NewEventView_2bf2c031e47ebf55ba21b803e08fdd96,
   "/admin/SchoolPlane/UploadFileView#UploadFileView": UploadFileView_b874b44d70a837a4c4c39977426847f4,
   "/admin/SchoolPlane/ReplaceFileView#ReplaceFileView": ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2,
