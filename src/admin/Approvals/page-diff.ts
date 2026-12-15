@@ -340,6 +340,7 @@ const KINDS: Record<string, string> = {
   principalMessage: 'Leader’s message',
   boardCard: 'Board of Trustees card',
   schoolCard: 'School card',
+  numbersBand: 'Numbers band',
 }
 
 type Section = Record<string, unknown>

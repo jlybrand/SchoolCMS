@@ -1,0 +1,95 @@
+/*
+ * The numbers band (Jason, 2026-12-15; Bold Plus) — see `NumbersBand.tsx`. Tokens only; logical
+ * properties only (rule 5). Edge to edge out of the page's column; `main` clips what a scrollbar's
+ * width would add (`globals.css`). White words on the site's see-through color over the dark ink, or
+ * over the photo: `--brand-overlay` is deepened per site so they read either way.
+ */
+.band {
+  position: relative;
+  isolation: isolate;
+  inline-size: 100vw;
+  margin-inline: calc((100% - 100vw) / 2);
+  box-sizing: border-box;
+  padding: var(--space-2xl) var(--page-gutter);
+  overflow: hidden;
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+}
+
+/* In a Columns column: a rounded panel at the column's width. */
+:global([data-column]) .band {
+  inline-size: 100%;
+  margin-inline: 0;
+  padding-inline: var(--space-lg);
+  border-radius: var(--radius-lg);
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* The heading still opens the band: the photo before it is out of the flow. */
+.band > .photo + * {
+  margin-block-start: 0;
+}
+
+.band::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--brand-overlay);
+  content: '';
+}
+
+/* As many to a row as fit, two on a phone, always even. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-xl) var(--space-lg);
+  margin: 0;
+  margin-block-start: var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+
+/* The accent line is the site's second color: decoration, so any color will do. */
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-inline-size: 0;
+  padding-inline-start: var(--space-md);
+  border-inline-start: 3px solid var(--color-accent);
+}
+
+.icon {
+  margin-block-end: var(--space-2xs);
+  line-height: 0;
+}
+
+.icon svg {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.value {
+  font-size: var(--font-size-figure);
+  font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-tight);
+  overflow-wrap: break-word;
+}
+
+.label {
+  font-size: var(--font-size-base);
+}
+
+@media (min-width: 64rem) {
+  .figures {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr));
+  }
+}

@@ -6,6 +6,7 @@ import { libraryImageField } from '@/collections/fields/library-image'
 import { normalizeSiteColors, siteColorFields } from '@/collections/fields/site-colors'
 import { revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
 import { SOCIAL_PLATFORMS } from '@/content/site-settings'
+import { FIGURE_ICON_OPTIONS } from '@/lib/figure-icons'
 import { SCHOOL_FORMS } from '@/lib/school-forms'
 import { toEmailHref, toPhoneHref, toSocialHref, toStateCode, toZipCode } from '@/lib/contact'
 import { LOCALE_NAMES, localeFieldName } from '@/lib/locales'
@@ -239,6 +240,46 @@ export const Settings: CollectionConfig = {
             hrefDescription: 'A path on this site, like /contact, or a full web address.',
           }),
         })),
+      ],
+    },
+    /** "By the numbers" (Jason, 2026-12-15) — what every Numbers band on the site shows. */
+    {
+      name: 'figures',
+      type: 'array',
+      label: 'Numbers',
+      labels: { singular: 'Number', plural: 'Numbers' },
+      maxRows: 8,
+      admin: {
+        description:
+          'Shown wherever a page has the Numbers band section, in this order. Change one here and it changes everywhere.',
+      },
+      fields: [
+        {
+          name: 'value',
+          type: 'text',
+          required: true,
+          label: 'Number',
+          maxLength: 20,
+          admin: { placeholder: '1,250', description: 'As it should read: 1,250 or $2 million.' },
+        },
+        {
+          name: 'label',
+          type: 'text',
+          required: true,
+          label: 'What it counts',
+          maxLength: 80,
+          admin: { placeholder: 'students' },
+        },
+        {
+          name: 'icon',
+          // A radio, not a select: Payload's select input fails axe (`docs/phases/04` §17).
+          type: 'radio',
+          label: 'Icon',
+          defaultValue: 'none',
+          options: FIGURE_ICON_OPTIONS,
+          // Each choice with its picture, by topic (Jason, 2026-12-15).
+          admin: { components: { Field: '/admin/FigureIcon/FigureIconField#FigureIconField' } },
+        },
       ],
     },
     {

@@ -14,7 +14,7 @@ import { fillRichTextLinks } from './rich-text-links'
 import { getImageAsset, listFolderDocuments } from './resources'
 import { listPosts } from './posts'
 import { listSchoolLeaders } from './school-leaders'
-import { getSchoolCard } from './settings'
+import { getFigures, getSchoolCard } from './settings'
 import type {
   ImageAsset,
   CalendarBlock,
@@ -229,6 +229,14 @@ const resolveBlocks = async (
           // The site's own details from Site settings (Jason, 2026-12-15); none, and it goes.
           const card = await getSchoolCard(ctx)
           return card && { ...block, ...card }
+        }
+        case 'numbersBand': {
+          // The site's own figures from Site settings (Jason, 2026-12-15); none, and it goes.
+          const [figures, background] = await Promise.all([
+            getFigures(ctx),
+            block.background === null ? null : getImageAsset(block.background),
+          ])
+          return figures.length === 0 ? null : { ...block, figures, background }
         }
         case 'schoolLeaders': {
           // The site's APPROVED administrators (Jason, 2026-12-11); none, and the block goes.

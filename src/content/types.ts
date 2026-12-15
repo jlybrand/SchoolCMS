@@ -783,6 +783,80 @@ export type ResolvedPrincipalMessageBlock = Omit<PrincipalMessageBlock, 'backgro
   leads: Tenant['type']
 }
 
+/**
+ * The icons a figure may wear (Jason, 2026-12-15): a fixed list, some shared with the tiles', and
+ * drawn by the same `SiteIcon`.
+ */
+export const FIGURE_ICONS = [
+  'people',
+  'student',
+  'students',
+  'backpack',
+  'enroll',
+  'preschool',
+  'school',
+  'teacher',
+  'apple',
+  'bus',
+  'meals',
+  'health',
+  'book',
+  'science',
+  'laptop',
+  'languages',
+  'music',
+  'arts',
+  'athletics',
+  'partners',
+  'business',
+  'store',
+  'career',
+  'trades',
+  'medical',
+  'network',
+  'volunteers',
+  'helping',
+  'caring',
+  'heart',
+  'community',
+  'scholarship',
+  'money',
+  'savings',
+  'diploma',
+  'college',
+  'award',
+  'medal',
+  'star',
+  'growth',
+] as const
+
+export type FigureIcon = (typeof FIGURE_ICONS)[number]
+
+/** One of a site's figures, from its Site settings: "26,000" over "students". */
+export type Figure = {
+  id: string
+  /** As typed: "26,000", "$41 million", "98%". */
+  value: string
+  label: string
+  icon: FigureIcon | null
+}
+
+/**
+ * The numbers band (Jason, 2026-12-15; Bold Plus) — its SETTINGS: a heading (null: the page's
+ * language's "By the numbers") and a library photo behind it. The figures are the site's.
+ */
+export type NumbersBandBlock = BlockBase & {
+  kind: 'numbersBand'
+  heading: string | null
+  background: string | null
+}
+
+/** READY TO RENDER: with the site's figures, and the photo from the library (or none). */
+export type ResolvedNumbersBandBlock = Omit<NumbersBandBlock, 'background'> & {
+  background: ImageAsset | null
+  figures: Figure[]
+}
+
 /** The Board card's links (Jason, 2026-12-15) — each one's words are the platform's. */
 export type BoardCardLinkKind = 'agendas' | 'boardMembers' | 'watchMeetings'
 
@@ -863,6 +937,7 @@ export type PageBlock =
   | PrincipalMessageBlock
   | BoardCardBlock
   | SchoolCardBlock
+  | NumbersBandBlock
   | ColumnsBlock
 
 /**
@@ -886,6 +961,7 @@ export type ResolvedPageBlock =
       | PrincipalMessageBlock
       | BoardCardBlock
       | SchoolCardBlock
+      | NumbersBandBlock
       | ColumnsBlock
     >
   | ResolvedFeedBlock
@@ -898,6 +974,7 @@ export type ResolvedPageBlock =
   | ResolvedPrincipalMessageBlock
   | ResolvedBoardCardBlock
   | ResolvedSchoolCardBlock
+  | ResolvedNumbersBandBlock
   | ResolvedColumnsBlock
 
 /**

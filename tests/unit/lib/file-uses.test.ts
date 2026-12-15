@@ -94,6 +94,17 @@ describe('pages', () => {
     ])
   })
 
+  it('a Numbers band’s photo counts (Jason, 2026-12-15)', () => {
+    const uses = findFileUses(
+      input({
+        pages: [page(1, 'Home', [{ blockType: 'numbersBand', background: 50 }], { slug: 'home' })],
+      }),
+    )
+    expect(uses.pages).toEqual([
+      { id: 1, title: 'Home', path: '/', via: ['numbers band'], staffOnly: false },
+    ])
+  })
+
   it('inside Columns, and both kinds on one page, listed once', () => {
     const uses = findFileUses(
       input({

@@ -31,6 +31,8 @@ export const SCHOOL_BLOCKS: ReadonlySet<string> = new Set([
   'principalMessage',
   // Jason, 2026-12-15: the school places it; what it says is in Site settings, the district's.
   'schoolCard',
+  // Jason, 2026-12-15: likewise — the figures are the district's, in Site settings.
+  'numbersBand',
 ])
 
 export type SchoolLayoutCheck = { ok: true } | { ok: false; reason: string }

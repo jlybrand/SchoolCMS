@@ -1,0 +1,89 @@
+/*
+ * A figure's icon picker (`FigureIconField`). Payload's theme variables, as the rest of its form;
+ * px, since the admin root is 13px (all text at least 16px). Logical properties only (rule 5).
+ */
+.field {
+  margin-block: 20px 24px;
+  color: var(--theme-text);
+  font-size: 16px;
+}
+
+.field svg {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  inline-size: fit-content;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--theme-elevation-500);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* The marker a flex summary loses: which way it is folded. */
+.summary::after {
+  content: '▾';
+}
+
+.field[open] > .summary::after {
+  content: '▴';
+}
+
+.summary:focus-visible,
+.choice input:focus-visible {
+  outline: 2px solid var(--theme-text);
+  outline-offset: 2px;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.group {
+  min-inline-size: 0;
+  margin: 0;
+  margin-block-start: 16px;
+  padding: 0;
+  border: 0;
+}
+
+.topic {
+  margin-block-end: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 4px 16px;
+}
+
+.choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-block-size: 40px;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+}

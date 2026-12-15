@@ -326,6 +326,7 @@ export interface Page {
         | PrincipalMessageBlockRow
         | BoardCardBlockRow
         | SchoolCardBlockRow
+        | NumbersBandBlockRow
         | EmbedBlock
         | DividerBlock
         | ColumnsBlock
@@ -1032,6 +1033,23 @@ export interface SchoolCardBlockRow {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NumbersBandBlockRow".
+ */
+export interface NumbersBandBlockRow {
+  /**
+   * Leave empty for "By the numbers". The numbers come from Site settings, which the district keeps.
+   */
+  heading?: string | null;
+  /**
+   * Shows through the site’s color. From this site’s library; it is decoration, so its alt text is not read.
+   */
+  background?: (number | null) | Resource;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'numbersBand';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "EmbedBlock".
  */
 export interface EmbedBlock {
@@ -1462,6 +1480,64 @@ export interface Setting {
       href?: string | null;
     };
   };
+  /**
+   * Shown wherever a page has the Numbers band section, in this order. Change one here and it changes everywhere.
+   */
+  figures?:
+    | {
+        /**
+         * As it should read: 1,250 or $2 million.
+         */
+        value: string;
+        label: string;
+        icon?:
+          | (
+              | 'none'
+              | 'people'
+              | 'student'
+              | 'students'
+              | 'backpack'
+              | 'enroll'
+              | 'preschool'
+              | 'school'
+              | 'teacher'
+              | 'apple'
+              | 'bus'
+              | 'meals'
+              | 'health'
+              | 'book'
+              | 'science'
+              | 'laptop'
+              | 'languages'
+              | 'music'
+              | 'arts'
+              | 'athletics'
+              | 'partners'
+              | 'business'
+              | 'store'
+              | 'career'
+              | 'trades'
+              | 'medical'
+              | 'network'
+              | 'volunteers'
+              | 'helping'
+              | 'caring'
+              | 'heart'
+              | 'community'
+              | 'scholarship'
+              | 'money'
+              | 'savings'
+              | 'diploma'
+              | 'college'
+              | 'award'
+              | 'medal'
+              | 'star'
+              | 'growth'
+            )
+          | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Shown at the bottom of every page.
    */
@@ -2052,6 +2128,7 @@ export interface PagesSelect<T extends boolean = true> {
         principalMessage?: T | PrincipalMessageBlockRowSelect<T>;
         boardCard?: T | BoardCardBlockRowSelect<T>;
         schoolCard?: T | SchoolCardBlockRowSelect<T>;
+        numbersBand?: T | NumbersBandBlockRowSelect<T>;
         embed?: T | EmbedBlockSelect<T>;
         divider?: T | DividerBlockSelect<T>;
         columns?: T | ColumnsBlockSelect<T>;
@@ -2315,6 +2392,16 @@ export interface BoardCardBlockRowSelect<T extends boolean = true> {
  */
 export interface SchoolCardBlockRowSelect<T extends boolean = true> {
   heading?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NumbersBandBlockRow_select".
+ */
+export interface NumbersBandBlockRowSelect<T extends boolean = true> {
+  heading?: T;
+  background?: T;
   id?: T;
   blockName?: T;
 }
@@ -2604,6 +2691,14 @@ export interface SettingsSelect<T extends boolean = true> {
               page?: T;
               href?: T;
             };
+      };
+  figures?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        icon?: T;
+        id?: T;
       };
   socialLinks?:
     | T

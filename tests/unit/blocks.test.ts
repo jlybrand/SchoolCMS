@@ -827,6 +827,7 @@ describe('the block library and the mapper agree', () => {
       principalMessage: { message: 'Welcome back.' },
       boardCard: { calendar: 3 },
       schoolCard: {},
+      numbersBand: {},
       documentList: { folder: 4 },
       columns: {
         columns: [
@@ -1339,6 +1340,24 @@ describe('toPageBlocks — school card', () => {
     ).toEqual([
       { kind: 'schoolCard', id: 'a', heading: 'Front office' },
       { kind: 'schoolCard', id: 'b', heading: null },
+    ])
+  })
+})
+
+/**
+ * The numbers band (Jason, 2026-12-15; Bold Plus): its heading and the photo behind it — the
+ * figures are the site's own, from Site settings (resolved later).
+ */
+describe('toPageBlocks — numbers band', () => {
+  it('is its heading and its photo, or neither', () => {
+    expect(
+      toPageBlocks([
+        { blockType: 'numbersBand', id: 'a', heading: ' DDTwo by the numbers ', background: 12 },
+        { blockType: 'numbersBand', id: 'b' },
+      ]),
+    ).toEqual([
+      { kind: 'numbersBand', id: 'a', heading: 'DDTwo by the numbers', background: '12' },
+      { kind: 'numbersBand', id: 'b', heading: null, background: null },
     ])
   })
 })

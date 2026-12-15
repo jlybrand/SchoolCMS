@@ -56,6 +56,8 @@ export const UI_STRINGS = {
   agendas: 'Agendas and minutes',
   boardMembers: 'Board members',
   watchMeetings: 'Watch meetings',
+  // The numbers band's heading when it has none of its own (Jason, 2026-12-15).
+  byTheNumbers: 'By the numbers',
   // The School card (Jason, 2026-12-15): its heading when it has none, and its own words.
   mainOffice: 'Main office',
   officeHours: 'Office hours',

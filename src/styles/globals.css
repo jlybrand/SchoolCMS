@@ -98,6 +98,19 @@
     padding-block-start: 0;
   }
 
+  /*
+   * An edge-to-edge band (the numbers band, 2026-12-15) is 100vw wide, which counts a scrollbar:
+   * clipped here, so the page never scrolls sideways. `clip`, not `hidden`: no scroll container, so
+   * nothing sticky or focused inside behaves differently. Last on the page, it meets the footer.
+   */
+  main:has([data-full-band]) {
+    overflow: clip;
+  }
+
+  main:has([data-full-band]:last-child):not(:has([data-column] [data-full-band])) {
+    padding-block-end: 0;
+  }
+
   h1,
   h2,
   h3 {

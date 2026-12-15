@@ -25,6 +25,7 @@ import type {
   PrincipalMessageBlock,
   BoardCardBlock,
   SchoolCardBlock,
+  NumbersBandBlock,
   TileIcon,
   StaffListColumns,
   FeedBlock,
@@ -487,6 +488,14 @@ const toSchoolCardBlock = (row: Row, index: number): SchoolCardBlock => ({
   heading: str(row.heading),
 })
 
+/** The numbers band (Jason, 2026-12-15): its heading and photo; the figures are the site's. */
+const toNumbersBand = (row: Row, index: number): NumbersBandBlock => ({
+  kind: 'numbersBand',
+  id: idOf(row, index),
+  heading: str(row.heading),
+  background: fileOf(row.background),
+})
+
 /** At most this many columns are rendered; the schema allows no more. */
 const MAX_COLUMNS = 3
 
@@ -529,6 +538,7 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   principalMessage: toPrincipalMessage,
   boardCard: toBoardCard,
   schoolCard: toSchoolCardBlock,
+  numbersBand: toNumbersBand,
   columns: toColumns,
 }
 

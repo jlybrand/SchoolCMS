@@ -95,6 +95,37 @@ test.describe('the settings form', () => {
     await expect(page.locator('[name="contact.address"]')).toBeHidden()
   })
 
+  // Numbers (Jason, 2026-12-15): forty icon names say little, so each is chosen by its picture.
+  test('@a11y a number’s icon is chosen by its picture, from the keyboard too', async ({
+    page,
+  }) => {
+    await expect(page.locator('[name="siteTitle"]')).toBeEnabled({ timeout: 20_000 })
+    // Payload draws a field only as it nears the screen, and this one is far down a long form.
+    const add = page.getByRole('button', { name: 'Add Number' })
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      await expect(add).toBeVisible({ timeout: 1_000 })
+    }).toPass({ timeout: 20_000 })
+    await add.click()
+
+    const icon = page.locator('#field-figures details')
+    await expect(icon.locator('summary')).toContainText('No icon')
+    await icon.locator('summary').click()
+    const partners = icon.getByRole('group', { name: 'Careers and business partners' })
+    await partners.getByRole('radio', { name: 'Handshake' }).check()
+    await expect(icon.locator('summary')).toContainText('Handshake')
+    // One group of radio buttons across the topics: the arrow moves on to the next.
+    await page.keyboard.press('ArrowDown')
+    await expect(icon.locator('summary')).toContainText('Office building')
+
+    const results = await new AxeBuilder({ page })
+      .include('#field-figures')
+      .exclude('.array-field__header .popup-button')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(results.violations.filter((v) => BLOCKING_IMPACTS.includes(v.impact ?? ''))).toEqual([])
+  })
+
   test('refuses a state or zip that is not one, and says which field', async ({ page }) => {
     await expect(page.locator('[name="contact.state"]')).toBeEnabled({ timeout: 20_000 })
     await page.locator('[name="contact.state"]').fill('S1')

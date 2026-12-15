@@ -6,6 +6,7 @@ const VIA_LABEL: Record<UseVia, string> = {
   hero: 'Hero',
   image: 'Image',
   'leader’s message': 'Leader’s message',
+  'numbers band': 'Numbers band',
   'document list': 'Document list',
 }
 
