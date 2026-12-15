@@ -516,6 +516,14 @@ describe('getTheme', () => {
     return { tenant }
   }
 
+  // Two tests below write School A's color straight to the database, one of them not a color: put
+  // the fixture's back, or the next save of those settings is refused.
+  afterAll(async () => {
+    await payload.db.drizzle.execute(
+      `update settings set primary_color = '#7a1f2b' where tenant_id = ${String(fixtures.tenantA)}`,
+    )
+  })
+
   it("returns the resolved tenant's overrides, as custom properties", async () => {
     expect(await getTheme(await tenantFor('a.localhost'))).toEqual({
       // What sits on a brand fill comes with it, derived (Jason, 2026-11-18).
