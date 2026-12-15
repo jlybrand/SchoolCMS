@@ -1,0 +1,65 @@
+/*
+ * The Board and School cards' look (Jason, 2026-12-15; Bold Plus) — see `InfoCard.tsx`. Tokens only;
+ * logical properties only (rule 5). Flat on the page's light slate (detail rule 1: a shadow is for
+ * things you tap); the same corners as the message it sits beside.
+ */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--color-page);
+  color: var(--color-text);
+}
+
+.card > :first-child {
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.fact > * {
+  margin: 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links > li {
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* A whole row to tap: 44px at least. */
+.link {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-block: var(--space-xs);
+  color: var(--color-brand-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

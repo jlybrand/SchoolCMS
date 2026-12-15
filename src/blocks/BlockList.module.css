@@ -1,0 +1,26 @@
+/*
+ * A message with the Board or School card straight after it (Jason, 2026-12-15; Bold Plus): one above the
+ * other, and from 64rem side by side across the page's wide layout — the message up to 65% of the
+ * screen as on its own, the card the rest. In a Columns column they stay one above the other.
+ */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xl);
+}
+
+@media (min-width: 64rem) {
+  .pair {
+    --width: calc(100vw - 2 * var(--page-gutter));
+
+    grid-template-columns: minmax(0, 65vw) minmax(20rem, 1fr);
+    inline-size: var(--width);
+    margin-inline: calc((100% - var(--width)) / 2);
+  }
+}
+
+:global([data-column]) .pair {
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  margin-inline: 0;
+}

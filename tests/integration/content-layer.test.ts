@@ -1714,13 +1714,105 @@ describe("resolvePageBlocks — principal's message", () => {
         kind: 'principalMessage',
         message: ['Welcome back.'],
         background: null,
-        principal: { name: 'Dana Principal', title: 'Principal', featured: true },
+        leads: 'school',
+        leader: { name: 'Dana Principal', title: 'Principal', featured: true },
       })
       // School B has no approved list: the message, and no principal — never A's.
       const [b] = await resolvePageBlocks(ctxB, [message], { serverUrl: '' })
-      expect(b).toMatchObject({ kind: 'principalMessage', principal: null })
+      expect(b).toMatchObject({ kind: 'principalMessage', leader: null })
     } finally {
       await payload.delete({ collection: 'school-leaders', id: made.id, overrideAccess: true })
+    }
+  })
+})
+
+/** The same section on the DISTRICT's site speaks for the superintendent (Jason, 2026-12-15). */
+describe("resolvePageBlocks — superintendent's message", () => {
+  it('names the superintendent from the district’s own approved list', async () => {
+    const district = (await listActiveTenants()).find((t) => t.type === 'district')!
+    const made = await payload.create({
+      collection: 'school-leaders',
+      data: {
+        tenant: Number(district.id),
+        leaders: [
+          { name: 'Alex Deputy', title: 'other', otherTitle: 'Deputy superintendent' },
+          { name: 'Robin Vale', title: 'superintendent' },
+        ],
+        _status: 'published',
+      } as never,
+      user: fixtures.districtAdmin,
+      overrideAccess: false,
+    })
+    try {
+      const [block] = await resolvePageBlocks(
+        { tenant: district, locale: 'en' },
+        [
+          {
+            kind: 'principalMessage',
+            id: 'sm',
+            heading: null,
+            message: ['Welcome.'],
+            background: null,
+            href: null,
+            linkLabel: null,
+            newTab: false,
+          },
+        ],
+        { serverUrl: '' },
+      )
+      expect(block).toMatchObject({
+        leads: 'district',
+        leader: { name: 'Robin Vale', title: 'Superintendent' },
+      })
+    } finally {
+      await payload.delete({ collection: 'school-leaders', id: made.id, overrideAccess: true })
+    }
+  })
+})
+
+/**
+ * The School card (Jason, 2026-12-15): what it says is THIS site's Site settings — never another
+ * site's — and a site that has filled in nothing shows no card.
+ */
+describe('resolvePageBlocks — school card', () => {
+  it("shows this site's hours and links; with nothing filled in, no card", async () => {
+    const tenantA = await getTenantByHostname('a.localhost')
+    const tenantB = await getTenantByHostname('b.localhost')
+    const card = { kind: 'schoolCard' as const, id: 'sc', heading: null }
+    const { docs } = await payload.find({
+      collection: 'settings',
+      where: { tenant: { equals: Number(tenantA!.id) } },
+      depth: 0,
+      overrideAccess: true,
+    })
+    const save = (schoolCard: object) =>
+      payload.update({
+        collection: 'settings',
+        id: docs[0]!.id,
+        data: { schoolCard } as never,
+        user: fixtures.districtAdmin,
+        overrideAccess: false,
+      })
+    await save({
+      officeHours: 'Monday–Friday\n7:30 AM – 4:00 PM',
+      enroll: { linkType: 'address', href: '/enroll' },
+    })
+    try {
+      const resolve = (tenant: Tenant, locale: 'en' | 'es') =>
+        resolvePageBlocks({ tenant, locale }, [card], { serverUrl: '' })
+      expect(await resolve(tenantA!, 'en')).toEqual([
+        {
+          ...card,
+          officeHours: ['Monday–Friday', '7:30 AM – 4:00 PM'],
+          links: [{ kind: 'enroll', href: '/enroll' }],
+        },
+      ])
+      expect((await resolve(tenantA!, 'es'))[0]).toMatchObject({
+        links: [{ href: '/es/enroll' }],
+      })
+      expect(await resolve(tenantB!, 'en')).toEqual([])
+    } finally {
+      await save({ officeHours: null, enroll: { linkType: 'none', href: null } })
     }
   })
 })

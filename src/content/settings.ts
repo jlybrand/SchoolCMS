@@ -7,8 +7,13 @@ import { servedLocales, turnedOnFrom } from '@/lib/languages'
 import type { Locale } from './types'
 import { engineFromEnv } from '@/lib/translation/engine'
 
+import { isSitePath } from '@/lib/href'
+import { localizedPath } from '@/lib/locales'
+
+import { listPagePathIndex } from './pages'
+import { cardLinksToPages, toSchoolCard } from './school-card'
 import { toSiteSettings } from './site-settings'
-import type { ContentContext, SiteSettings } from './types'
+import type { ContentContext, SchoolCard, SiteSettings } from './types'
 
 /**
  * Settings lookup (`03` §5).
@@ -43,6 +48,32 @@ export const getSettings = async (ctx: Pick<ContentContext, 'tenant'>): Promise<
   })
 
   return { ...toSiteSettings(docs[0]), enabledLocales: await getServedLocales() }
+}
+
+/**
+ * What the site's School card says (Jason, 2026-12-15), or null when nothing is filled in. Like a
+ * menu: a page link resolves through THIS site's published, public pages, so another site's page
+ * cannot become a link here, and a path on the site is given in the visitor's language.
+ */
+export const getSchoolCard = async (ctx: ContentContext): Promise<SchoolCard | null> => {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.find({
+    collection: 'settings',
+    where: { tenant: { equals: ctx.tenant.id } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const paths = cardLinksToPages(docs[0]) ? await listPagePathIndex(ctx) : undefined
+  const card = toSchoolCard(docs[0], paths)
+  return (
+    card && {
+      ...card,
+      links: card.links.map((link) =>
+        isSitePath(link.href) ? { ...link, href: localizedPath(link.href, ctx.locale) } : link,
+      ),
+    }
+  )
 }
 
 /**

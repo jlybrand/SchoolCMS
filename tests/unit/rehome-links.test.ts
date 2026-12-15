@@ -100,11 +100,19 @@ describe('rehomeBlocks', () => {
         ],
       },
       { kind: 'divider', id: '5' },
+      {
+        kind: 'boardCard',
+        id: '6',
+        heading: null,
+        calendar: null,
+        links: [{ kind: 'agendas', href: '/board/agendas' }],
+      },
     ]
     const out = JSON.stringify(rehomeBlocks(blocks, ORIGIN))
     expect(out).toContain('"href":"https://dd2.example/w"')
     expect(out).toContain('"href":"https://dd2.example/enroll"')
     expect(out).toContain('"href":"https://dd2.example/athletics"')
+    expect(out).toContain('"href":"https://dd2.example/board/agendas"')
     expect(out).toContain('"href":null')
     expect(out).toContain('"href":"https://example.org"')
     expect(out).not.toMatch(/"href":"\/[a-z]/)

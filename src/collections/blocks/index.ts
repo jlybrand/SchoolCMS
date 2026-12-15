@@ -763,21 +763,25 @@ export const quickTilesBlock: Block = {
 }
 
 /**
- * The Principal's message (Jason, 2026-12-14; Bold Plus) — a band in the school's color over a
- * photo, to stand out from the page. The principal's name, title and photo come from the school's
- * administrators list (whoever is Principal); here only the words, the photo and a button. In the
+ * The Leader's message (Jason, 2026-12-14; Bold Plus; the superintendent's too, and renamed,
+ * 2026-12-15 — the slug stays, being how it is stored) — a band in the school's color over a
+ * photo, to stand out from the page. The name, title and photo come from the
+ * site's administrators list (`leadTitleOf`); here only the words, the photo and a button. In the
  * school palette (Jason, 2026-12-14).
  */
 export const principalMessageBlock: Block = {
   slug: 'principalMessage',
   interfaceName: 'PrincipalMessageBlockRow',
-  labels: { singular: 'Principal’s message', plural: 'Principal’s messages' },
+  labels: { singular: 'Leader’s message', plural: 'Leader’s messages' },
   fields: [
     {
       name: 'heading',
       type: 'text',
       label: 'Heading',
-      admin: { description: 'Leave empty for "A message from our principal".' },
+      admin: {
+        description:
+          'Leave empty for "A message from our principal" — on the district’s site, "our superintendent".',
+      },
     },
     {
       name: 'message',
@@ -786,7 +790,7 @@ export const principalMessageBlock: Block = {
       label: 'Message',
       admin: {
         description:
-          'A few short paragraphs; leave a blank line between them. The principal’s name and photo come from the administrators list.',
+          'A few short paragraphs; leave a blank line between them. The name and photo come from the site’s administrators list: the Principal, or on the district’s site the Superintendent.',
       },
     },
     libraryImageField({
@@ -819,6 +823,77 @@ export const principalMessageBlock: Block = {
       admin: {
         condition: (_data, siblingData) =>
           (siblingData as { linkType?: unknown } | undefined)?.linkType !== 'none',
+      },
+    },
+  ],
+}
+
+/**
+ * The Board of Trustees card (Jason, 2026-12-15; Bold Plus): the next meeting, from the
+ * Board calendar, then three links whose words are the platform's. The DISTRICT's section — not in the school palette.
+ */
+export const boardCardBlock: Block = {
+  slug: 'boardCard',
+  interfaceName: 'BoardCardBlockRow',
+  labels: { singular: 'Board of Trustees card', plural: 'Board of Trustees cards' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: {
+        description:
+          'Leave empty for "Board of Trustees". Placed right after the Leader’s message, the card sits beside it on a wide screen.',
+      },
+    },
+    {
+      // The site's own calendars only: the multi-tenant plugin filters the list, and the save.
+      name: 'calendar',
+      type: 'relationship',
+      relationTo: 'calendars',
+      label: 'Board calendar',
+      admin: {
+        description:
+          'The next event on this calendar shows as the next meeting, and moves on by itself.',
+        allowCreate: false,
+      },
+    },
+    ...(
+      [
+        ['agendas', 'Agendas and minutes'],
+        ['boardMembers', 'Board members'],
+        ['watchMeetings', 'Watch meetings'],
+      ] as const
+    ).map(([name, label]) => ({
+      name,
+      type: 'group' as const,
+      label,
+      fields: linkFields({
+        owner: 'pages',
+        optional: true,
+        hrefDescription: 'A path on this site, like /board, or a full web address.',
+      }),
+    })),
+  ],
+}
+
+/**
+ * The School card (Jason, 2026-12-15; Bold Plus): office hours, Contact us, Report an absence and
+ * Enroll. A heading is all a page holds — the details are the site's, in Site settings, so every
+ * card says the same and one edit changes them all.
+ */
+export const schoolCardBlock: Block = {
+  slug: 'schoolCard',
+  interfaceName: 'SchoolCardBlockRow',
+  labels: { singular: 'School card', plural: 'School cards' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: {
+        description:
+          'Leave empty for "Main office". The office hours and links come from Site settings, which the district keeps. Placed right after the Leader’s message, the card sits beside it on a wide screen.',
       },
     },
   ],
@@ -899,6 +974,8 @@ export const blockLibrary: Block[] = [
   heroBlock,
   quickTilesBlock,
   principalMessageBlock,
+  boardCardBlock,
+  schoolCardBlock,
   embedBlock,
   dividerBlock,
   columnsBlock,

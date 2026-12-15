@@ -29,6 +29,8 @@ export const SCHOOL_BLOCKS: ReadonlySet<string> = new Set([
   'quickTiles',
   // Jason, 2026-12-14: the school's own principal's words, over its own photo.
   'principalMessage',
+  // Jason, 2026-12-15: the school places it; what it says is in Site settings, the district's.
+  'schoolCard',
 ])
 
 export type SchoolLayoutCheck = { ok: true } | { ok: false; reason: string }

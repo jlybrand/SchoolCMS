@@ -13,14 +13,15 @@ import { validatePageLink } from '@/lib/page-link'
  * before `linkType` existed has no value and reads as an address there.
  *
  * `optional` (cards) adds "Nothing" and makes it the default; otherwise the default is a page.
- * `owner` is the collection the link is SAVED in — the menu row, or the page holding the block —
+ * `owner` is the collection the link is SAVED in — the menu row, the site settings, or the page
+ * holding the block —
  * which is what "this site" means to the validator.
  *
  * A radio, not a select: Payload's select fails axe (`docs/phases/04` §17).
  */
 
 type LinkFieldsOptions = {
-  owner: 'pages' | 'navigation'
+  owner: 'pages' | 'navigation' | 'settings'
   optional?: boolean
   /**
    * Offer "Our schools" (Jason, 2026-12-10): a quick link that opens the list of every school,
@@ -77,7 +78,7 @@ export const linkFields = ({
       },
       /** Required on a page link, and on this site — see `src/lib/page-link.ts`. */
       validate: (async (value, { data, id, req, siblingData }) => {
-        const tenantOf = async (collection: 'pages' | 'navigation', docId: string) => {
+        const tenantOf = async (collection: LinkFieldsOptions['owner'], docId: string) => {
           const doc = await req.payload
             .findByID({ collection, id: docId, depth: 0, overrideAccess: true, req })
             .catch(() => null)

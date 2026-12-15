@@ -300,6 +300,28 @@ describe('a calendar block, resolved (Jason, 2026-11-11)', () => {
     expect(row.events[0]!.badge).toEqual({ month: 'Mar', day: '2' })
   })
 
+  // The Board of Trustees card (Jason, 2026-12-15): its next meeting is the Board calendar's.
+  it('a Board card names its calendar’s next event from today; with none, its links alone', async () => {
+    const card = (over: object) => ({
+      kind: 'boardCard' as const,
+      id: 'bc',
+      heading: null,
+      calendar,
+      links: [{ kind: 'agendas' as const, href: '/agendas' }],
+      ...over,
+    })
+    const [shown] = await resolve(card({}) as never)
+    expect(shown).toMatchObject({
+      kind: 'boardCard',
+      nextMeeting: { date: 'Tuesday, March 2, 2027' },
+    })
+    expect(shown).not.toHaveProperty('calendar')
+    const other = String(await mainCalendarFor(payload, f.tenantA))
+    const [none] = await resolve(card({ calendar: other }) as never)
+    expect(none).toMatchObject({ nextMeeting: null, links: [{ kind: 'agendas' }] })
+    expect(await resolve(card({ calendar: other, links: [] }) as never)).toEqual([])
+  })
+
   it('an empty row is dropped, as a list is', async () => {
     const other = String(await mainCalendarFor(payload, f.tenantA))
     expect(await resolve(block({ calendars: [other], display: 'row' }))).toEqual([])

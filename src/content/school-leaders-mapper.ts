@@ -1,7 +1,7 @@
 import { toEmailHref } from '@/lib/contact'
-import { leaderTitle } from '@/lib/school-leaders'
+import { leaderTitle, leadTitleOf } from '@/lib/school-leaders'
 
-import type { ImageAsset, SchoolLeader } from './types'
+import type { ImageAsset, SchoolLeader, Tenant } from './types'
 
 /**
  * A school's APPROVED list of administrators -> the people its page shows (Jason, 2026-12-11).
@@ -10,7 +10,8 @@ import type { ImageAsset, SchoolLeader } from './types'
  * is `src/content/school-leaders.ts`. Takes `unknown` and never throws: a malformed row costs that
  * person, never the section.
  *
- *   - In the list's order. The principal is `featured` — a slightly larger card.
+ *   - In the list's order. The one who leads the site — its principal, or on the district's the
+ *     superintendent (`leadTitleOf`) — is `featured`: a slightly larger card.
  *   - A photo is described by the person's NAME (Jason, 2026-12-11), not the library's alt.
  *   - A photo gone from the library, or an email that is not one, is left off; the person stays.
  */
@@ -42,6 +43,7 @@ export const leaderPhotoIds = (doc: unknown): string[] =>
 export const toSchoolLeaders = (
   doc: unknown,
   photos: ReadonlyMap<string, ImageAsset>,
+  site: Tenant['type'] = 'school',
 ): SchoolLeader[] =>
   rowsOf(doc).flatMap((row, index) => {
     const name = str(row.name)
@@ -57,7 +59,7 @@ export const toSchoolLeaders = (
         title: leaderTitle(row),
         photo: photo ? { ...photo, alt: name } : null,
         email: email !== null && href !== null ? { text: email, href } : null,
-        featured: row.title === 'principal',
+        featured: row.title === leadTitleOf(site),
       },
     ]
   })

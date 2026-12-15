@@ -47,8 +47,20 @@ export const UI_STRINGS = {
   opensInNewWindow: 'opens in a new window',
 
   // Sections.
-  // The Principal's message's heading when it has none of its own (Jason, 2026-12-14).
+  // The Leader's message's heading when it has none of its own (Jason, 2026-12-14, 2026-12-15).
+  superintendentMessage: 'A message from our superintendent',
   principalMessage: 'A message from our principal',
+  // The Board of Trustees card (Jason, 2026-12-15): its heading when it has none, and its words.
+  boardOfTrustees: 'Board of Trustees',
+  nextMeeting: 'Next meeting',
+  agendas: 'Agendas and minutes',
+  boardMembers: 'Board members',
+  watchMeetings: 'Watch meetings',
+  // The School card (Jason, 2026-12-15): its heading when it has none, and its own words.
+  mainOffice: 'Main office',
+  officeHours: 'Office hours',
+  reportAbsence: 'Report an absence',
+  enroll: 'Enroll',
   // A hero's photos, clicked through (Jason, 2026-12-14).
   photos: 'Photos',
   previousPhoto: 'Previous photo',

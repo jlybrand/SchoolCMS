@@ -607,3 +607,95 @@ describe('DocumentList', () => {
     expect(empty.container.innerHTML).toBe('')
   })
 })
+
+/**
+ * The message beside the Board card (Jason, 2026-12-15): a Principal's message with the Board card
+ * straight after it share a row on a wide screen. Same order, same levels, nothing else grouped.
+ */
+describe('BlockList — a message with a card beside it', () => {
+  const message = (id: string): ResolvedPageBlock => ({
+    kind: 'principalMessage',
+    id,
+    heading: 'From the superintendent',
+    message: ['Welcome.'],
+    background: null,
+    leader: null,
+    leads: 'district',
+    href: null,
+    linkLabel: null,
+    newTab: false,
+  })
+  const board = (id: string): ResolvedPageBlock => ({
+    kind: 'boardCard',
+    id,
+    heading: null,
+    nextMeeting: {
+      start: '2027-01-11T23:30:00.000Z',
+      date: 'Monday, January 11, 2027',
+      time: '6:30 PM',
+    },
+    links: [{ kind: 'agendas', href: '/board/agendas' }],
+  })
+  const pairs = (blocks: ResolvedPageBlock[]) =>
+    renderComponent(<BlockList blocks={blocks} childPages={[]} />).container.querySelectorAll(
+      '[data-beside]',
+    )
+
+  it('pairs them only when the card comes straight after the message', () => {
+    expect(pairs([message('m'), board('b')])).toHaveLength(1)
+    expect(pairs([board('b'), message('m')])).toHaveLength(0)
+    expect(pairs([message('m'), cta('c'), board('b')])).toHaveLength(0)
+  })
+
+  it('names the message for who leads the site when it has no heading of its own', () => {
+    const headingOf = (leads: 'school' | 'district') => {
+      const block = { ...message('m'), heading: null, leads } as ResolvedPageBlock
+      return renderComponent(
+        <BlockList blocks={[block]} childPages={[]} />,
+      ).container.querySelector('h2')?.textContent
+    }
+    expect(headingOf('district')).toBe('A message from our superintendent')
+    expect(headingOf('school')).toBe('A message from our principal')
+  })
+
+  it('pairs the School card the same way, and names its links', () => {
+    const { container } = renderComponent(
+      <BlockList
+        blocks={[
+          message('m'),
+          {
+            kind: 'schoolCard',
+            id: 's',
+            heading: null,
+            officeHours: ['Monday–Friday', '7:30 AM – 4:00 PM'],
+            links: [{ kind: 'reportAbsence', href: '/absence' }],
+          },
+        ]}
+        childPages={[]}
+      />,
+    )
+    expect(container.querySelectorAll('[data-beside]')).toHaveLength(1)
+    expect([...container.querySelectorAll('h2')].map((el) => el.textContent)).toEqual([
+      'From the superintendent',
+      'Main office',
+    ])
+    expect(container.querySelector('a[href="/absence"]')?.textContent).toBe('Report an absence')
+  })
+
+  it('keeps the order and the levels, and names the card and its links', () => {
+    const { container } = renderComponent(
+      <BlockList blocks={[message('m'), board('b'), cta('c')]} childPages={[]} />,
+    )
+    const headings = [...container.querySelectorAll('h2')].map((el) => el.textContent)
+    expect(headings).toEqual([
+      'From the superintendent',
+      'Board of Trustees',
+      'Enroll for the fall',
+    ])
+    const link = container.querySelector('a[href="/board/agendas"]')
+    expect(link?.textContent).toBe('Agendas and minutes')
+    expect(container.querySelector('time')?.getAttribute('datetime')).toBe(
+      '2027-01-11T23:30:00.000Z',
+    )
+  })
+})

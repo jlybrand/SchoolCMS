@@ -63,6 +63,8 @@ export const mapBlockLinks = (blocks: readonly PageBlock[], rewrite: Rewrite): P
             href: card.href === null ? null : rewrite(card.href),
           })),
         }
+      case 'boardCard':
+        return { ...b, links: b.links.map((link) => ({ ...link, href: rewrite(link.href) })) }
       /**
        * The rest carry no path of the district's: a child-page menu lists the SCHOOL page's own
        * children, a video's address is the provider's, and a feed links each announcement home.

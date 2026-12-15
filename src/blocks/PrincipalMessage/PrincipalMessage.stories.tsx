@@ -5,12 +5,12 @@ import type { ResolvedPrincipalMessageBlock } from '@/content/types'
 import { PrincipalMessage } from './PrincipalMessage'
 
 /**
- * The Principal's message (Jason, 2026-12-14): a band in the school's color with a photo showing
+ * The Leader's message (Jason, 2026-12-14): a band in the school's color with a photo showing
  * through. Use the toolbar's "School color": a dark color lets the photo show; a mid-tone stays
  * solid so its words still read.
  */
 const meta = {
-  title: 'Blocks/PrincipalMessage',
+  title: 'Blocks/LeaderMessage',
   component: PrincipalMessage,
 } satisfies Meta<typeof PrincipalMessage>
 
@@ -37,7 +37,8 @@ const block = (
   href: '/principal',
   linkLabel: 'Read the full letter',
   newTab: false,
-  principal: {
+  leads: 'school',
+  leader: {
     id: 'p1',
     name: 'Dr. Michelle Leviner',
     title: 'Principal',
@@ -55,5 +56,23 @@ export const NoPhoto: Story = { args: { block: block({ background: null }), base
 
 /** No principal in the administrators list yet: the message stands alone. */
 export const NoPrincipal: Story = {
-  args: { block: block({ principal: null, href: null, linkLabel: null }), baseLevel: 2 },
+  args: { block: block({ leader: null, href: null, linkLabel: null }), baseLevel: 2 },
+}
+
+/** The district's site: the superintendent's (Jason, 2026-12-15). */
+export const Superintendent: Story = {
+  args: {
+    block: block({
+      leads: 'district',
+      leader: {
+        id: 's1',
+        name: 'Dr. Robin Vale',
+        title: 'Superintendent',
+        photo: { src: PORTRAIT, srcSet: '', width: 300, height: 380, alt: 'Dr. Robin Vale' },
+        email: null,
+        featured: true,
+      },
+    }),
+    baseLevel: 2,
+  },
 }

@@ -5,7 +5,7 @@ import styles from './UsedOnField.module.css'
 const VIA_LABEL: Record<UseVia, string> = {
   hero: 'Hero',
   image: 'Image',
-  'principal’s message': 'Principal’s message',
+  'leader’s message': 'Leader’s message',
   'document list': 'Document list',
 }
 

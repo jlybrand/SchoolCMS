@@ -324,6 +324,8 @@ export interface Page {
         | HeroBlockRow
         | QuickTilesBlockRow
         | PrincipalMessageBlockRow
+        | BoardCardBlockRow
+        | SchoolCardBlockRow
         | EmbedBlock
         | DividerBlock
         | ColumnsBlock
@@ -936,11 +938,11 @@ export interface QuickTilesBlockRow {
  */
 export interface PrincipalMessageBlockRow {
   /**
-   * Leave empty for "A message from our principal".
+   * Leave empty for "A message from our principal" — on the district’s site, "our superintendent".
    */
   heading?: string | null;
   /**
-   * A few short paragraphs; leave a blank line between them. The principal’s name and photo come from the administrators list.
+   * A few short paragraphs; leave a blank line between them. The name and photo come from the site’s administrators list: the Principal, or on the district’s site the Superintendent.
    */
   message: string;
   /**
@@ -964,6 +966,69 @@ export interface PrincipalMessageBlockRow {
   id?: string | null;
   blockName?: string | null;
   blockType: 'principalMessage';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BoardCardBlockRow".
+ */
+export interface BoardCardBlockRow {
+  /**
+   * Leave empty for "Board of Trustees". Placed right after the Leader’s message, the card sits beside it on a wide screen.
+   */
+  heading?: string | null;
+  /**
+   * The next event on this calendar shows as the next meeting, and moves on by itself.
+   */
+  calendar?: (number | null) | Calendar;
+  agendas?: {
+    linkType?: ('none' | 'page' | 'address') | null;
+    /**
+     * Keeps working if the page is renamed or moved.
+     */
+    page?: (number | null) | Page;
+    /**
+     * A path on this site, like /board, or a full web address.
+     */
+    href?: string | null;
+  };
+  boardMembers?: {
+    linkType?: ('none' | 'page' | 'address') | null;
+    /**
+     * Keeps working if the page is renamed or moved.
+     */
+    page?: (number | null) | Page;
+    /**
+     * A path on this site, like /board, or a full web address.
+     */
+    href?: string | null;
+  };
+  watchMeetings?: {
+    linkType?: ('none' | 'page' | 'address') | null;
+    /**
+     * Keeps working if the page is renamed or moved.
+     */
+    page?: (number | null) | Page;
+    /**
+     * A path on this site, like /board, or a full web address.
+     */
+    href?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'boardCard';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SchoolCardBlockRow".
+ */
+export interface SchoolCardBlockRow {
+  /**
+   * Leave empty for "Main office". The office hours and links come from Site settings, which the district keeps. Placed right after the Leader’s message, the card sits beside it on a wide screen.
+   */
+  heading?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'schoolCard';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1280,12 +1345,12 @@ export interface SchoolLeader {
   tenant?: (number | null) | Tenant;
   title?: string | null;
   /**
-   * In the order they appear on the website — the principal first. Drag to reorder.
+   * In the order they appear on the website — the principal first, or on the district’s site the superintendent. Drag to reorder.
    */
   leaders?:
     | {
         name: string;
-        title: 'principal' | 'assistant-principal' | 'other';
+        title: 'principal' | 'assistant-principal' | 'superintendent' | 'other';
         otherTitle?: string | null;
         /**
          * From your school’s files. Upload it first with “Upload a file”.
@@ -1357,6 +1422,45 @@ export interface Setting {
     phone?: string | null;
     fax?: string | null;
     email?: string | null;
+  };
+  /**
+   * Shown wherever a page has the School card section. Leave any of these empty and the card goes without it.
+   */
+  schoolCard?: {
+    officeHours?: string | null;
+    contactUs?: {
+      linkType?: ('none' | 'page' | 'address') | null;
+      /**
+       * Keeps working if the page is renamed or moved.
+       */
+      page?: (number | null) | Page;
+      /**
+       * A path on this site, like /contact, or a full web address.
+       */
+      href?: string | null;
+    };
+    reportAbsence?: {
+      linkType?: ('none' | 'page' | 'address') | null;
+      /**
+       * Keeps working if the page is renamed or moved.
+       */
+      page?: (number | null) | Page;
+      /**
+       * A path on this site, like /contact, or a full web address.
+       */
+      href?: string | null;
+    };
+    enroll?: {
+      linkType?: ('none' | 'page' | 'address') | null;
+      /**
+       * Keeps working if the page is renamed or moved.
+       */
+      page?: (number | null) | Page;
+      /**
+       * A path on this site, like /contact, or a full web address.
+       */
+      href?: string | null;
+    };
   };
   /**
    * Shown at the bottom of every page.
@@ -1946,6 +2050,8 @@ export interface PagesSelect<T extends boolean = true> {
         hero?: T | HeroBlockRowSelect<T>;
         quickTiles?: T | QuickTilesBlockRowSelect<T>;
         principalMessage?: T | PrincipalMessageBlockRowSelect<T>;
+        boardCard?: T | BoardCardBlockRowSelect<T>;
+        schoolCard?: T | SchoolCardBlockRowSelect<T>;
         embed?: T | EmbedBlockSelect<T>;
         divider?: T | DividerBlockSelect<T>;
         columns?: T | ColumnsBlockSelect<T>;
@@ -2169,6 +2275,46 @@ export interface PrincipalMessageBlockRowSelect<T extends boolean = true> {
   href?: T;
   linkLabel?: T;
   newTab?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BoardCardBlockRow_select".
+ */
+export interface BoardCardBlockRowSelect<T extends boolean = true> {
+  heading?: T;
+  calendar?: T;
+  agendas?:
+    | T
+    | {
+        linkType?: T;
+        page?: T;
+        href?: T;
+      };
+  boardMembers?:
+    | T
+    | {
+        linkType?: T;
+        page?: T;
+        href?: T;
+      };
+  watchMeetings?:
+    | T
+    | {
+        linkType?: T;
+        page?: T;
+        href?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SchoolCardBlockRow_select".
+ */
+export interface SchoolCardBlockRowSelect<T extends boolean = true> {
+  heading?: T;
   id?: T;
   blockName?: T;
 }
@@ -2432,6 +2578,32 @@ export interface SettingsSelect<T extends boolean = true> {
         phone?: T;
         fax?: T;
         email?: T;
+      };
+  schoolCard?:
+    | T
+    | {
+        officeHours?: T;
+        contactUs?:
+          | T
+          | {
+              linkType?: T;
+              page?: T;
+              href?: T;
+            };
+        reportAbsence?:
+          | T
+          | {
+              linkType?: T;
+              page?: T;
+              href?: T;
+            };
+        enroll?:
+          | T
+          | {
+              linkType?: T;
+              page?: T;
+              href?: T;
+            };
       };
   socialLinks?:
     | T

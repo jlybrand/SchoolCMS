@@ -33,19 +33,21 @@
 }
 
 /*
- * The photo behind (Jason, 2026-12-14: "about 60% smaller and off-center"): 40% of the band's
- * width, its own shape, toward the inline end and partly past it — a mark behind the words, not a
+ * The photo behind (Jason, 2026-12-14: "about 60% smaller and off-center"): at most 40% of the band's
+ * width, its own shape, toward the inline end and wholly inside the band (Jason, 2026-12-15: "the
+ * entire image can be seen") — a mark behind the words, not a
  * backdrop. Mirrors in a right-to-left language.
  */
 .photo {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-end: -6%;
+  inset-inline-end: var(--space-lg);
   z-index: -2;
-  inline-size: 40%;
+  /* Both sizes auto, so the box is always the picture's own shape and the fade below meets its edges. */
+  inline-size: auto;
+  max-inline-size: 40%;
   block-size: auto;
-  max-block-size: 140%;
-  object-fit: contain;
+  max-block-size: 100%;
   transform: translateY(-50%);
   /* Its edges fade into the band, so a picture with a box around it (a logo on white) melts in. */
   mask-image: radial-gradient(closest-side, var(--color-text) 55%, transparent 100%);
@@ -60,6 +62,15 @@
     --width: 65vw;
 
     margin-inline: calc(var(--page-gutter) - (100vw - 100%) / 2) 0;
+  }
+
+  /* With the Board or School card beside it, the row places it (`BlockList.module.css`). */
+  :global([data-beside]) .band {
+    --width: 100%;
+
+    display: grid;
+    align-items: center;
+    margin-inline: 0;
   }
 }
 

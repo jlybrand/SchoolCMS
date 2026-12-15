@@ -1,0 +1,9 @@
+/* The office hours, as typed, line by line (Jason, 2026-12-15) — the card itself is `InfoCard`'s. */
+.hours > span {
+  display: block;
+}
+
+.hours {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}

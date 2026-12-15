@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { diffLeaders } from '@/admin/Approvals/page-diff'
-import { LEADER_TITLES, leaderTitle, leadersListTitle } from '@/lib/school-leaders'
+import { LEADER_TITLES, leaderTitle, leadersListTitle, titlesOffered } from '@/lib/school-leaders'
 
 /**
  * A school's administrators in the approval queue (Jason, 2026-12-11). Approve stays one click from
@@ -19,12 +19,26 @@ const person = (
 
 describe('leaderTitle — a partly fixed list (Jason, 2026-12-11)', () => {
   it('Principal and Assistant principal from the list; anything else as typed under Other', () => {
-    expect(LEADER_TITLES.map((t) => t.value)).toEqual(['principal', 'assistant-principal', 'other'])
+    expect(LEADER_TITLES.map((t) => t.value)).toEqual([
+      'principal',
+      'assistant-principal',
+      'superintendent',
+      'other',
+    ])
+    expect(leaderTitle({ title: 'superintendent' })).toBe('Superintendent')
     expect(leaderTitle({ title: 'principal' })).toBe('Principal')
     expect(leaderTitle({ title: 'assistant-principal' })).toBe('Assistant principal')
     expect(leaderTitle({ title: 'other', otherTitle: '  Dean of students ' })).toBe(
       'Dean of students',
     )
+  })
+
+  it('a school manager is not offered Superintendent, unless the row already says so', () => {
+    const values = (district: boolean, current?: unknown) =>
+      titlesOffered(LEADER_TITLES, { district, current }).map((t) => t.value)
+    expect(values(true)).toContain('superintendent')
+    expect(values(false)).toEqual(['principal', 'assistant-principal', 'other'])
+    expect(values(false, 'superintendent')).toContain('superintendent')
   })
 
   it('Other with nothing typed, or no title at all, has none', () => {

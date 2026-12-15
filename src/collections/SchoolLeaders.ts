@@ -174,7 +174,7 @@ export const SchoolLeaders: CollectionConfig = {
       custom: { deferValidation: true },
       admin: {
         description:
-          'In the order they appear on the website — the principal first. Drag to reorder.',
+          'In the order they appear on the website — the principal first, or on the district’s site the superintendent. Drag to reorder.',
         initCollapsed: false,
       },
       fields: [
@@ -186,6 +186,9 @@ export const SchoolLeaders: CollectionConfig = {
           required: true,
           label: 'Title',
           options: LEADER_TITLES.map(({ value, label }) => ({ value, label })),
+          admin: {
+            components: { Field: '/admin/SchoolLeaders/LeaderTitleField#LeaderTitleField' },
+          },
         },
         {
           name: 'otherTitle',

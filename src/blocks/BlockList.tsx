@@ -4,6 +4,8 @@ import { Stack } from '@/components/Stack'
 import type { PageLink, ResolvedPageBlock } from '@/content/types'
 
 import { Accordion } from './Accordion'
+import styles from './BlockList.module.css'
+import { BoardCard } from './BoardCard'
 import { Calendar } from './Calendar'
 import { CallToAction } from './CallToAction'
 import { CardGrid } from './CardGrid'
@@ -16,6 +18,7 @@ import { PrincipalMessage } from './PrincipalMessage'
 import { QuickTiles } from './QuickTiles'
 import { LibraryImage } from './LibraryImage'
 import { NewsFeed } from './NewsFeed'
+import { SchoolCard } from './SchoolCard'
 import { RichTextBlock } from './RichTextBlock'
 import { DocumentList } from './DocumentList'
 import { SchoolLeaders } from './SchoolLeaders'
@@ -127,6 +130,10 @@ const Block = ({
       return <Hero baseLevel={baseLevel} block={block} />
     case 'principalMessage':
       return <PrincipalMessage baseLevel={baseLevel} block={block} />
+    case 'boardCard':
+      return <BoardCard baseLevel={baseLevel} block={block} />
+    case 'schoolCard':
+      return <SchoolCard baseLevel={baseLevel} block={block} />
     case 'quickTiles':
       return <QuickTiles block={block} inMenu={block.id === menuTilesId} />
     case 'staffList':
@@ -205,17 +212,43 @@ export const BlockList = ({
    */
   if (visible.length === 0) return null
 
+  const render = (block: ResolvedPageBlock) => (
+    <Block
+      baseLevel={resolved}
+      block={block}
+      childPages={childPages}
+      key={block.id}
+      menuTilesId={menuTilesId}
+    />
+  )
+
+  /**
+   * A message with the Board or School card STRAIGHT AFTER it shares a row with it on a wide screen (Jason,
+   * 2026-12-15) — decided here because where sections sit is this list's, not either one's. The
+   * order on the page is the order they are read in, at every width.
+   */
+  const cardBeside = (i: number): ResolvedPageBlock | null => {
+    const next = visible[i + 1]
+    return visible[i]?.kind === 'principalMessage' &&
+      (next?.kind === 'boardCard' || next?.kind === 'schoolCard')
+      ? next
+      : null
+  }
+
   return (
     <Stack space="xl">
-      {visible.map((block) => (
-        <Block
-          baseLevel={resolved}
-          block={block}
-          childPages={childPages}
-          key={block.id}
-          menuTilesId={menuTilesId}
-        />
-      ))}
+      {visible.map((block, i) => {
+        if (i > 0 && cardBeside(i - 1)) return null
+        const card = cardBeside(i)
+        return card ? (
+          <div className={styles.pair} data-beside key={block.id}>
+            {render(block)}
+            {render(card)}
+          </div>
+        ) : (
+          render(block)
+        )
+      })}
     </Stack>
   )
 }

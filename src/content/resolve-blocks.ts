@@ -14,6 +14,7 @@ import { fillRichTextLinks } from './rich-text-links'
 import { getImageAsset, listFolderDocuments } from './resources'
 import { listPosts } from './posts'
 import { listSchoolLeaders } from './school-leaders'
+import { getSchoolCard } from './settings'
 import type {
   ImageAsset,
   CalendarBlock,
@@ -189,8 +190,8 @@ const resolveBlocks = async (
               }
         }
         case 'principalMessage': {
-          // Its photo from the library; the principal — the featured leader — from the school's
-          // APPROVED administrators (Jason, 2026-12-14). Neither found, still the message.
+          // Its photo from the library; whoever leads the site — principal, or superintendent
+          // (Jason, 2026-12-15) — from its APPROVED administrators (2026-12-14). Neither found, still the message.
           const [background, leaders] = await Promise.all([
             block.background === null ? null : getImageAsset(block.background),
             listSchoolLeaders(ctx),
@@ -198,8 +199,36 @@ const resolveBlocks = async (
           return {
             ...block,
             background,
-            principal: leaders.find((leader) => leader.featured) ?? null,
+            leader: leaders.find((leader) => leader.featured) ?? null,
+            leads: ctx.tenant.type,
           }
+        }
+        case 'boardCard': {
+          // The next event on the Board calendar, from today (Jason, 2026-12-15), so it moves on by
+          // itself. None, and the links alone; no links either, and the card goes.
+          const [event] =
+            block.calendar === null
+              ? []
+              : await listEventOccurrences(ctx, {
+                  calendars: [block.calendar],
+                  range: { from: today, to: addDays(today, LIST_DAYS_AHEAD) },
+                  limit: 1,
+                })
+          if (!event && block.links.length === 0) return null
+          return {
+            kind: 'boardCard',
+            id: block.id,
+            heading: block.heading,
+            links: block.links,
+            nextMeeting: event
+              ? { start: event.start, date: event.dateLabel, time: event.timeLabel }
+              : null,
+          }
+        }
+        case 'schoolCard': {
+          // The site's own details from Site settings (Jason, 2026-12-15); none, and it goes.
+          const card = await getSchoolCard(ctx)
+          return card && { ...block, ...card }
         }
         case 'schoolLeaders': {
           // The site's APPROVED administrators (Jason, 2026-12-11); none, and the block goes.
