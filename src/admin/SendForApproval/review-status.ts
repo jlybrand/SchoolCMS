@@ -1,6 +1,7 @@
 import { isDistrictAdmin, isSchoolManager } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { toRichText } from '@/content/rich-text'
+import { NEEDS_REPORT_CARD, toReportCardHref } from '@/lib/report-card'
 
 /**
  * The two decisions under the school plane's "Send for approval" control (`04` §2.3), kept
@@ -148,7 +149,11 @@ export const sendRefusal = (
   body: unknown,
   /** A post's "send readers to a page" choice and its page (Jason, 2026-12-08). */
   link?: { mode: unknown; target: unknown },
+  /** A state report card's address (Jason, 2026-12-15). */
+  url?: unknown,
 ): string | null => {
+  if (collection === 'report-cards')
+    return toReportCardHref(url) === null ? NEEDS_REPORT_CARD : null
   if (collection !== 'posts') return null
   if (link?.mode === 'redirect') {
     const target = link.target

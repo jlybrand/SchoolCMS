@@ -32,7 +32,12 @@ export const SchoolCard = ({ block, baseLevel }: SchoolCardProps) => {
       id={block.id}
       label={words.officeHours}
       level={baseLevel}
-      links={block.links.map((link) => ({ href: link.href, label: words[link.kind] }))}
+      links={block.links.map((link) => ({
+        href: link.href,
+        label: words[link.kind],
+        // The state's own site (Jason, 2026-12-15).
+        newWindow: link.kind === 'stateReportCard',
+      }))}
     />
   )
 }

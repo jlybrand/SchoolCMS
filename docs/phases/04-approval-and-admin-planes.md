@@ -871,3 +871,27 @@ An approve revalidates the site (`revalidateOwnSite` on `school-leaders`), so th
 seconds. Tests: `tests/unit/content/school-leaders.test.ts`, `tests/unit/blocks.test.ts`, the
 `listSchoolLeaders` case in `tests/integration/content-layer.test.ts`, and the
 `Blocks/SchoolLeaders` stories under the component axe gate.
+
+## 21. School task forms — the State Report Card (Jason, 2026-12-15)
+
+The second form: "Update state report card". A school gives the address of its page on the state's
+site; the district can open any school's ("Site" → State report cards → "Which school's?").
+
+| Piece                                           | Does                                                                                                                                                                                                                          |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schoolForm` (`src/collections/school-form.ts`) | What every task form's collection has: one record per school, drafts, publish gate, review state, audit, outcome email, approve endpoint, heading, save bar. `SchoolLeaders` and `ReportCards` are their own fields and words |
+| `SCHOOL_FORMS` (`src/lib/school-forms.ts`)      | Each form's box, task, collection and "Which site?"; `schoolFormTitle` names its record in the queue, emails, digest and the manager's list                                                                                   |
+| `schoolFormTarget`, `SchoolFormView`            | Where a form's address takes a manager or the district (was `updateAdministratorsTarget`)                                                                                                                                     |
+| `ReportCards` (`report-cards`)                  | One field, `url`                                                                                                                                                                                                              |
+| `toReportCardHref` (`src/lib/report-card.ts`)   | A web address, given `https://` if copied without it; anything else is none                                                                                                                                                   |
+| `sendRefusal`                                   | Says what is missing before the send dialog opens                                                                                                                                                                             |
+| `diffReportCard`                                | The queue: the old address and the new                                                                                                                                                                                        |
+| `getReportCard` (`src/content/report-card.ts`)  | The APPROVED address of this site only: the last link on the School card (`getSchoolCard`), and first in a school's footer Resources (`SiteFrame`)                                                                            |
+
+Both links open in a new window, and say so (Jason, 2026-12-15): the card is the state's site.
+
+Deleting a site removes its task forms' records with its settings (`tenant-delete.ts`).
+
+Tests: `tests/unit/lib/report-card.test.ts`, `tests/unit/admin/school-form-target.test.ts`,
+`school-forms`, `site-records`, `page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts`
+(every invariant), `content-layer.test.ts` (approved only, this site only); `tests/e2e/school-forms.spec.ts`.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { diffPage, diffPost } from '@/admin/Approvals/page-diff'
+import { diffPage, diffReportCard, diffPost } from '@/admin/Approvals/page-diff'
 
 /**
  * The inline diff the district approves from (`04` §4.2): "field-by-field for typed content
@@ -323,5 +323,35 @@ describe('diffPost', () => {
   it('ignores the district-only fields', () => {
     const shared = { ...post, syndication: { scope: 'district-wide' }, publishedDate: null }
     expect(diffPost(post, shared).fields).toEqual([])
+  })
+})
+
+/** A school's State Report Card in the queue (Jason, 2026-12-15): the old address and the new. */
+describe('diffReportCard', () => {
+  it('shows the address it was and the address it would be', () => {
+    expect(
+      diffReportCard(
+        { url: 'https://screportcards.com/old' },
+        { url: 'https://screportcards.com/new' },
+      ),
+    ).toEqual({
+      isNew: false,
+      fields: [
+        {
+          field: 'url',
+          label: 'Report card address',
+          before: 'https://screportcards.com/old',
+          after: 'https://screportcards.com/new',
+        },
+      ],
+      body: null,
+    })
+  })
+
+  it('a first one is new', () => {
+    expect(diffReportCard(null, { url: 'https://screportcards.com/a' })).toMatchObject({
+      isNew: true,
+      fields: [{ before: null, after: 'https://screportcards.com/a' }],
+    })
   })
 })

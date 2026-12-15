@@ -4,6 +4,7 @@ import { checkApproval, type ApprovalRefusal, type VersionToken } from '@/access
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { checkPostDates, type PostDates, type PostDatesInput } from '@/lib/post-dates'
+import type { SchoolFormCollection } from '@/lib/school-forms'
 
 /**
  * `POST /api/pages/:id/approve` and `POST /api/posts/:id/approve` — the queue's one click
@@ -27,8 +28,8 @@ import { checkPostDates, type PostDates, type PostDatesInput } from '@/lib/post-
 export type ApproveResult = { ok: true } | { ok: false; reason: ApprovalRefusal | 'not-found' }
 
 /** The collections that go through review (`04` §4.1). */
-/** …and a school's administrators (Jason, 2026-12-11: the first school task form). */
-export type ReviewedCollection = 'pages' | 'posts' | 'school-leaders'
+/** …and the school task forms' records (Jason, 2026-12-11): administrators, the state report card. */
+export type ReviewedCollection = 'pages' | 'posts' | SchoolFormCollection
 
 type LatestVersion = { token: VersionToken; version: Record<string, unknown> }
 

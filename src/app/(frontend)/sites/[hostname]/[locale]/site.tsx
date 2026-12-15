@@ -9,6 +9,7 @@ import { MAIN_CONTENT_ID } from '@/components/SkipLink'
 import { getAlerts } from '@/content/alerts'
 import { getNavigation } from '@/content/navigation'
 import { getPageByPath } from '@/content/pages'
+import { getReportCard } from '@/content/report-card'
 import { getSettings } from '@/content/settings'
 import { getTenantByHostname, listActiveTenants, listSchoolGroups } from '@/content/tenants'
 import {
@@ -17,7 +18,7 @@ import {
   translateNavigation,
   translateQuickTiles,
 } from '@/content/translate'
-import { setUi } from '@/lib/request-ui'
+import { setUi, ui } from '@/lib/request-ui'
 import { siteOrigin } from '@/lib/seo'
 import {
   isSchoolsLink,
@@ -131,11 +132,12 @@ export const SiteFrame = async ({
   children: ReactNode
 }) => {
   const { secondLine, secondLineToDistrict } = site.settings.header
-  const [navigation, alerts, district, homeTiles]: [
+  const [navigation, alerts, district, homeTiles, reportCard]: [
     Navigation,
     Awaited<ReturnType<typeof getAlerts>>,
     string | null,
     QuickTilesBlock | null,
+    string | null,
   ] = await Promise.all([
     // The menus in the visitor's language (Phase 7 PR 2b).
     getNavigation(site.ctx).then((nav) => translateNavigation(site.ctx, nav)),
@@ -150,6 +152,8 @@ export const SiteFrame = async ({
       : Promise.resolve(null),
     // The home page's Quick tiles, in the phone menu (Jason, 2026-12-14).
     menuTiles === undefined ? getHomeTiles(site.ctx) : Promise.resolve(menuTiles),
+    // The school's State Report Card, in its footer (Jason, 2026-12-15).
+    getReportCard(site.ctx),
   ])
   // Every school, by level — read only when the quick links hold "Our schools" (Jason, 2026-12-10).
   const schools: SchoolGroup[] = navigation.utility.some(isSchoolsLink)
@@ -177,7 +181,21 @@ export const SiteFrame = async ({
       <SiteFooter
         siteName={site.siteName}
         secondaryLogo={site.settings.secondaryLogo}
-        links={navigation.footer}
+        // The school's own report card, then the district's Resources — one list to a visitor.
+        links={
+          reportCard === null
+            ? navigation.footer
+            : [
+                {
+                  id: 'state-report-card',
+                  label: ui().stateReportCard,
+                  href: reportCard,
+                  // The state's own site (Jason, 2026-12-15).
+                  newTab: true,
+                },
+                ...navigation.footer,
+              ]
+        }
         join={navigation.join}
         contact={site.settings.contact}
         social={site.settings.social}

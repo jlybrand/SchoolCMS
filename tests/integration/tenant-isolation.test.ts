@@ -1,5 +1,5 @@
 import { createLocalReq, type Payload } from 'payload'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { relationshipIdOf } from '@/access/predicates'
 import { approveDocument, latestVersionToken } from '@/collections/endpoints/approve'
@@ -3217,5 +3217,179 @@ describe('school-leaders — one list per school, through approval', () => {
       ),
     ).toEqual({ ok: true })
     expect(await live(listA)).toBe('New principal A')
+  })
+})
+
+/**
+ * A SCHOOL'S STATE REPORT CARD (Jason, 2026-12-15: the second school task form) — one per school,
+ * through approval. The same invariants, over the real stack.
+ */
+describe('report-cards — one per school, through approval', () => {
+  const at = (name: string) => `https://screportcards.com/${name}`
+  let cardA: number
+  let cardB: number
+
+  beforeAll(async () => {
+    const make = async (tenant: number, name: string) =>
+      (
+        await payload.create({
+          collection: 'report-cards',
+          data: { tenant, url: at(name), _status: 'published' } as never,
+          user: f.districtAdmin,
+          overrideAccess: false,
+        })
+      ).id as number
+    cardA = await make(f.tenantA, 'a')
+    cardB = await make(f.tenantB, 'b')
+  })
+
+  afterAll(async () => {
+    for (const id of [cardA, cardB])
+      await payload.delete({ collection: 'report-cards', id, overrideAccess: true })
+  })
+
+  const live = async (id: number) =>
+    (await payload.findByID({ collection: 'report-cards', id, overrideAccess: true })).url
+
+  it('invariant 1 — a manager reads only their own school’s; nobody without a school reads any', async () => {
+    expect(
+      await isDenied(() =>
+        payload.findByID({
+          collection: 'report-cards',
+          id: cardA,
+          user: f.managerB,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+    const { docs } = await payload.find({
+      collection: 'report-cards',
+      user: f.managerA,
+      draft: true,
+      overrideAccess: false,
+    })
+    expect(docs.map((d) => d.id)).toEqual([cardA])
+    for (const user of [f.systemSync, f.noTenantManager])
+      expect(
+        await readsNothing(() =>
+          payload.find({ collection: 'report-cards', user, overrideAccess: false }),
+        ),
+      ).toBe(true)
+  })
+
+  it('invariant 2 — A cannot change B’s, singly or in bulk, nor move its own to B', async () => {
+    for (const target of [{ id: cardB }, { where: {} }])
+      await isDenied(() =>
+        payload.update({
+          collection: 'report-cards',
+          ...target,
+          data: { url: at('hijacked') } as never,
+          draft: true,
+          user: f.managerA,
+          overrideAccess: false,
+        } as never),
+      )
+    const b = await payload.findByID({
+      collection: 'report-cards',
+      id: cardB,
+      draft: true,
+      overrideAccess: true,
+    })
+    expect(b.url).toBe(at('b'))
+    expect(
+      await isDenied(() =>
+        payload.create({
+          collection: 'report-cards',
+          data: { tenant: f.tenantB, url: at('planted') } as never,
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('one per school, even for the district; only the district deletes one', async () => {
+    expect(
+      await isDenied(() =>
+        payload.create({
+          collection: 'report-cards',
+          data: { tenant: f.tenantA, url: at('second') } as never,
+          user: f.districtAdmin,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+    expect(
+      await isDenied(() =>
+        payload.delete({
+          collection: 'report-cards',
+          id: cardA,
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('invariant 4 — anonymous reads published ones only, and no history', async () => {
+    const { docs } = await payload.find({
+      collection: 'report-cards',
+      draft: true,
+      overrideAccess: false,
+    })
+    expect(docs.every((d) => d._status === 'published')).toBe(true)
+    expect(
+      await isDenied(() =>
+        payload.findVersions({
+          collection: 'report-cards',
+          where: { parent: { equals: cardA } },
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('invariant 5 — A cannot publish their own by any route, the hook layer included', async () => {
+    for (const overrideAccess of [false, true])
+      expect(
+        await isDenied(() =>
+          payload.update({
+            collection: 'report-cards',
+            id: cardA,
+            data: { url: at('self'), _status: 'published' } as never,
+            user: f.managerA,
+            overrideAccess,
+          }),
+        ),
+      ).toBe(true)
+    expect(await live(cardA)).toBe(at('a'))
+  })
+
+  it('A sends a change; the live address stays until the district approves what it saw', async () => {
+    const send = (url: string) =>
+      payload.update({
+        collection: 'report-cards',
+        id: cardA,
+        data: { url, reviewState: 'submitted' } as never,
+        draft: true,
+        user: f.managerA,
+        overrideAccess: false,
+      })
+    // Not an address: refused, and nothing waits.
+    expect(await isDenied(() => send('our report card'))).toBe(true)
+    expect((await send(at('new'))).reviewState).toBe('submitted')
+    expect(await live(cardA)).toBe(at('a'))
+
+    const seen = await latestVersionToken(payload, 'report-cards', cardA)
+    expect(
+      await approveDocument(
+        await createLocalReq({ user: f.districtAdmin as never }, payload),
+        'report-cards',
+        cardA,
+        seen,
+      ),
+    ).toEqual({ ok: true })
+    expect(await live(cardA)).toBe(at('new'))
   })
 })

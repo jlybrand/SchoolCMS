@@ -9,8 +9,13 @@ import { SCHOOL_FORMS, allFormsOn, formsTurnedOn, schoolTasksFor } from '@/lib/s
  * moves to the forms one at a time, keeping today's workflow until then.
  */
 describe('SCHOOL_FORMS', () => {
-  it('starts with the administrators', () => {
-    expect(SCHOOL_FORMS.map((form) => form.key)).toEqual(['administrators'])
+  it('the administrators, then the state report card (Jason, 2026-12-15)', () => {
+    expect(SCHOOL_FORMS.map((form) => form.key)).toEqual(['administrators', 'reportCard'])
+    expect(SCHOOL_FORMS[1]?.task).toEqual({
+      label: 'Update state report card',
+      description: 'Change the link to your school’s state report card.',
+      href: '/admin/update-report-card',
+    })
     expect(SCHOOL_FORMS[0]?.task).toEqual({
       label: 'Update administrators',
       description: 'Change who leads your school — names, titles and photos.',
@@ -49,6 +54,6 @@ describe('schoolTasksFor — the manager’s home', () => {
 
 describe('allFormsOn — "Select all"', () => {
   it('every form’s box, ticked', () => {
-    expect(allFormsOn()).toEqual({ administrators: true })
+    expect(allFormsOn()).toEqual({ administrators: true, reportCard: true })
   })
 })

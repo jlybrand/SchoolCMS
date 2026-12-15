@@ -16,7 +16,10 @@ type Row = Record<string, unknown>
 const isRow = (value: unknown): value is Row =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** The card's links, in the order it shows them. Each is a group of the same name in settings. */
+/**
+ * The card's links from Site settings, in the order it shows them, each a group of the same name
+ * there. The State Report Card follows them, from its own form (`getSchoolCard`).
+ */
 export const SCHOOL_CARD_LINKS = [
   'contactUs',
   'reportAbsence',

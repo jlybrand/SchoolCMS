@@ -3,7 +3,13 @@ import type { Payload, PayloadRequest } from 'payload'
 import { relationshipIdOf, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { feedNote } from '@/lib/feed-source'
-import { formsTurnedOn, type SchoolFormKey } from '@/lib/school-forms'
+import {
+  SCHOOL_FORMS,
+  formsTurnedOn,
+  schoolFormTitle,
+  type SchoolFormCollection,
+  type SchoolFormKey,
+} from '@/lib/school-forms'
 
 import type { FolderOption } from './upload-file'
 
@@ -21,7 +27,7 @@ import type { FolderOption } from './upload-file'
 
 export type SchoolPageRow = {
   id: number | string
-  collection: 'pages' | 'posts' | 'events' | 'school-leaders'
+  collection: 'pages' | 'posts' | 'events' | SchoolFormCollection
   title: string
   reviewState: string | null
   updatedAt: string
@@ -38,13 +44,12 @@ const toRow = (
   title:
     typeof doc.title === 'string' && doc.title !== ''
       ? doc.title
-      : collection === 'school-leaders'
-        ? 'Administrators'
-        : collection === 'posts'
+      : (schoolFormTitle(collection) ??
+        (collection === 'posts'
           ? 'Untitled post'
           : collection === 'events'
             ? 'Untitled event'
-            : 'Untitled page',
+            : 'Untitled page')),
   reviewState: typeof doc.reviewState === 'string' ? doc.reviewState : null,
   updatedAt: typeof doc.updatedAt === 'string' ? doc.updatedAt : '',
   linked: doc.linkMode === 'redirect' || doc.linkMode === 'reuse',
@@ -78,7 +83,7 @@ export const listSchoolPages = async (req: PayloadRequest): Promise<SchoolPageRo
  */
 export const listMySubmissions = async (req: PayloadRequest): Promise<SchoolPageRow[]> => {
   if (!req.user) return []
-  const mine = async (collection: 'pages' | 'posts' | 'school-leaders') => {
+  const mine = async (collection: 'pages' | 'posts' | SchoolFormCollection) => {
     const result = await req.payload.find({
       collection,
       req,
@@ -95,18 +100,15 @@ export const listMySubmissions = async (req: PayloadRequest): Promise<SchoolPage
           { reviewState: { in: ['submitted', 'changes-requested', 'scheduled'] } },
         ],
       },
-      select: (collection === 'school-leaders'
+      select: (schoolFormTitle(collection) !== null
         ? { reviewState: true, updatedAt: true }
         : { title: true, reviewState: true, updatedAt: true }) as never,
     })
     return result.docs.map((doc) => toRow(doc as unknown as Record<string, unknown>, collection))
   }
-  const rows = [
-    ...(await mine('pages')),
-    ...(await mine('posts')),
-    // A school's administrators (Jason, 2026-12-11).
-    ...(await mine('school-leaders')),
-  ]
+  const rows = [...(await mine('pages')), ...(await mine('posts'))]
+  // The school task forms' records (Jason, 2026-12-11).
+  for (const { collection } of SCHOOL_FORMS) rows.push(...(await mine(collection)))
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20)
 }
 

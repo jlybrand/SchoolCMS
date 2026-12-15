@@ -896,7 +896,7 @@ export type ResolvedBoardCardBlock = Omit<BoardCardBlock, 'calendar'> & {
 }
 
 /** The School card's links (Jason, 2026-12-15) — each one's words are the platform's. */
-export type SchoolCardLinkKind = 'contactUs' | 'reportAbsence' | 'enroll'
+export type SchoolCardLinkKind = 'contactUs' | 'reportAbsence' | 'enroll' | 'stateReportCard'
 
 /** What a site's School card says, from its Site settings (`src/content/school-card.ts`). */
 export type SchoolCard = {

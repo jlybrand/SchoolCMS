@@ -16,6 +16,14 @@ import type { QueueItem } from './queue-data'
 import { checkNote } from './request-changes'
 import styles from './Approvals.module.css'
 
+/** The badge on something the school has not had approved before. */
+const NEW_LABEL: Record<QueueItem['noun'], string> = {
+  page: 'New page',
+  post: 'New post',
+  'list of administrators': 'New list',
+  'state report card': 'New',
+}
+
 /**
  * One waiting page or announcement: who sent it, how long it has waited, the diff, and the two decisions.
  *
@@ -205,9 +213,7 @@ export const ApprovalItem = ({
         <h2 className={styles.itemTitle} id={titleId}>
           {item.title}
           {item.diff.isNew ? (
-            <span className={styles.badge}>
-              {item.noun === 'post' ? 'New post' : item.noun === 'page' ? 'New page' : 'New list'}
-            </span>
+            <span className={styles.badge}>{NEW_LABEL[item.noun]}</span>
           ) : item.noun === 'post' ? (
             <span className={styles.badge}>Post</span>
           ) : null}

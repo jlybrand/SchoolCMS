@@ -691,6 +691,31 @@ describe('BlockList — a message with a card beside it', () => {
     expect(container.querySelector('a[href="/absence"]')?.textContent).toBe('Report an absence')
   })
 
+  it('opens the State Report Card, another site’s, in a new window and says so (Jason, 2026-12-15)', () => {
+    const { container } = renderComponent(
+      <BlockList
+        blocks={[
+          {
+            kind: 'schoolCard',
+            id: 's',
+            heading: null,
+            officeHours: [],
+            links: [
+              { kind: 'enroll', href: '/enroll' },
+              { kind: 'stateReportCard', href: 'https://screportcards.com/a' },
+            ],
+          },
+        ]}
+        childPages={[]}
+      />,
+    )
+    const [enroll, card] = [...container.querySelectorAll('a')]
+    expect(enroll?.getAttribute('target')).toBeNull()
+    expect(card?.getAttribute('target')).toBe('_blank')
+    expect(card?.getAttribute('rel')).toContain('noopener')
+    expect(card?.textContent).toBe('State report card (opens in a new window)')
+  })
+
   it('keeps the order and the levels, and names the card and its links', () => {
     const { container } = renderComponent(
       <BlockList blocks={[message('m'), board('b'), cta('c')]} childPages={[]} />,

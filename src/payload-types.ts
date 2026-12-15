@@ -78,6 +78,7 @@ export interface Config {
     events: Event;
     navigation: Navigation;
     'school-leaders': SchoolLeader;
+    'report-cards': ReportCard;
     settings: Setting;
     alerts: Alert;
     people: Person;
@@ -109,6 +110,7 @@ export interface Config {
     events: EventsSelect<false> | EventsSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     'school-leaders': SchoolLeadersSelect<false> | SchoolLeadersSelect<true>;
+    'report-cards': ReportCardsSelect<false> | ReportCardsSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
     alerts: AlertsSelect<false> | AlertsSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
@@ -1416,6 +1418,26 @@ export interface SchoolLeader {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "report-cards".
+ */
+export interface ReportCard {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title?: string | null;
+  /**
+   * Find your school at screportcards.com, then copy the address of its page and paste it here. It shows on your school’s site once the district approves it.
+   */
+  url?: string | null;
+  reviewState?: ('editing' | 'submitted' | 'changes-requested' | 'scheduled') | null;
+  reviewNote?: string | null;
+  submittedAt?: string | null;
+  submittedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings".
  */
 export interface Setting {
@@ -1585,6 +1607,7 @@ export interface Setting {
    */
   forms?: {
     administrators?: boolean | null;
+    reportCard?: boolean | null;
   };
   enabledLocales?: {
     es?: boolean | null;
@@ -1971,6 +1994,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'school-leaders';
         value: number | SchoolLeader;
+      } | null)
+    | ({
+        relationTo: 'report-cards';
+        value: number | ReportCard;
       } | null)
     | ({
         relationTo: 'settings';
@@ -2672,6 +2699,22 @@ export interface SchoolLeadersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "report-cards_select".
+ */
+export interface ReportCardsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  url?: T;
+  reviewState?: T;
+  reviewNote?: T;
+  submittedAt?: T;
+  submittedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
 export interface SettingsSelect<T extends boolean = true> {
@@ -2747,6 +2790,7 @@ export interface SettingsSelect<T extends boolean = true> {
     | T
     | {
         administrators?: T;
+        reportCard?: T;
       };
   enabledLocales?:
     | T
