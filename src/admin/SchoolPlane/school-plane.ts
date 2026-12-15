@@ -283,7 +283,7 @@ export const explainEventCreateError = (body: unknown): string => {
 
 /** Where a submission opens: its own form. */
 export const schoolEditPath = (
-  collection: 'pages' | 'posts' | 'events' | 'school-leaders',
+  collection: 'pages' | 'posts' | 'events' | 'school-leaders' | 'report-cards',
   id: number | string,
 ): string => `/admin/collections/${collection}/${String(id)}`
 

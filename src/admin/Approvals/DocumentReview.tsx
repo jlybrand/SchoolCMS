@@ -1,7 +1,7 @@
 import type { UIFieldServerComponent } from 'payload'
 
 import { DocumentApproval } from './DocumentApproval'
-import { loadQueueItem } from './queue-data'
+import { isReviewed, loadQueueItem } from './queue-data'
 import styles from './Approvals.module.css'
 
 /**
@@ -17,13 +17,7 @@ import styles from './Approvals.module.css'
  * `loadQueueItem` returns nothing for anyone else, so nothing is read for them either.
  */
 export const DocumentReview: UIFieldServerComponent = async ({ req, id, collectionSlug }) => {
-  if (
-    id === undefined ||
-    (collectionSlug !== 'pages' &&
-      collectionSlug !== 'posts' &&
-      collectionSlug !== 'school-leaders')
-  )
-    return null
+  if (id === undefined || !isReviewed(collectionSlug)) return null
   const item = await loadQueueItem(req, collectionSlug, id)
   if (!item) return null
   return (

@@ -35,7 +35,7 @@ const asDistrict = async <T>(
   }
 }
 
-const setAdministratorsForm = (baseURL: string | undefined, on: boolean) =>
+const setForm = (baseURL: string | undefined, form: 'administrators' | 'reportCard', on: boolean) =>
   asDistrict(baseURL, async (district) => {
     const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
     const found = await district.get(
@@ -44,34 +44,34 @@ const setAdministratorsForm = (baseURL: string | undefined, on: boolean) =>
     const [settings] = (await found.json()).docs as { id: number }[]
     expect(settings, 'the seed gives School A its settings').toBeDefined()
     const res = await district.patch(`/api/settings/${settings!.id}`, {
-      data: { forms: { administrators: on } },
+      data: { forms: { [form]: on } },
     })
     expect(res.ok(), `turn the form ${on ? 'on' : 'off'}: ${res.status()}`).toBe(true)
   })
 
-/** Removes School A's list, so each run starts with none. */
-const dropSchoolAList = (baseURL: string | undefined) =>
+/** Removes School A's record of a form, so each run starts with none. */
+const dropSchoolA = (baseURL: string | undefined, collection: 'school-leaders' | 'report-cards') =>
   asDistrict(baseURL, async (district) => {
     const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
     const found = await district.get(
-      `/api/school-leaders?where[tenant][equals]=${tenant}&limit=1&depth=0&draft=true`,
+      `/api/${collection}?where[tenant][equals]=${tenant}&limit=1&depth=0&draft=true`,
     )
     const [list] = (await found.json()).docs as { id: number }[]
-    if (list) await district.delete(`/api/school-leaders/${list.id}`)
+    if (list) await district.delete(`/api/${collection}/${list.id}`)
   })
 
 schoolTest.describe.serial('Update administrators — a school manager', () => {
   schoolTest.skip(credentials === null, SKIP)
 
   schoolTest.afterAll(async ({ baseURL }) => {
-    await setAdministratorsForm(baseURL, false)
-    await dropSchoolAList(baseURL)
+    await setForm(baseURL, 'administrators', false)
+    await dropSchoolA(baseURL, 'school-leaders')
   })
 
   schoolTest(
     'not offered while the site has the form off — and the address leads home',
     async ({ page, baseURL }) => {
-      await setAdministratorsForm(baseURL, false)
+      await setForm(baseURL, 'administrators', false)
       await page.goto('/admin')
       const home = page.locator('#school-home')
       await expect(home.getByRole('link', { name: /Add a post/ })).toBeVisible()
@@ -85,8 +85,8 @@ schoolTest.describe.serial('Update administrators — a school manager', () => {
   schoolTest(
     '@a11y on: the task opens the school’s list; a person added is sent for approval',
     async ({ page, baseURL }) => {
-      await dropSchoolAList(baseURL)
-      await setAdministratorsForm(baseURL, true)
+      await dropSchoolA(baseURL, 'school-leaders')
+      await setForm(baseURL, 'administrators', true)
 
       await page.goto('/admin')
       await page
@@ -104,6 +104,51 @@ schoolTest.describe.serial('Update administrators — a school manager', () => {
       await page.locator('label[for="field-leaders.0.title-principal"]').click()
       await expect(page.getByRole('radio', { name: 'Principal', exact: true })).toBeChecked()
 
+      await sendForApproval(page)
+      await expect(
+        page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
+      ).toBeVisible({ timeout: 20_000 })
+    },
+  )
+})
+
+/** The second form (Jason, 2026-12-15): one address, sent for approval. */
+schoolTest.describe.serial('Update state report card — a school manager', () => {
+  schoolTest.skip(credentials === null, SKIP)
+
+  schoolTest.afterAll(async ({ baseURL }) => {
+    await setForm(baseURL, 'reportCard', false)
+    await dropSchoolA(baseURL, 'report-cards')
+  })
+
+  schoolTest(
+    '@a11y on: the task opens the school’s form; told what is missing; an address is sent for approval',
+    async ({ page, baseURL }) => {
+      await dropSchoolA(baseURL, 'report-cards')
+      await setForm(baseURL, 'reportCard', true)
+
+      await page.goto('/admin')
+      await page
+        .locator('#school-home')
+        .getByRole('link', { name: /Update state report card/ })
+        .click()
+      await expect(page).toHaveURL(/\/admin\/collections\/report-cards\/\d+$/, {
+        timeout: 30_000,
+      })
+      const address = page.locator('#field-url')
+      await expect(address).toBeEnabled({ timeout: 20_000 })
+      await expectNoBlockingViolations(page, 'main')
+
+      // Not an address: told what is needed, before the dialog.
+      await address.fill('our report card')
+      await page.locator('#action-send-for-approval').click()
+      await expect(
+        page.getByText(/Paste the web address of your school’s report card/),
+      ).toBeVisible()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+
+      // Copied without its https://: taken as it is.
+      await address.fill('screportcards.com/overview/?school=a')
       await sendForApproval(page)
       await expect(
         page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
@@ -135,6 +180,7 @@ adminTest.describe('Site settings — Forms for this site', () => {
     await expect(box).not.toBeChecked()
     await page.locator('#select-all-forms').click()
     await expect(box).toBeChecked()
+    await expect(page.getByRole('checkbox', { name: 'State report card' })).toBeChecked()
     await expectNoBlockingViolations(page, 'main')
     // Not saved: School B's setting is left as it was.
   })

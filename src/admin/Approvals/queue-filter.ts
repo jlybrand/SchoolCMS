@@ -8,13 +8,14 @@ import type { ReviewedCollection } from '@/collections/endpoints/approve'
 
 export type QueueKind = ReviewedCollection
 
-const KINDS: readonly QueueKind[] = ['pages', 'posts', 'school-leaders']
-
 const PLURAL: Record<QueueKind, [string, string]> = {
   pages: ['page', 'pages'],
   posts: ['post', 'posts'],
   'school-leaders': ['list of administrators', 'lists of administrators'],
+  'report-cards': ['state report card', 'state report cards'],
 }
+
+const KINDS = Object.keys(PLURAL) as QueueKind[]
 
 /** The kind asked for in the address, or null for the whole queue. */
 export const queueKindFrom = (

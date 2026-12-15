@@ -63,6 +63,8 @@ export const UI_STRINGS = {
   officeHours: 'Office hours',
   reportAbsence: 'Report an absence',
   enroll: 'Enroll',
+  // On the School card and in a school's footer (Jason, 2026-12-15).
+  stateReportCard: 'State report card',
   // A hero's photos, clicked through (Jason, 2026-12-14).
   photos: 'Photos',
   previousPhoto: 'Previous photo',

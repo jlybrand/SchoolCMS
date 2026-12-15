@@ -63,3 +63,13 @@
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
 }
+
+/* The way out to another site: it points to the inline end, so it mirrors for right-to-left. */
+.arrow {
+  flex: none;
+  margin-inline-start: var(--space-2xs);
+}
+
+.arrow:dir(rtl) {
+  transform: scaleX(-1);
+}

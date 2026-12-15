@@ -1861,3 +1861,58 @@ describe('resolvePageBlocks — numbers band', () => {
     }
   })
 })
+
+/**
+ * A school's State Report Card on its site (Jason, 2026-12-15): the APPROVED address, this site's
+ * only — a link on the School card, and the footer's (`getReportCard`).
+ */
+describe('getReportCard, and the School card it joins', () => {
+  it('shows what the district approved — never a change still waiting, nor another school’s', async () => {
+    const { getReportCard } = await import('@/content/report-card')
+    const tenantA = (await getTenantByHostname('a.localhost'))!
+    const tenantB = (await getTenantByHostname('b.localhost'))!
+    const card = { kind: 'schoolCard' as const, id: 'sc', heading: null }
+    const resolve = (tenant: Tenant) =>
+      resolvePageBlocks({ tenant, locale: 'en' }, [card], { serverUrl: '' })
+    const made = await payload.create({
+      collection: 'report-cards',
+      data: { tenant: Number(tenantA.id), url: 'https://screportcards.com/a' } as never,
+      draft: true,
+      user: fixtures.districtAdmin,
+      overrideAccess: false,
+    })
+    try {
+      expect(await getReportCard({ tenant: tenantA })).toBeNull()
+      expect(await resolve(tenantA)).toEqual([])
+
+      await payload.update({
+        collection: 'report-cards',
+        id: made.id,
+        data: { _status: 'published' } as never,
+        user: fixtures.districtAdmin,
+        overrideAccess: false,
+      })
+      await payload.update({
+        collection: 'report-cards',
+        id: made.id,
+        data: { url: 'https://screportcards.com/waiting' } as never,
+        draft: true,
+        user: fixtures.districtAdmin,
+        overrideAccess: false,
+      })
+      expect(await getReportCard({ tenant: tenantA })).toBe('https://screportcards.com/a')
+      expect(await getReportCard({ tenant: tenantB })).toBeNull()
+      // The card shows with nothing but this on it.
+      expect(await resolve(tenantA)).toEqual([
+        {
+          ...card,
+          officeHours: [],
+          links: [{ kind: 'stateReportCard', href: 'https://screportcards.com/a' }],
+        },
+      ])
+      expect(await resolve(tenantB)).toEqual([])
+    } finally {
+      await payload.delete({ collection: 'report-cards', id: made.id, overrideAccess: true })
+    }
+  })
+})

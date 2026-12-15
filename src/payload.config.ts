@@ -18,6 +18,7 @@ import { TranslationOverrides } from './collections/TranslationOverrides'
 import { TranslationVerifications } from './collections/TranslationVerifications'
 import { Languages } from './globals/Languages'
 import { Navigation } from './collections/Navigation'
+import { ReportCards } from './collections/ReportCards'
 import { SchoolLeaders } from './collections/SchoolLeaders'
 import { SCHEDULE_CRON } from './lib/schedule-step'
 import { Pages } from './collections/Pages'
@@ -92,8 +93,13 @@ export default buildConfig({
         },
         /** "Update administrators" — the first school task form (Jason, 2026-12-11). */
         updateAdministrators: {
-          Component: '/admin/SchoolPlane/UpdateAdministratorsView#UpdateAdministratorsView',
+          Component: '/admin/SchoolPlane/SchoolFormView#UpdateAdministratorsView',
           path: '/update-administrators',
+        },
+        /** "Update state report card" (Jason, 2026-12-15). */
+        updateReportCard: {
+          Component: '/admin/SchoolPlane/SchoolFormView#UpdateReportCardView',
+          path: '/update-report-card',
         },
         /** "Add an event" (Jason, 2026-11-11). */
         newEvent: {
@@ -192,6 +198,7 @@ export default buildConfig({
     Events,
     Navigation,
     SchoolLeaders,
+    ReportCards,
     Settings,
     Alerts,
     People,
@@ -299,6 +306,8 @@ export default buildConfig({
         settings: { isGlobal: true },
         /** A school's administrators, one list per site (Jason, 2026-12-11). */
         'school-leaders': { isGlobal: true },
+        /** A school's State Report Card, one per site (Jason, 2026-12-15). */
+        'report-cards': { isGlobal: true },
       },
     }),
     /** The site search index (Phase 6 D) — see src/collections/search-index.ts. */
@@ -319,7 +328,7 @@ export default buildConfig({
      * redirect, which misses a list still waiting for approval (Jason, 2026-12-11). See
      * src/lib/global-view-redirect.ts.
      */
-    withoutGlobalViewRedirect(['school-leaders']),
+    withoutGlobalViewRedirect(['school-leaders', 'report-cards']),
   ],
 
   secret: process.env.PAYLOAD_SECRET ?? '',

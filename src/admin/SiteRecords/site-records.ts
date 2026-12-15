@@ -17,6 +17,8 @@ export const SITE_RECORDS = {
    * others, so it asks which site rather than opening whichever the tenant box last held.
    */
   leaders: { collection: 'school-leaders', label: 'Add manually' },
+  /** Each school's State Report Card (Jason, 2026-12-15) — schools only: the district has none. */
+  reportCards: { collection: 'report-cards', label: 'State report cards' },
 } as const
 
 export type SiteRecordKind = keyof typeof SITE_RECORDS

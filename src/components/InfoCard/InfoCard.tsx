@@ -1,7 +1,12 @@
+import { ArrowUpRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+
+import { ui } from '@/lib/request-ui'
 
 import { Heading } from '../Heading'
 import type { HeadingLevel } from '../Heading'
+
+import { VisuallyHidden } from '../VisuallyHidden'
 
 import styles from './InfoCard.module.css'
 
@@ -17,7 +22,12 @@ export type InfoCardProps = {
   /** "Next meeting", "Office hours" — shown only with the fact itself. */
   readonly label: string
   readonly fact: ReactNode | null
-  readonly links: readonly { readonly href: string; readonly label: string }[]
+  readonly links: readonly {
+    readonly href: string
+    readonly label: string
+    /** Another organization's site: opens in a new window, says so, and shows an arrow. */
+    readonly newWindow?: boolean
+  }[]
 }
 
 export const InfoCard = ({ id, heading, level, label, fact, links }: InfoCardProps) => {
@@ -37,8 +47,18 @@ export const InfoCard = ({ id, heading, level, label, fact, links }: InfoCardPro
         <ul className={styles.links}>
           {links.map((link) => (
             <li key={link.label}>
-              <a className={styles.link} href={link.href}>
+              <a
+                className={styles.link}
+                href={link.href}
+                {...(link.newWindow ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
                 {link.label}
+                {link.newWindow ? (
+                  <>
+                    <VisuallyHidden> ({ui().opensInNewWindow})</VisuallyHidden>
+                    <ArrowUpRight aria-hidden="true" className={styles.arrow} size={18} />
+                  </>
+                ) : null}
               </a>
             </li>
           ))}

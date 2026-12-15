@@ -5,6 +5,7 @@ import { changeCommentFor } from '@/collections/fields/change-comment'
 import { autoApprovalOf } from '@/collections/hooks/auto-approve'
 import { outcomeEmail, publicUrlFor, reviewOutcome } from '@/lib/review-emails'
 import { buildPagePath } from '@/lib/slug'
+import type { ReviewedCollection } from '@/collections/endpoints/approve'
 
 /**
  * Emails the person who sent a page or announcement when the district approves it or sends it back
@@ -26,7 +27,7 @@ type Message = { to: string; subject: string; text: string; html: string }
 
 export type NotifyDeps = {
   /** The collection the hook is registered on — the edit link and the email's wording. */
-  collection: 'pages' | 'posts' | 'school-leaders'
+  collection: ReviewedCollection
   /** What the email calls it, for a document with no title of its own (a list of administrators). */
   titleFor?: (doc: Record<string, unknown>) => string
   send: (message: Message, req: PayloadRequest) => Promise<unknown>

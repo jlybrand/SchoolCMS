@@ -16,6 +16,7 @@ const QUESTION: Record<SiteRecordKind, string> = {
   menus: 'Which site’s menus?',
   settings: 'Which site’s settings?',
   leaders: 'Which site’s administrators?',
+  reportCards: 'Which school’s state report card?',
 }
 
 /**
@@ -52,7 +53,11 @@ export const ChooseSiteView = async (props: AdminViewServerProps) => {
   ])
   const rows = siteRecordRows(
     kind,
-    siteChoices(tenants.docs as unknown as SiteRow[]),
+    siteChoices(
+      (tenants.docs as unknown as SiteRow[]).filter(
+        (site) => kind !== 'reportCards' || site.type === 'school',
+      ),
+    ),
     docs.docs as unknown as { id: unknown; tenant?: unknown }[],
   )
 

@@ -4,6 +4,8 @@ import { relationshipIdOf } from '@/access/predicates'
 import { sentComments } from '@/collections/sent-comments'
 import { alertRecipients, districtMail, type WaitingPage } from '@/lib/district-digest'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
+import type { ReviewedCollection } from '@/collections/endpoints/approve'
+import { SCHOOL_FORMS, schoolFormTitle } from '@/lib/school-forms'
 
 /**
  * The district's daily digest and overdue alert (`04` §4.5, §5), as a task on Payload's jobs
@@ -32,7 +34,7 @@ export const DISTRICT_DIGEST_TASK = 'districtDigest'
  * school's name. One read per kind, merged — the queue is one queue whatever was sent.
  */
 const waitingPages = async (req: PayloadRequest): Promise<WaitingPage[]> => {
-  const waiting = async (collection: 'pages' | 'posts' | 'school-leaders') =>
+  const waiting = async (collection: ReviewedCollection) =>
     (
       await req.payload.find({
         collection,
@@ -56,14 +58,14 @@ const waitingPages = async (req: PayloadRequest): Promise<WaitingPage[]> => {
         submittedAt: row.submittedAt,
         collection,
         kind: collection === 'posts' ? ('post' as const) : ('page' as const),
-        // A list of administrators has no title of its own (Jason, 2026-12-11).
-        title: collection === 'school-leaders' ? 'Administrators' : row.title,
+        // A school task form's record has no title anyone typed (Jason, 2026-12-11).
+        title: schoolFormTitle(collection) ?? row.title,
       }
     })
   const docs = [
     ...(await waiting('pages')),
     ...(await waiting('posts')),
-    ...(await waiting('school-leaders')),
+    ...(await Promise.all(SCHOOL_FORMS.map((form) => waiting(form.collection)))).flat(),
   ].sort((a, b) => String(a.submittedAt ?? '').localeCompare(String(b.submittedAt ?? '')))
   const tenantIds = [
     ...new Set(

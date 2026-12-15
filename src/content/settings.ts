@@ -12,6 +12,7 @@ import { localizedPath } from '@/lib/locales'
 
 import { toFigures } from './figures'
 import { listPagePathIndex } from './pages'
+import { getReportCard } from './report-card'
 import { cardLinksToPages, toSchoolCard } from './school-card'
 import { toSiteSettings } from './site-settings'
 import type { ContentContext, Figure, SchoolCard, SiteSettings } from './types'
@@ -71,23 +72,26 @@ export const getFigures = async (ctx: ContentContext): Promise<Figure[]> => {
  */
 export const getSchoolCard = async (ctx: ContentContext): Promise<SchoolCard | null> => {
   const payload = await getPayload({ config })
-  const { docs } = await payload.find({
-    collection: 'settings',
-    where: { tenant: { equals: ctx.tenant.id } },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  })
+  const [{ docs }, reportCard] = await Promise.all([
+    payload.find({
+      collection: 'settings',
+      where: { tenant: { equals: ctx.tenant.id } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    }),
+    getReportCard(ctx),
+  ])
   const paths = cardLinksToPages(docs[0]) ? await listPagePathIndex(ctx) : undefined
-  const card = toSchoolCard(docs[0], paths)
-  return (
-    card && {
-      ...card,
-      links: card.links.map((link) =>
-        isSitePath(link.href) ? { ...link, href: localizedPath(link.href, ctx.locale) } : link,
-      ),
-    }
-  )
+  const card = toSchoolCard(docs[0], paths) ?? { officeHours: [], links: [] }
+  const links = [
+    ...card.links.map((link) =>
+      isSitePath(link.href) ? { ...link, href: localizedPath(link.href, ctx.locale) } : link,
+    ),
+    // From the school's own form (Jason, 2026-12-15), last on the card.
+    ...(reportCard === null ? [] : [{ kind: 'stateReportCard' as const, href: reportCard }]),
+  ]
+  return card.officeHours.length === 0 && links.length === 0 ? null : { ...card, links }
 }
 
 /**

@@ -27,6 +27,7 @@ const block = (over: Partial<ResolvedSchoolCardBlock> = {}): ResolvedSchoolCardB
     { kind: 'contactUs', href: '/contact' },
     { kind: 'reportAbsence', href: '/absence' },
     { kind: 'enroll', href: '/enroll' },
+    { kind: 'stateReportCard', href: 'https://screportcards.com/' },
   ],
   ...over,
 })

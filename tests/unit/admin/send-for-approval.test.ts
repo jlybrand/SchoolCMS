@@ -10,6 +10,7 @@ import {
   sendsForApproval,
 } from '@/admin/SendForApproval/review-status'
 import type { AuthUser } from '@/access/types'
+import { NEEDS_REPORT_CARD } from '@/lib/report-card'
 
 /**
  * The school plane's document controls (`04` §2.3).
@@ -191,6 +192,12 @@ describe('sendRefusal', () => {
 
   it('wants words again from a post set back to showing its own', () => {
     expect(sendRefusal('posts', undefined, { mode: 'none', target: 12 })).toBe(NEEDS_WORDS)
+  })
+
+  it('a state report card needs its address (Jason, 2026-12-15), and the refusal says so', () => {
+    expect(sendRefusal('report-cards', undefined, undefined, '')).toBe(NEEDS_REPORT_CARD)
+    expect(sendRefusal('report-cards', undefined, undefined, 'our card')).toBe(NEEDS_REPORT_CARD)
+    expect(sendRefusal('report-cards', undefined, undefined, 'screportcards.com/a')).toBeNull()
   })
 })
 

@@ -1,6 +1,7 @@
 import { toRichText } from '@/content/rich-text'
 import { sameComponent } from '@/access/school-layout'
 import { postPath } from '@/lib/post-url'
+import { toReportCardHref } from '@/lib/report-card'
 import { leaderTitle } from '@/lib/school-leaders'
 import { lookChanges } from '@/lib/section-look'
 import type { RichTextBlock, RichTextInline } from '@/content/types'
@@ -492,6 +493,21 @@ export const diffLayout = (live: unknown, proposed: unknown): SectionsDiff =>
 /** The same diff over an announcement's fields; the district-only ones are absent, as on pages. */
 export const diffPost = (live: Doc | null, proposed: Doc): PageDiff =>
   diffFields(POST_FIELDS, live, proposed)
+
+/** A school's State Report Card (Jason, 2026-12-15): one address, so the old one and the new. */
+export const diffReportCard = (live: Doc | null, proposed: Doc): PageDiff =>
+  diffFields(
+    [
+      {
+        field: 'url',
+        label: 'Report card address',
+        key: (d) => toReportCardHref(d.url) ?? textOf(d.url),
+        always: true,
+      },
+    ],
+    live,
+    proposed,
+  )
 
 // ---------------------------------------------------------------------------------------------
 // A school's administrators (Jason, 2026-12-11: the first school task form)

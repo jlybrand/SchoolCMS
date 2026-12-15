@@ -20,9 +20,7 @@ export const PageDiffView = ({ diff, titleId }: { diff: PageDiff; titleId: strin
     <div className={styles.diff}>
       {diff.fields.length > 0 ? (
         <table className={styles.fields} aria-describedby={titleId}>
-          <caption className={styles.caption}>
-            {diff.isNew ? 'Details of the new page' : 'Changed details'}
-          </caption>
+          <caption className={styles.caption}>{diff.isNew ? 'Details' : 'Changed details'}</caption>
           <thead>
             <tr>
               <th scope="col">Detail</th>

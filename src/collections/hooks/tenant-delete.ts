@@ -33,6 +33,9 @@ const SETUP = [
   'post-folders',
   'navigation',
   'settings',
+  // The school task forms' records (Jason, 2026-12-11, 2026-12-15).
+  'school-leaders',
+  'report-cards',
 ] as const
 
 const listed = (parts: string[]): string =>

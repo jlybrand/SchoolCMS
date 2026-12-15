@@ -6,8 +6,9 @@ import type { VersionToken } from '@/access/approval'
 import { latestVersion, type ReviewedCollection } from '@/collections/endpoints/approve'
 import { sentComments } from '@/collections/sent-comments'
 
-import { diffLeaders, diffPage, diffPost, type PageDiff } from './page-diff'
+import { diffLeaders, diffPage, diffPost, diffReportCard, type PageDiff } from './page-diff'
 import { describeWait, DISTRICT_TIME_ZONE, type Wait } from '@/lib/queue-age'
+import { schoolFormTitle } from '@/lib/school-forms'
 
 /**
  * Everything the queue renders for each waiting page or announcement, read once on the server.
@@ -29,7 +30,7 @@ export type QueueItem = {
   id: number | string
   collection: ReviewedCollection
   /** What the school sent, in words: "page" or "announcement". Events skip approval. */
-  noun: 'page' | 'post' | 'list of administrators'
+  noun: 'page' | 'post' | 'list of administrators' | 'state report card'
   title: string
   school: string
   submitter: string
@@ -46,14 +47,14 @@ const NOUN: Record<ReviewedCollection, QueueItem['noun']> = {
   pages: 'page',
   posts: 'post',
   'school-leaders': 'list of administrators',
+  'report-cards': 'state report card',
 }
 
-const titleOf = (doc: Doc, noun: QueueItem['noun'] = 'page'): string =>
-  noun === 'list of administrators'
-    ? 'Administrators'
-    : typeof doc.title === 'string' && doc.title.trim() !== ''
-      ? doc.title
-      : `Untitled ${noun}`
+const titleOf = (doc: Doc, collection: ReviewedCollection = 'pages'): string =>
+  schoolFormTitle(collection) ??
+  (typeof doc.title === 'string' && doc.title.trim() !== ''
+    ? doc.title
+    : `Untitled ${NOUN[collection]}`)
 
 /** id -> display string, for a handful of related rows read as the platform. */
 const namesFor = async (
@@ -83,7 +84,10 @@ const withParentTitle = (doc: Doc, titles: Map<string, string>): Doc => {
 }
 
 /** Not events: they skip approval (Jason, 2026-11-11). */
-const REVIEWED: readonly ReviewedCollection[] = ['pages', 'posts', 'school-leaders']
+const REVIEWED = Object.keys(NOUN) as ReviewedCollection[]
+
+export const isReviewed = (collection: string): collection is ReviewedCollection =>
+  (REVIEWED as string[]).includes(collection)
 
 /**
  * A post's board, tags, image and the page it sends readers to (Jason, 2026-12-08) as
@@ -260,22 +264,24 @@ const buildItems = async (
       id,
       collection,
       noun,
-      title: titleOf(proposed, noun),
+      title: titleOf(proposed, collection),
       school: name(schools, proposed.tenant, 'Unknown school'),
       submitter: name(submitters, proposed.submittedBy, 'Unknown sender'),
       wait: describeWait(proposed.submittedAt, now, DISTRICT_TIME_ZONE),
       diff:
         collection === 'school-leaders'
           ? diffLeaders(live, proposed)
-          : collection === 'posts'
-            ? diffPost(
-                withPostNames(live, boards, tagNames, imageNames, parents),
-                withPostNames(proposed, boards, tagNames, imageNames, parents)!,
-              )
-            : diffPage(
-                live ? withParentTitle(live, parents) : null,
-                withParentTitle(proposed, parents),
-              ),
+          : collection === 'report-cards'
+            ? diffReportCard(live, proposed)
+            : collection === 'posts'
+              ? diffPost(
+                  withPostNames(live, boards, tagNames, imageNames, parents),
+                  withPostNames(proposed, boards, tagNames, imageNames, parents)!,
+                )
+              : diffPage(
+                  live ? withParentTitle(live, parents) : null,
+                  withParentTitle(proposed, parents),
+                ),
       token: latest.token,
       comment: comments.get(`${collection}/${String(id)}`) ?? '',
     }
