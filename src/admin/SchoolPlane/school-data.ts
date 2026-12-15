@@ -1,6 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 
-import { relationshipIdOf, tenantIdsFor } from '@/access/predicates'
+import { isDistrictAdmin, relationshipIdOf, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { feedNote } from '@/lib/feed-source'
 import {
@@ -12,7 +12,7 @@ import {
 } from '@/lib/school-forms'
 
 import type { FolderOption } from './upload-file'
-import { hasPapers, meetingRow, type MeetingRow } from '@/lib/sic-meetings'
+import { hasPapers, meetingRow, SCHOOL_MEETING_TYPES, type MeetingRow } from '@/lib/meetings'
 
 /**
  * Server-side reads for the school plane's views.
@@ -103,7 +103,7 @@ export const listMySubmissions = async (req: PayloadRequest): Promise<SchoolPage
       },
       select: (schoolFormTitle(collection) !== null
         ? { reviewState: true, updatedAt: true }
-        : collection === 'sic-papers'
+        : collection === 'meeting-papers'
           ? // Its title is worked out from its meeting's day, so the meeting comes too.
             { title: true, meeting: true, reviewState: true, updatedAt: true }
           : { title: true, reviewState: true, updatedAt: true }) as never,
@@ -343,13 +343,38 @@ export const formsOfSchool = async (
   return formsTurnedOn(docs[0])
 }
 
+export type MeetingTypeChoice = {
+  /** `sic`, `pta`, or a district type's id — what the new-meeting form sends back. */
+  value: string
+  label: string
+}
+
+/** The types a site's meetings may be (Jason, 2026-12-15): SIC and PTA, or the district's own list. */
+export const meetingTypesOf = async (
+  req: PayloadRequest,
+  district: boolean,
+): Promise<MeetingTypeChoice[]> => {
+  if (!district) return SCHOOL_MEETING_TYPES.map(({ value, label }) => ({ value, label }))
+  const { docs } = await req.payload.find({
+    collection: 'meeting-types',
+    sort: 'name',
+    pagination: false,
+    depth: 0,
+    req,
+    user: req.user,
+    overrideAccess: false,
+  })
+  return docs.map((doc) => ({ value: String(doc.id), label: doc.name }))
+}
+
 /**
- * The school's SIC meetings, newest first, each with where its agenda and minutes stand (Jason,
- * 2026-12-15) — as the user, so only their own.
+ * A site's meetings in calendar order, each with where its agenda and minutes stand (Jason, 2026-12-15) —
+ * as the user, so a manager's are only their own; the district reads every school's, so it names which.
  */
 export const listMeetings = async (
   req: PayloadRequest,
-): Promise<(MeetingRow & { date: string })[]> => {
+  site: string,
+): Promise<(MeetingRow & { date: string; kind: string })[]> => {
   const all = {
     req,
     user: req.user,
@@ -357,14 +382,16 @@ export const listMeetings = async (
     depth: 0,
     pagination: false,
   } as const
-  const [meetings, papers, live] = await Promise.all([
-    req.payload.find({ collection: 'sic-meetings', sort: '-date', ...all }),
-    req.payload.find({ collection: 'sic-papers', draft: true, ...all }),
+  const ofSite = { tenant: { equals: site } }
+  const [meetings, papers, live, types] = await Promise.all([
+    req.payload.find({ collection: 'meetings', where: ofSite, sort: 'date', ...all }),
+    req.payload.find({ collection: 'meeting-papers', where: ofSite, draft: true, ...all }),
     req.payload.find({
-      collection: 'sic-papers',
-      where: { _status: { equals: 'published' } },
+      collection: 'meeting-papers',
+      where: { and: [ofSite, { _status: { equals: 'published' } }] },
       ...all,
     }),
+    meetingTypesOf(req, isDistrictAdmin(req.user as AuthUser | null)),
   ])
   const byMeeting = new Map(
     papers.docs.map((doc) => [relationshipIdOf(doc.meeting as never), doc] as const),
@@ -372,12 +399,31 @@ export const listMeetings = async (
   const onSite = new Set(
     live.docs.filter(hasPapers).map((doc) => relationshipIdOf(doc.meeting as never)),
   )
-  return meetings.docs.map((meeting) => ({
-    ...meetingRow(
-      meeting as unknown as Record<string, unknown>,
-      (byMeeting.get(String(meeting.id)) ?? null) as Record<string, unknown> | null,
-      onSite.has(String(meeting.id)),
-    ),
-    date: meeting.date,
-  }))
+  return meetings.docs.map((meeting) => {
+    const own = relationshipIdOf(meeting.districtType as never)
+    return {
+      ...meetingRow(
+        meeting as unknown as Record<string, unknown>,
+        (byMeeting.get(String(meeting.id)) ?? null) as Record<string, unknown> | null,
+        onSite.has(String(meeting.id)),
+        types.find((type) => type.value === own)?.label ?? null,
+      ),
+      date: meeting.date,
+      kind: own ?? meeting.type,
+    }
+  })
+}
+
+/** The district's own site — whose meetings a district admin adds (Jason, 2026-12-15). */
+export const districtSite = async (req: PayloadRequest): Promise<string | null> => {
+  const { docs } = await req.payload.find({
+    collection: 'tenants',
+    where: { type: { equals: 'district' } },
+    limit: 1,
+    depth: 0,
+    req,
+    user: req.user,
+    overrideAccess: false,
+  })
+  return docs[0] ? String(docs[0].id) : null
 }

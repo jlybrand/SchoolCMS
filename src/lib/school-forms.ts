@@ -48,15 +48,15 @@ export const SCHOOL_FORMS = [
     },
   },
   {
-    /** School Improvement Council meetings (Jason, 2026-12-15): many to a school, so a list. */
-    key: 'sicMeetings',
-    label: 'SIC meetings',
-    collection: 'sic-papers',
+    /** SIC and PTA meetings (Jason, 2026-12-15): many to a school, so a screen of their own. */
+    key: 'meetings',
+    label: 'Meetings',
+    collection: 'meeting-papers',
     chooser: null,
     task: {
-      label: 'Update SIC meetings',
-      description: 'Add a School Improvement Council meeting, its agenda or its minutes.',
-      href: '/admin/sic-meetings',
+      label: 'Update meetings',
+      description: 'Add your SIC and PTA meeting dates, their agendas and their minutes.',
+      href: '/admin/meetings',
     },
   },
 ] as const satisfies readonly {

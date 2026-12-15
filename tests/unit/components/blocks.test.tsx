@@ -733,3 +733,56 @@ describe('BlockList — a message with a card beside it', () => {
     )
   })
 })
+
+/** Meetings on a page (Jason, 2026-12-15). */
+describe('the meeting sections', () => {
+  const words = (text: string) => [
+    { kind: 'paragraph' as const, children: [{ kind: 'text' as const, text, marks: [] }] },
+  ]
+  const meeting = (id: string, label: string, over: object = {}) => ({
+    id,
+    iso: '2027-01-06',
+    label,
+    agenda: words(`Agenda of ${id}`),
+    minutes: [],
+    ...over,
+  })
+  const render = (blocks: ResolvedPageBlock[]) =>
+    renderComponent(<BlockList blocks={blocks} childPages={[]} />)
+
+  it('dates: named for the type when there is no heading, each a real date', () => {
+    const { container } = render([
+      {
+        kind: 'meetingDates',
+        id: 'd',
+        heading: null,
+        typeName: 'SIC',
+        ofDistrict: false,
+        dates: [{ id: '1', iso: '2027-01-06', label: 'Wednesday, January 6, 2027' }],
+      },
+    ])
+    expect(container.querySelector('h2')?.textContent).toBe('SIC meeting dates')
+    expect(container.querySelector('time')?.getAttribute('datetime')).toBe('2027-01-06')
+  })
+
+  it('meetings: a panel each under its heading, tabs inside, the empty one saying so', () => {
+    const { container, getAllByRole } = render([
+      {
+        kind: 'meetings',
+        id: 'm',
+        heading: null,
+        typeName: 'PTA',
+        ofDistrict: false,
+        current: [meeting('a', 'January 6, 2027'), meeting('b', 'December 2, 2026')],
+        earlier: [meeting('c', 'May 6, 2026')],
+      },
+    ])
+    expect(levelsIn(container).slice(0, 2)).toEqual([2, 3])
+    expect(container.querySelector('h2')?.textContent).toBe('PTA meetings')
+    const tabs = getAllByRole('tab', { hidden: true })
+    expect(tabs.slice(0, 2).map((t) => t.textContent)).toEqual(['Agenda', 'Minutes'])
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(container.textContent).toContain('Not posted yet')
+    expect(container.textContent).toContain('Show earlier meetings')
+  })
+})

@@ -80,8 +80,9 @@ export interface Config {
     'school-leaders': SchoolLeader;
     'report-cards': ReportCard;
     'contact-info': ContactInfo;
-    'sic-meetings': SicMeeting;
-    'sic-papers': SicPaper;
+    meetings: Meeting;
+    'meeting-types': MeetingType;
+    'meeting-papers': MeetingPaper;
     settings: Setting;
     alerts: Alert;
     people: Person;
@@ -115,8 +116,9 @@ export interface Config {
     'school-leaders': SchoolLeadersSelect<false> | SchoolLeadersSelect<true>;
     'report-cards': ReportCardsSelect<false> | ReportCardsSelect<true>;
     'contact-info': ContactInfoSelect<false> | ContactInfoSelect<true>;
-    'sic-meetings': SicMeetingsSelect<false> | SicMeetingsSelect<true>;
-    'sic-papers': SicPapersSelect<false> | SicPapersSelect<true>;
+    meetings: MeetingsSelect<false> | MeetingsSelect<true>;
+    'meeting-types': MeetingTypesSelect<false> | MeetingTypesSelect<true>;
+    'meeting-papers': MeetingPapersSelect<false> | MeetingPapersSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
     alerts: AlertsSelect<false> | AlertsSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
@@ -335,6 +337,8 @@ export interface Page {
         | BoardCardBlockRow
         | SchoolCardBlockRow
         | NumbersBandBlockRow
+        | MeetingDatesBlockRow
+        | MeetingsBlockRow
         | EmbedBlock
         | DividerBlock
         | ColumnsBlock
@@ -1086,6 +1090,48 @@ export interface NumbersBandBlockRow {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MeetingDatesBlockRow".
+ */
+export interface MeetingDatesBlockRow {
+  meetingType: 'sic' | 'pta' | 'other';
+  districtType?: (number | null) | MeetingType;
+  /**
+   * Leave empty for "SIC meeting dates", or the type you chose. Past dates drop off by themselves; with none to come, the section is hidden.
+   */
+  heading?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'meetingDates';
+}
+/**
+ * Types for the district’s own meetings. Schools use SIC and PTA.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-types".
+ */
+export interface MeetingType {
+  id: number;
+  name: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MeetingsBlockRow".
+ */
+export interface MeetingsBlockRow {
+  meetingType: 'sic' | 'pta' | 'other';
+  districtType?: (number | null) | MeetingType;
+  /**
+   * Leave empty for "SIC meetings", or the type you chose. Shows this school year’s; older ones are behind a button.
+   */
+  heading?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'meetings';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "EmbedBlock".
  */
 export interface EmbedBlock {
@@ -1471,12 +1517,17 @@ export interface ContactInfo {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sic-meetings".
+ * via the `definition` "meetings".
  */
-export interface SicMeeting {
+export interface Meeting {
   id: number;
   tenant?: (number | null) | Tenant;
   title?: string | null;
+  type: 'sic' | 'pta' | 'other';
+  /**
+   * For the district’s own meetings. Add one under Meeting types.
+   */
+  districtType?: (number | null) | MeetingType;
   /**
    * Shows on the school’s site as soon as it is saved.
    */
@@ -1486,13 +1537,13 @@ export interface SicMeeting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sic-papers".
+ * via the `definition` "meeting-papers".
  */
-export interface SicPaper {
+export interface MeetingPaper {
   id: number;
   tenant?: (number | null) | Tenant;
   title?: string | null;
-  meeting: number | SicMeeting;
+  meeting: number | Meeting;
   agenda?: {
     root: {
       type: string;
@@ -1701,7 +1752,7 @@ export interface Setting {
     administrators?: boolean | null;
     reportCard?: boolean | null;
     contactInfo?: boolean | null;
-    sicMeetings?: boolean | null;
+    meetings?: boolean | null;
   };
   enabledLocales?: {
     es?: boolean | null;
@@ -2098,12 +2149,16 @@ export interface PayloadLockedDocument {
         value: number | ContactInfo;
       } | null)
     | ({
-        relationTo: 'sic-meetings';
-        value: number | SicMeeting;
+        relationTo: 'meetings';
+        value: number | Meeting;
       } | null)
     | ({
-        relationTo: 'sic-papers';
-        value: number | SicPaper;
+        relationTo: 'meeting-types';
+        value: number | MeetingType;
+      } | null)
+    | ({
+        relationTo: 'meeting-papers';
+        value: number | MeetingPaper;
       } | null)
     | ({
         relationTo: 'settings';
@@ -2290,6 +2345,8 @@ export interface PagesSelect<T extends boolean = true> {
         boardCard?: T | BoardCardBlockRowSelect<T>;
         schoolCard?: T | SchoolCardBlockRowSelect<T>;
         numbersBand?: T | NumbersBandBlockRowSelect<T>;
+        meetingDates?: T | MeetingDatesBlockRowSelect<T>;
+        meetings?: T | MeetingsBlockRowSelect<T>;
         embed?: T | EmbedBlockSelect<T>;
         divider?: T | DividerBlockSelect<T>;
         columns?: T | ColumnsBlockSelect<T>;
@@ -2575,6 +2632,28 @@ export interface NumbersBandBlockRowSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MeetingDatesBlockRow_select".
+ */
+export interface MeetingDatesBlockRowSelect<T extends boolean = true> {
+  meetingType?: T;
+  districtType?: T;
+  heading?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MeetingsBlockRow_select".
+ */
+export interface MeetingsBlockRowSelect<T extends boolean = true> {
+  meetingType?: T;
+  districtType?: T;
+  heading?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "EmbedBlock_select".
  */
 export interface EmbedBlockSelect<T extends boolean = true> {
@@ -2844,20 +2923,31 @@ export interface ContactInfoSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sic-meetings_select".
+ * via the `definition` "meetings_select".
  */
-export interface SicMeetingsSelect<T extends boolean = true> {
+export interface MeetingsSelect<T extends boolean = true> {
   tenant?: T;
   title?: T;
+  type?: T;
+  districtType?: T;
   date?: T;
   updatedAt?: T;
   createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sic-papers_select".
+ * via the `definition` "meeting-types_select".
  */
-export interface SicPapersSelect<T extends boolean = true> {
+export interface MeetingTypesSelect<T extends boolean = true> {
+  name?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-papers_select".
+ */
+export interface MeetingPapersSelect<T extends boolean = true> {
   tenant?: T;
   title?: T;
   meeting?: T;
@@ -2950,7 +3040,7 @@ export interface SettingsSelect<T extends boolean = true> {
         administrators?: T;
         reportCard?: T;
         contactInfo?: T;
-        sicMeetings?: T;
+        meetings?: T;
       };
   enabledLocales?:
     | T

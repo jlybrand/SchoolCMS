@@ -3568,24 +3568,24 @@ describe('contact-info — one per site, through approval', () => {
 })
 
 /**
- * SIC MEETINGS (Jason, 2026-12-15). Two records, and the split is the safeguard: a meeting's DATE, which
+ * MEETINGS (Jason, 2026-12-15). Two records, and the split is the safeguard: a meeting's DATE, which
  * a school posts itself (the second exception to rule 3, after events), and its PAPERS — the agenda
  * and minutes — which keep every invariant a page has.
  */
-const sicDay = (d: string) => `2027-${d}T12:00:00.000Z`
+const onDay = (d: string) => `2027-${d}T12:00:00.000Z`
 
-describe('sic-meetings — dates, which need no approval, and nothing else', () => {
+describe('meetings — dates, which need no approval, and nothing else', () => {
   const add = (user: unknown, tenant: number, d: string, extra: object = {}) =>
     payload.create({
-      collection: 'sic-meetings',
-      data: { tenant, date: sicDay(d), ...extra } as never,
+      collection: 'meetings',
+      data: { tenant, type: 'sic', date: onDay(d), ...extra } as never,
       user: user as never,
       overrideAccess: false,
     })
 
   afterAll(async () => {
     await payload.delete({
-      collection: 'sic-meetings',
+      collection: 'meetings',
       where: { id: { exists: true } },
       overrideAccess: true,
     })
@@ -3594,19 +3594,19 @@ describe('sic-meetings — dates, which need no approval, and nothing else', () 
   it('a school adds, moves and removes its own, live at once', async () => {
     const made = await add(f.managerA, f.tenantA, '01-06')
     expect(made.title).toBe('SIC meeting, January 6, 2027')
-    const visitor = await payload.find({ collection: 'sic-meetings', overrideAccess: false })
+    const visitor = await payload.find({ collection: 'meetings', overrideAccess: false })
     expect(visitor.docs.map((d) => d.id)).toContain(made.id)
 
     const moved = await payload.update({
-      collection: 'sic-meetings',
+      collection: 'meetings',
       id: made.id,
-      data: { date: sicDay('01-13') },
+      data: { date: onDay('01-13') },
       user: f.managerA,
       overrideAccess: false,
     })
     expect(moved.title).toBe('SIC meeting, January 13, 2027')
     await payload.delete({
-      collection: 'sic-meetings',
+      collection: 'meetings',
       id: made.id,
       user: f.managerA,
       overrideAccess: false,
@@ -3621,7 +3621,7 @@ describe('sic-meetings — dates, which need no approval, and nothing else', () 
       notes: 'x',
     })
     const stored = await payload.findByID({
-      collection: 'sic-meetings',
+      collection: 'meetings',
       id: made.id,
       depth: 0,
       overrideAccess: true,
@@ -3629,9 +3629,11 @@ describe('sic-meetings — dates, which need no approval, and nothing else', () 
     expect(Object.keys(stored).sort()).toEqual([
       'createdAt',
       'date',
+      'districtType',
       'id',
       'tenant',
       'title',
+      'type',
       'updatedAt',
     ])
     expect(stored.title).toBe('SIC meeting, February 3, 2027')
@@ -3644,16 +3646,16 @@ describe('sic-meetings — dates, which need no approval, and nothing else', () 
     for (const target of [{ id: b.id }, { where: { id: { equals: b.id } } }]) {
       await isDenied(() =>
         payload.update({
-          collection: 'sic-meetings',
+          collection: 'meetings',
           ...target,
-          data: { date: sicDay('12-25') },
+          data: { date: onDay('12-25') },
           user: f.managerA,
           overrideAccess: false,
         } as never),
       )
       await isDenied(() =>
         payload.delete({
-          collection: 'sic-meetings',
+          collection: 'meetings',
           ...target,
           user: f.managerA,
           overrideAccess: false,
@@ -3662,7 +3664,7 @@ describe('sic-meetings — dates, which need no approval, and nothing else', () 
     }
     await isDenied(() =>
       payload.update({
-        collection: 'sic-meetings',
+        collection: 'meetings',
         id: a.id,
         data: { tenant: f.tenantB } as never,
         user: f.managerA,
@@ -3670,8 +3672,8 @@ describe('sic-meetings — dates, which need no approval, and nothing else', () 
       }),
     )
     const read = async (id: number) =>
-      payload.findByID({ collection: 'sic-meetings', id, depth: 0, overrideAccess: true })
-    expect((await read(b.id)).date).toBe(sicDay('01-06'))
+      payload.findByID({ collection: 'meetings', id, depth: 0, overrideAccess: true })
+    expect((await read(b.id)).date).toBe(onDay('01-06'))
     expect((await read(a.id)).tenant).toBe(f.tenantA)
   })
 
@@ -3680,14 +3682,82 @@ describe('sic-meetings — dates, which need no approval, and nothing else', () 
       expect(await isDenied(() => add(user, f.tenantA, '06-06'))).toBe(true)
   })
 
-  it('one meeting a day for a school; another school may meet that day', async () => {
+  it('one a day of each type: SIC and PTA may share a day, and so may two schools', async () => {
     await add(f.managerA, f.tenantA, '04-07')
     expect(await isDenied(() => add(f.managerA, f.tenantA, '04-07'))).toBe(true)
+    const pta = await add(f.managerA, f.tenantA, '04-07', { type: 'pta' })
+    expect(pta.title).toBe('PTA meeting, April 7, 2027')
     expect((await add(f.managerB, f.tenantB, '04-07')).id).toBeDefined()
+  })
+
+  it('a school’s is SIC or PTA; the types the district adds are for its own meetings only', async () => {
+    const type = await payload.create({
+      collection: 'meeting-types',
+      data: { name: 'Calendar committee' },
+      user: f.districtAdmin,
+      overrideAccess: false,
+    })
+    const own = { type: 'other', districtType: type.id }
+    for (const [user, tenant] of [
+      [f.managerA, f.tenantA],
+      // Not even the district, for a school.
+      [f.districtAdmin, f.tenantA],
+    ] as const)
+      expect(await isDenied(() => add(user, tenant, '08-04', own))).toBe(true)
+    expect(await isDenied(() => add(f.managerA, f.tenantA, '08-04', { type: undefined }))).toBe(
+      true,
+    )
+    expect(await isDenied(() => add(f.districtAdmin, f.districtTenant, '08-04'))).toBe(true)
+
+    const made = await add(f.districtAdmin, f.districtTenant, '08-04', own)
+    expect(made.title).toBe('Calendar committee, August 4, 2027')
+    // Renamed, it reads by its new name; in use, it stays.
+    await payload.update({
+      collection: 'meeting-types',
+      id: type.id,
+      data: { name: 'Calendar council' },
+      user: f.districtAdmin,
+      overrideAccess: false,
+    })
+    const read = await payload.findByID({
+      collection: 'meetings',
+      id: made.id,
+      user: f.districtAdmin,
+      overrideAccess: false,
+    })
+    expect(read.title).toBe('Calendar council, August 4, 2027')
+    const removeType = () =>
+      payload.delete({
+        collection: 'meeting-types',
+        id: type.id,
+        user: f.districtAdmin,
+        overrideAccess: false,
+      })
+    expect(await isDenied(removeType)).toBe(true)
+    await payload.delete({ collection: 'meetings', id: made.id, overrideAccess: true })
+    await removeType()
+  })
+
+  it('a school neither reads nor changes the district’s types', async () => {
+    expect(
+      await readsNothing(() =>
+        payload.find({ collection: 'meeting-types', user: f.managerA, overrideAccess: false }),
+      ),
+    ).toBe(true)
+    expect(
+      await isDenied(() =>
+        payload.create({
+          collection: 'meeting-types',
+          data: { name: 'Ours' },
+          user: f.managerA,
+          overrideAccess: false,
+        }),
+      ),
+    ).toBe(true)
   })
 })
 
-describe('sic-papers — a meeting’s agenda and minutes, through approval', () => {
+describe('meeting-papers — a meeting’s agenda and minutes, through approval', () => {
   const words = (text: string, extra: object[] = []) => ({
     root: {
       type: 'root',
@@ -3717,12 +3787,12 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
   beforeAll(async () => {
     const make = async (tenant: number) => {
       const { id } = await payload.create({
-        collection: 'sic-meetings',
-        data: { tenant, date: sicDay('01-06') } as never,
+        collection: 'meetings',
+        data: { tenant, type: 'sic', date: onDay('01-06') } as never,
         overrideAccess: true,
       })
       const papers = await payload.create({
-        collection: 'sic-papers',
+        collection: 'meeting-papers',
         data: { tenant, meeting: id, agenda: words('Agenda'), _status: 'published' } as never,
         user: f.districtAdmin,
         overrideAccess: false,
@@ -3737,15 +3807,15 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
   })
 
   afterAll(async () => {
-    for (const collection of ['sic-papers', 'sic-meetings'] as const)
+    for (const collection of ['meeting-papers', 'meetings'] as const)
       await payload.delete({ collection, where: { id: { exists: true } }, overrideAccess: true })
   })
 
   const live = (id: number) =>
-    payload.findByID({ collection: 'sic-papers', id, overrideAccess: true, depth: 0 })
+    payload.findByID({ collection: 'meeting-papers', id, overrideAccess: true, depth: 0 })
   const asA = (data: object, id = papersA) =>
     payload.update({
-      collection: 'sic-papers',
+      collection: 'meeting-papers',
       id,
       data: data as never,
       draft: true,
@@ -3758,9 +3828,9 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
     expect(await title()).toBe('SIC meeting, January 6, 2027 — School A')
     const move = (d: string) =>
       payload.update({
-        collection: 'sic-meetings',
+        collection: 'meetings',
         id: meeting.a,
-        data: { date: sicDay(d) },
+        data: { date: onDay(d) },
         user: f.managerA,
         overrideAccess: false,
       })
@@ -3773,7 +3843,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
     expect(
       await isDenied(() =>
         payload.findByID({
-          collection: 'sic-papers',
+          collection: 'meeting-papers',
           id: papersA,
           user: f.managerB,
           overrideAccess: false,
@@ -3781,7 +3851,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
       ),
     ).toBe(true)
     const { docs } = await payload.find({
-      collection: 'sic-papers',
+      collection: 'meeting-papers',
       user: f.managerA,
       draft: true,
       overrideAccess: false,
@@ -3790,7 +3860,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
     for (const user of [f.systemSync, f.noTenantManager])
       expect(
         await readsNothing(() =>
-          payload.find({ collection: 'sic-papers', user, overrideAccess: false }),
+          payload.find({ collection: 'meeting-papers', user, overrideAccess: false }),
         ),
       ).toBe(true)
   })
@@ -3802,7 +3872,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
       expect(
         await isDenied(() =>
           payload.create({
-            collection: 'sic-papers',
+            collection: 'meeting-papers',
             data: { tenant, meeting: meeting.b } as never,
             draft: true,
             user: f.managerA,
@@ -3870,7 +3940,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
 
   it('invariant 4 — anonymous reads published ones only, and no history', async () => {
     const { docs } = await payload.find({
-      collection: 'sic-papers',
+      collection: 'meeting-papers',
       draft: true,
       overrideAccess: false,
     })
@@ -3878,7 +3948,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
     expect(
       await isDenied(() =>
         payload.findVersions({
-          collection: 'sic-papers',
+          collection: 'meeting-papers',
           where: { parent: { equals: papersA } },
           user: f.managerA,
           overrideAccess: false,
@@ -3892,7 +3962,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
       expect(
         await isDenied(() =>
           payload.update({
-            collection: 'sic-papers',
+            collection: 'meeting-papers',
             id: papersA,
             data: { minutes: words('Unapproved'), _status: 'published' } as never,
             user: f.managerA,
@@ -3904,7 +3974,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
     expect(
       await isDenied(() =>
         payload.delete({
-          collection: 'sic-papers',
+          collection: 'meeting-papers',
           id: papersA,
           user: f.managerA,
           overrideAccess: false,
@@ -3918,19 +3988,19 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
     expect(sent.reviewState).toBe('submitted')
     // Moving the date meanwhile publishes the date and nothing else.
     await payload.update({
-      collection: 'sic-meetings',
+      collection: 'meetings',
       id: meeting.a,
-      data: { date: sicDay('01-07') },
+      data: { date: onDay('01-07') },
       user: f.managerA,
       overrideAccess: false,
     })
     expect((await live(papersA)).minutes ?? null).toBeNull()
 
-    const seen = await latestVersionToken(payload, 'sic-papers', papersA)
+    const seen = await latestVersionToken(payload, 'meeting-papers', papersA)
     expect(
       await approveDocument(
         await createLocalReq({ user: f.districtAdmin as never }, payload),
-        'sic-papers',
+        'meeting-papers',
         papersA,
         seen,
       ),
@@ -3943,7 +4013,7 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
       expect(
         await isDenied(() =>
           payload.delete({
-            collection: 'sic-meetings',
+            collection: 'meetings',
             id: meeting.a,
             user,
             overrideAccess: false,
@@ -3951,26 +4021,26 @@ describe('sic-papers — a meeting’s agenda and minutes, through approval', ()
         ),
       ).toBe(true)
     const bare = await payload.create({
-      collection: 'sic-meetings',
-      data: { tenant: f.tenantA, date: sicDay('05-05') } as never,
+      collection: 'meetings',
+      data: { tenant: f.tenantA, type: 'sic', date: onDay('05-05') } as never,
       user: f.managerA,
       overrideAccess: false,
     })
     await payload.create({
-      collection: 'sic-papers',
+      collection: 'meeting-papers',
       data: { tenant: f.tenantA, meeting: bare.id } as never,
       draft: true,
       user: f.managerA,
       overrideAccess: false,
     })
     await payload.delete({
-      collection: 'sic-meetings',
+      collection: 'meetings',
       id: bare.id,
       user: f.managerA,
       overrideAccess: false,
     })
     const { totalDocs } = await payload.find({
-      collection: 'sic-papers',
+      collection: 'meeting-papers',
       where: { meeting: { equals: bare.id } },
       draft: true,
       overrideAccess: true,

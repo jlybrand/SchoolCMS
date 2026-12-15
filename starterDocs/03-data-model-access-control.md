@@ -416,7 +416,7 @@ seam; an unused collection is maintenance.
 - The **school task forms** (Jason, 2026-12-11) — structured information a school keeps up to date
   itself, through approval: `school-leaders` (administrators), `report-cards` (the State Report Card
   address) and `contact-info` (phone, fax, email, address, office hours — in `settings` until
-  2026-12-15) — and `sic-papers`, an SIC meeting's agenda and minutes, many to a school (its DATE is `sic-meetings`, which a school posts without approval). Each is the ONE place its information is kept; pages read it. Unlike the two above, a
+  2026-12-15) — and `meeting-papers`, a meeting's agenda and minutes, many to a school (its DATE and type are `meetings`, which a school posts without approval; the district's own types are `meeting-types`). Each is the ONE place its information is kept; pages read it. Unlike the two above, a
   school-manager reads and changes their own, and cannot publish it.
 
 **How "per tenant" is expressed.** A Payload global is one document for the whole install, so

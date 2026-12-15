@@ -1807,3 +1807,22 @@ Tests: `tests/unit/figures.test.ts`, `tests/unit/blocks.test.ts`, `tests/unit/li
 Tests: `tests/unit/blocks.test.ts`, `tests/unit/admin/layout-diff.test.ts`,
 `tests/unit/components/blocks.test.tsx`; stories under `Blocks/HomeLead`, `Blocks/LeaderMessage`,
 `Blocks/NumbersBand`, `Blocks/QuickTiles`, `Blocks/Calendar`.
+
+## 37. The meeting sections (Jason, 2026-12-15)
+
+Two sections for an SIC, PTA or committee page. The DISTRICT's: neither is in `SCHOOL_BLOCKS`. What they
+show, a site keeps through its Meetings form (`04`, school task forms — meetings).
+
+- **Meeting dates** (`meetingDates`) — the dates to come of one type, soonest first. None → no section.
+- **Meetings** (`meetings`) — a panel a meeting, in calendar order, opening to Agenda and Minutes tabs; one
+  not approved yet says "Not posted yet." This school year's (from July 1), older ones behind "Show
+  earlier meetings". A meeting to come appears once its agenda is approved.
+- `meetingTypeFields` — SIC or PTA on a school's page, a district type on the district's, checked on
+  save against the page's site.
+- `listSiteMeetings` (`src/content/meetings.ts`) — this site's meetings of the type, with the APPROVED
+  agenda and minutes only. `datesToCome`, `meetingsToShow`, `schoolYearStart` (`src/lib/meetings.ts`).
+- `MeetingTabs` — the ARIA tabs pattern; without a script, both texts are shown one after the other.
+
+Tests: `tests/unit/lib/meetings.test.ts`, `tests/unit/blocks.test.ts`,
+`tests/unit/components/blocks.test.tsx`, `tests/unit/access/school-layout.test.ts`,
+`tests/integration/content-layer.test.ts`; stories `Blocks/MeetingDates`, `Blocks/Meetings`.

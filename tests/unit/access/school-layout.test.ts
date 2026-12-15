@@ -50,8 +50,9 @@ const columns = (id: string, cols: { id: string; heading?: string; content: unkn
 const ok = { ok: true }
 
 describe('SCHOOL_BLOCKS — the simple palette', () => {
-  it('leaves the Board of Trustees card to the district (Jason, 2026-12-15)', () => {
-    expect(SCHOOL_BLOCKS.has('boardCard')).toBe(false)
+  it('leaves the Board of Trustees card and the meeting sections to the district (Jason, 2026-12-15)', () => {
+    for (const block of ['boardCard', 'meetingDates', 'meetings'])
+      expect(SCHOOL_BLOCKS.has(block), block).toBe(false)
   })
 
   it('is Text, Button, Cards, Accordion, Divider, Image, Document list, Quick tiles, Principal’s message, School card and Numbers band — no layout, no other site’s data', () => {

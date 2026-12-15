@@ -8,6 +8,7 @@ import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
 import { embedProblem } from '@/lib/embed-url'
 import { linkFields } from '@/collections/fields/link'
+import { meetingTypeFields } from '@/collections/fields/meeting-type'
 import { heightField, widthField } from '@/collections/fields/section-look'
 import { libraryImageField } from '@/collections/fields/library-image'
 
@@ -954,6 +955,47 @@ export const numbersBandBlock: Block = {
   ],
 }
 
+/**
+ * The dates to come of one type of meeting (Jason, 2026-12-15), as the school adds them in its Meetings
+ * form. The DISTRICT's section — not in the school palette.
+ */
+export const meetingDatesBlock: Block = {
+  slug: 'meetingDates',
+  interfaceName: 'MeetingDatesBlockRow',
+  labels: { singular: 'Meeting dates', plural: 'Meeting dates' },
+  fields: [
+    ...meetingTypeFields,
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: {
+        description:
+          'Leave empty for "SIC meeting dates", or the type you chose. Past dates drop off by themselves; with none to come, the section is hidden.',
+      },
+    },
+  ],
+}
+
+/** Each meeting of one type with its agenda and minutes (Jason, 2026-12-15). The DISTRICT's section. */
+export const meetingsBlock: Block = {
+  slug: 'meetings',
+  interfaceName: 'MeetingsBlockRow',
+  labels: { singular: 'Meetings', plural: 'Meetings' },
+  fields: [
+    ...meetingTypeFields,
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: {
+        description:
+          'Leave empty for "SIC meetings", or the type you chose. Shows this school year’s; older ones are behind a button.',
+      },
+    },
+  ],
+}
+
 export const columnsBlock: Block = {
   slug: 'columns',
   interfaceName: 'ColumnsBlock',
@@ -1032,6 +1074,8 @@ export const blockLibrary: Block[] = [
   boardCardBlock,
   schoolCardBlock,
   numbersBandBlock,
+  meetingDatesBlock,
+  meetingsBlock,
   embedBlock,
   dividerBlock,
   columnsBlock,

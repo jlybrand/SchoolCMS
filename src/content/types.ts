@@ -875,6 +875,48 @@ export type ResolvedNumbersBandBlock = Omit<NumbersBandBlock, 'background'> & {
   figures: Figure[]
 }
 
+/** Which of a site's meetings a section shows: a school's SIC or PTA, or one of the district's own. */
+export type MeetingTypeRef = {
+  type: 'sic' | 'pta' | 'other'
+  /** The district's own type, when `other`. */
+  districtType: string | null
+}
+
+/** The dates to come of one type of meeting (Jason, 2026-12-15) — its SETTINGS. */
+export type MeetingDatesBlock = BlockBase &
+  MeetingTypeRef & { kind: 'meetingDates'; heading: string | null }
+
+/** One type of meeting, each with its agenda and minutes (Jason, 2026-12-15) — its SETTINGS. */
+export type MeetingsBlock = BlockBase &
+  MeetingTypeRef & { kind: 'meetings'; heading: string | null }
+
+/** "SIC", "PTA", or the district's own name for it — which, unlike the first two, is translated. */
+type NamedMeetingType = { typeName: string; ofDistrict: boolean }
+
+export type MeetingDate = {
+  id: string
+  /** `YYYY-MM-DD`, for `<time datetime>`. */
+  iso: string
+  /** "Wednesday, January 6, 2027", in the reader's language. */
+  label: string
+}
+
+/** A meeting with what the district has APPROVED of it; an empty text is not posted yet. */
+export type MeetingRecord = MeetingDate & { agenda: RichText; minutes: RichText }
+
+export type ResolvedMeetingDatesBlock = BlockBase &
+  NamedMeetingType & { kind: 'meetingDates'; heading: string | null; dates: MeetingDate[] }
+
+export type ResolvedMeetingsBlock = BlockBase &
+  NamedMeetingType & {
+    kind: 'meetings'
+    heading: string | null
+    /** This school year's, in calendar order. */
+    current: MeetingRecord[]
+    /** The older ones, behind a button. */
+    earlier: MeetingRecord[]
+  }
+
 /** The Board card's links (Jason, 2026-12-15) — each one's words are the platform's. */
 export type BoardCardLinkKind = 'agendas' | 'boardMembers' | 'watchMeetings'
 
@@ -957,6 +999,8 @@ export type PageBlock =
   | BoardCardBlock
   | SchoolCardBlock
   | NumbersBandBlock
+  | MeetingDatesBlock
+  | MeetingsBlock
   | ColumnsBlock
 
 /**
@@ -981,6 +1025,8 @@ export type ResolvedPageBlock =
       | BoardCardBlock
       | SchoolCardBlock
       | NumbersBandBlock
+      | MeetingDatesBlock
+      | MeetingsBlock
       | ColumnsBlock
     >
   | ResolvedFeedBlock
@@ -994,6 +1040,8 @@ export type ResolvedPageBlock =
   | ResolvedBoardCardBlock
   | ResolvedSchoolCardBlock
   | ResolvedNumbersBandBlock
+  | ResolvedMeetingDatesBlock
+  | ResolvedMeetingsBlock
   | ResolvedColumnsBlock
 
 /**

@@ -23,7 +23,7 @@ const NEW_LABEL: Record<QueueItem['noun'], string> = {
   'list of administrators': 'New list',
   'state report card': 'New',
   'contact information': 'New',
-  'SIC meeting': 'New',
+  meeting: 'New',
 }
 
 /**

@@ -1,0 +1,88 @@
+/*
+ * Meetings (Jason, 2026-12-15) — see `Meetings.tsx`. Tokens only; logical properties only (rule 5). The
+ * panels are the Accordion's look; the marker is the browser's, which follows the writing direction.
+ */
+.meetings {
+  margin-block-start: var(--space-md);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.meeting {
+  border-block-end: 1px solid var(--color-border);
+}
+
+.summary {
+  padding-block: var(--space-md);
+  cursor: pointer;
+}
+
+.summary:focus-visible,
+.earlierButton:focus-visible,
+.tab:focus-visible,
+.panel:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.summary > * {
+  display: inline;
+}
+
+.inside {
+  padding-block-end: var(--space-lg);
+  padding-inline-start: var(--space-lg);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-block-end: var(--space-md);
+  border-block-end: 1px solid var(--color-border);
+}
+
+/* The open one by its weight and the bar under it, never color alone (1.4.1). */
+.tab {
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-md);
+  border: 0;
+  border-block-end: 4px solid transparent;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab:hover {
+  border-block-end-color: var(--color-border-strong);
+}
+
+.tab[aria-selected='true'] {
+  border-block-end-color: var(--color-brand-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.plainLabel {
+  margin-block: var(--space-md) var(--space-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.none {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.earlier {
+  margin-block-start: var(--space-lg);
+}
+
+/* A button to look at, and to the keyboard one already. */
+.earlierButton {
+  inline-size: fit-content;
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}

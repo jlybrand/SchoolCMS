@@ -29,7 +29,7 @@ import type { SchoolFormCollection } from '@/lib/school-forms'
  * A SCHOOL TASK FORM's collection (Jason, 2026-12-11; shared from 2026-12-15): what every one has,
  * so the next form is its own fields and its words.
  *
- * ONE RECORD PER SCHOOL, unless the form has a LIST (`list`: SIC meetings, 2026-12-15) — a per-tenant "global" (`isGlobal` in src/payload.config.ts, as `navigation`
+ * ONE RECORD PER SCHOOL, unless the form has a LIST (`list`: meetings, 2026-12-15) — a per-tenant "global" (`isGlobal` in src/payload.config.ts, as `navigation`
  * and `settings` are). The manager's task opens it (`SchoolFormView`); the district opens any
  * school's through "Which site?" (`SITE_RECORDS`).
  *

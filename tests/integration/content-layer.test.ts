@@ -1990,3 +1990,100 @@ describe('contact information — its own record, then what Site settings held',
     }
   })
 })
+
+/**
+ * Meetings on a page (Jason, 2026-12-15): this site's, of the section's type; agendas and minutes only
+ * once the district has approved them.
+ */
+describe('resolvePageBlocks — meeting dates, and meetings', () => {
+  const words = (text: string) => ({
+    root: {
+      type: 'root',
+      format: '',
+      indent: 0,
+      version: 1,
+      direction: 'ltr',
+      children: [
+        {
+          type: 'paragraph',
+          format: '',
+          indent: 0,
+          version: 1,
+          direction: 'ltr',
+          children: [
+            { type: 'text', text, format: 0, style: '', mode: 'normal', detail: 0, version: 1 },
+          ],
+        },
+      ],
+    },
+  })
+  const block = (kind: 'meetingDates' | 'meetings', type: 'sic' | 'pta' = 'sic') => ({
+    kind,
+    id: kind,
+    heading: null,
+    type,
+    districtType: null,
+  })
+
+  it('this site’s of this type, never a draft agenda, nor another school’s', async () => {
+    const tenantA = (await getTenantByHostname('a.localhost'))!
+    const tenantB = (await getTenantByHostname('b.localhost'))!
+    const add = (tenant: Tenant, type: string, day: string) =>
+      payload.create({
+        collection: 'meetings',
+        data: { tenant: Number(tenant.id), type, date: `${day}T12:00:00.000Z` } as never,
+        overrideAccess: true,
+      })
+    const past = await add(tenantA, 'sic', '2026-11-11')
+    await add(tenantA, 'sic', '2027-01-06')
+    await add(tenantA, 'pta', '2027-01-07')
+    await add(tenantB, 'sic', '2027-01-08')
+    const papers = await payload.create({
+      collection: 'meeting-papers',
+      data: {
+        tenant: Number(tenantA.id),
+        meeting: past.id,
+        agenda: words('Budget'),
+        _status: 'published',
+      } as never,
+      user: fixtures.districtAdmin,
+      overrideAccess: false,
+    })
+    await payload.update({
+      collection: 'meeting-papers',
+      id: papers.id,
+      data: { minutes: words('Not approved yet') } as never,
+      draft: true,
+      user: fixtures.districtAdmin,
+      overrideAccess: false,
+    })
+    const resolve = (tenant: Tenant, blocks: unknown[], locale: 'en' | 'es' = 'en') =>
+      resolvePageBlocks({ tenant, locale }, blocks as never, {
+        serverUrl: '',
+        today: '2026-12-15',
+      })
+    try {
+      const [dates, meetings] = await resolve(tenantA, [block('meetingDates'), block('meetings')])
+      expect(dates).toMatchObject({
+        typeName: 'SIC',
+        dates: [{ iso: '2027-01-06', label: 'Wednesday, January 6, 2027' }],
+      })
+      expect(meetings).toMatchObject({
+        current: [{ iso: '2026-11-11', minutes: [] }],
+        earlier: [],
+      })
+      expect(JSON.stringify(meetings)).toContain('Budget')
+      expect(JSON.stringify(meetings)).not.toContain('Not approved yet')
+
+      const [pta] = await resolve(tenantA, [block('meetingDates', 'pta')])
+      expect(pta).toMatchObject({ dates: [{ iso: '2027-01-07' }] })
+      const [spanish] = await resolve(tenantA, [block('meetingDates')], 'es')
+      expect(spanish).toMatchObject({ dates: [{ label: 'miércoles, 6 de enero de 2027' }] })
+      // Nothing of that type there: no section, so no heading over nothing.
+      expect(await resolve(tenantB, [block('meetings'), block('meetingDates', 'pta')])).toEqual([])
+    } finally {
+      for (const collection of ['meeting-papers', 'meetings'] as const)
+        await payload.delete({ collection, where: { id: { exists: true } }, overrideAccess: true })
+    }
+  })
+})

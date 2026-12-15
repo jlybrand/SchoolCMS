@@ -3,7 +3,7 @@ import { relationshipIdOf, tenantIdOf } from '@/access/predicates'
 import { languagesChangeSummary, turnedOnFrom } from '@/lib/languages'
 import { LOCALE_NAMES } from '@/lib/locales'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
-import { meetingDay, meetingTitle } from '@/lib/sic-meetings'
+import { meetingDay, meetingTitle } from '@/lib/meetings'
 
 /**
  * Which audit entries a write produces (`04` §8, `03` §7, `09` §6). Pure; the hooks in
@@ -124,7 +124,7 @@ const REVIEWED: Readonly<Record<string, string>> = {
   'school-leaders': 'Administrators',
   'report-cards': 'State report card',
   'contact-info': 'Contact information',
-  'sic-papers': 'SIC agenda and minutes',
+  'meeting-papers': 'Agenda and minutes',
 }
 
 /** The actions that put a version live — the rows of a page's History (2026-11-12). */
@@ -264,7 +264,7 @@ export const auditEntries = (input: AuditInput): AuditEntry[] => {
   if (input.collection === 'users') return forUser(input)
   if (input.collection === 'alerts') return forAlert(input)
   if (input.collection === 'resources') return forResource(input)
-  if (input.collection === 'sic-meetings') return forSicMeeting(input)
+  if (input.collection === 'meetings') return forMeeting(input)
   if (input.collection === 'translation-verifications') return forVerification(input)
   if (input.collection === 'languages') return forLanguages(input)
   return []
@@ -340,10 +340,10 @@ const forResource = (input: AuditInput): AuditEntry[] => {
 }
 
 /**
- * An SIC meeting's date (Jason, 2026-12-15): a school posts its own with no approval, so the log is how
+ * A meeting's date (Jason, 2026-12-15): a school posts its own with no approval, so the log is how
  * the district sees one added, moved or removed. A save that changes nothing is not an entry.
  */
-const forSicMeeting = (input: AuditInput): AuditEntry[] => {
+const forMeeting = (input: AuditInput): AuditEntry[] => {
   const doc = input.operation === 'delete' ? (input.doc ?? input.previous) : input.doc
   if (!doc) return []
   const now = meetingDay(doc.date)
@@ -351,7 +351,7 @@ const forSicMeeting = (input: AuditInput): AuditEntry[] => {
   if (input.operation === 'update' && was === now) return []
   return [
     entry(input, doc, input.operation === 'delete' ? 'delete' : 'publish', {
-      documentTitle: meetingTitle(doc.date, null),
+      documentTitle: text(doc.title) || meetingTitle(doc.date),
       tenant: tenantIdOf(doc.tenant as never),
       ...(was && now ? { summary: `Moved from ${was} to ${now}` } : {}),
     }),

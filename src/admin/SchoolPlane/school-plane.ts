@@ -290,7 +290,7 @@ export const schoolEditPath = (
     | 'school-leaders'
     | 'report-cards'
     | 'contact-info'
-    | 'sic-papers',
+    | 'meeting-papers',
   id: number | string,
 ): string => `/admin/collections/${collection}/${String(id)}`
 

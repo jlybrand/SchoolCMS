@@ -349,6 +349,8 @@ const KINDS: Record<string, string> = {
   boardCard: 'Board of Trustees card',
   schoolCard: 'School card',
   numbersBand: 'Numbers band',
+  meetingDates: 'Meeting dates',
+  meetings: 'Meetings',
 }
 
 type Section = Record<string, unknown>
@@ -501,7 +503,7 @@ export const diffPost = (live: Doc | null, proposed: Doc): PageDiff =>
   diffFields(POST_FIELDS, live, proposed)
 
 /**
- * An SIC meeting's papers (Jason, 2026-12-15): the lines of the agenda and the minutes that changed, so
+ * A meeting's papers (Jason, 2026-12-15): the lines of the agenda and the minutes that changed, so
  * minutes added to a meeting read as just that. The day is in the title: it is the meeting's, which
  * the school sets without approval.
  */

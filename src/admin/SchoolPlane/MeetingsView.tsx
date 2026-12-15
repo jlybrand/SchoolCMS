@@ -5,11 +5,11 @@ import type { AdminViewServerProps } from 'payload'
 
 import { isDistrictAdmin, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import type { MeetingRow } from '@/lib/sic-meetings'
+import type { MeetingRow } from '@/lib/meetings'
 
 import { NewMeetingForm } from './NewMeetingForm'
 import { RemoveMeetingButton } from './RemoveMeetingButton'
-import { formsOfSchool, listMeetings } from './school-data'
+import { districtSite, formsOfSchool, listMeetings, meetingTypesOf } from './school-data'
 import styles from './SchoolPlane.module.css'
 
 /** Where a meeting's agenda and minutes stand, in the school plane's words. */
@@ -21,34 +21,50 @@ const PAPERS: Record<NonNullable<MeetingRow['papers']>, string> = {
 }
 
 /**
- * "Update SIC meetings" (`/admin/sic-meetings`; Jason, 2026-12-15). THE DATES COME FIRST, and need no
- * approval: added one after another at the top, each is live at once. Below, the school's meetings,
- * newest first, with where each one's agenda and minutes stand; a meeting opens to add them, and
- * those go through approval.
+ * "Update meetings" (`/admin/meetings`; Jason, 2026-12-15). THE DATES COME FIRST, and need no approval:
+ * added one after another at the top, each is live at once. Below, the site's meetings in calendar order,
+ * with where each one's agenda and minutes stand; a meeting opens to add them, and a school's go
+ * through approval.
  *
- * One school per manager (Jason, 2026-11-18).
+ * A school's are its SIC and PTA meetings (one school per manager — Jason, 2026-11-18). The district
+ * gets the same screen for ITS OWN, of the types it added; every school's are in the ordinary list.
  */
-export const SicMeetingsView = async ({ initPageResult }: AdminViewServerProps) => {
+export const MeetingsView = async ({ initPageResult }: AdminViewServerProps) => {
   const { req } = initPageResult
   const user = req.user as AuthUser | null
   if (!user) redirect('/admin/login')
-  if (isDistrictAdmin(user)) redirect('/admin/collections/sic-meetings')
 
-  const school = tenantIdsFor(user)[0] ?? null
-  if (school === null || !(await formsOfSchool(req.payload, school)).has('sicMeetings'))
-    redirect('/admin')
+  const district = isDistrictAdmin(user)
+  const site = district ? await districtSite(req) : (tenantIdsFor(user)[0] ?? null)
+  if (site === null) redirect('/admin')
+  if (!district && !(await formsOfSchool(req.payload, site)).has('meetings')) redirect('/admin')
 
-  const meetings = await listMeetings(req)
+  const [meetings, types] = await Promise.all([
+    listMeetings(req, site),
+    meetingTypesOf(req, district),
+  ])
   const has = (there: boolean) => (there ? 'Added' : 'Not yet')
 
   return (
     <Gutter>
-      <div className={styles.view} id="sic-meetings">
+      <div className={styles.view} id="meetings">
         <p className={styles.back}>
           <Link href="/admin">Back to start</Link>
         </p>
-        <h1 className={styles.title}>SIC meetings</h1>
-        <NewMeetingForm dates={meetings.map((m) => m.date)} school={school} />
+        <h1 className={styles.title}>{district ? 'The district’s meetings' : 'Meetings'}</h1>
+        {types.length === 0 ? (
+          <p className={styles.empty}>
+            First, <Link href="/admin/collections/meeting-types/create">add a type of meeting</Link>
+            , like “Calendar committee”.
+          </p>
+        ) : (
+          <NewMeetingForm
+            district={district}
+            meetings={meetings.map(({ date, kind }) => ({ date, kind }))}
+            site={site}
+            types={types}
+          />
+        )}
         <h2 className={styles.subtitle}>Your meetings</h2>
         {meetings.length === 0 ? (
           <p className={styles.empty}>None yet. Add your first date above.</p>
@@ -59,6 +75,7 @@ export const SicMeetingsView = async ({ initPageResult }: AdminViewServerProps) 
               <thead>
                 <tr>
                   <th scope="col">Meeting</th>
+                  <th scope="col">Type</th>
                   <th scope="col">Agenda</th>
                   <th scope="col">Minutes</th>
                   <th scope="col">Status</th>
@@ -69,18 +86,27 @@ export const SicMeetingsView = async ({ initPageResult }: AdminViewServerProps) 
                   <tr key={meeting.id}>
                     <th scope="row">
                       {/* Not prefetched: opening it makes its papers the first time. */}
-                      <Link href={`/admin/sic-papers?meeting=${meeting.id}`} prefetch={false}>
+                      <Link href={`/admin/meeting-papers?meeting=${meeting.id}`} prefetch={false}>
                         {meeting.day}
                       </Link>
                     </th>
+                    <td>{meeting.type}</td>
                     <td>{has(meeting.agenda)}</td>
                     <td>{has(meeting.minutes)}</td>
                     <td>
                       {meeting.papers ? (
-                        PAPERS[meeting.papers]
+                        district && meeting.papers === 'writing' ? (
+                          'Not published yet'
+                        ) : (
+                          PAPERS[meeting.papers]
+                        )
                       ) : (
                         <>
-                          Date only. <RemoveMeetingButton day={meeting.day} id={meeting.id} />
+                          Date only.{' '}
+                          <RemoveMeetingButton
+                            day={`${meeting.type}, ${meeting.day}`}
+                            id={meeting.id}
+                          />
                         </>
                       )}
                     </td>

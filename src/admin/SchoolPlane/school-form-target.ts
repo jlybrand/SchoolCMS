@@ -11,7 +11,7 @@ import { SCHOOL_FORMS, type SchoolFormKey } from '@/lib/school-forms'
  *   - A manager whose site has it off, or with no school: home. Nobody is shown a form their site
  *     has not turned on.
  *   - The district: "Which site?", as the side menu asks.
- *   - A form of many records (SIC meetings, 2026-12-15) opens a list instead, for both.
+ *   - A form of many records (meetings, 2026-12-15) opens its own screen, for both.
  */
 export type SchoolFormTarget = { go: string } | { create: string }
 
@@ -32,7 +32,7 @@ export const schoolFormTarget = (
   },
 ): SchoolFormTarget => {
   const form = schoolFormOf(key)
-  // Many records (SIC meetings): its own screen, which sends the district to its list.
+  // Many records (meetings): its own screen, for the district's own meetings too.
   if (district) return { go: form.chooser === null ? form.task.href : chooseSiteHref(form.chooser) }
   if (school === null || !formOn) return { go: '/admin' }
   if (form.chooser === null) return { go: form.task.href }

@@ -27,6 +27,9 @@ import type {
   BoardCardBlock,
   SchoolCardBlock,
   NumbersBandBlock,
+  MeetingDatesBlock,
+  MeetingsBlock,
+  MeetingTypeRef,
   TileIcon,
   StaffListColumns,
   FeedBlock,
@@ -510,6 +513,24 @@ const toNumbersBand = (row: Row, index: number): NumbersBandBlock => ({
   ...heightOf(row.height),
 })
 
+/** Which meetings (Jason, 2026-12-15); null when nobody has chosen, and the section is dropped. */
+const meetingTypeOf = (row: Row): MeetingTypeRef | null => {
+  const type = row.meetingType
+  if (type === 'sic' || type === 'pta') return { type, districtType: null }
+  const districtType = fileOf(row.districtType)
+  return type === 'other' && districtType !== null ? { type, districtType } : null
+}
+
+const toMeetingDates = (row: Row, index: number): MeetingDatesBlock | null => {
+  const type = meetingTypeOf(row)
+  return type && { kind: 'meetingDates', id: idOf(row, index), heading: str(row.heading), ...type }
+}
+
+const toMeetings = (row: Row, index: number): MeetingsBlock | null => {
+  const type = meetingTypeOf(row)
+  return type && { kind: 'meetings', id: idOf(row, index), heading: str(row.heading), ...type }
+}
+
 /** At most this many columns are rendered; the schema allows no more. */
 const MAX_COLUMNS = 3
 
@@ -553,6 +574,8 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   boardCard: toBoardCard,
   schoolCard: toSchoolCardBlock,
   numbersBand: toNumbersBand,
+  meetingDates: toMeetingDates,
+  meetings: toMeetings,
   columns: toColumns,
 }
 

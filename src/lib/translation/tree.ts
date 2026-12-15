@@ -1,4 +1,5 @@
 import type {
+  MeetingRecord,
   EventOccurrence,
   ImageAsset,
   MenuLink,
@@ -218,6 +219,27 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
             label: fn(figure.label),
           })),
         }
+      case 'meetingDates':
+        // The dates are already in the reader's language; SIC and PTA are names.
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          typeName: block.ofDistrict ? fn(block.typeName) : block.typeName,
+        }
+      case 'meetings': {
+        const said = (meeting: MeetingRecord): MeetingRecord => ({
+          ...meeting,
+          agenda: mapRichText(meeting.agenda, fn),
+          minutes: mapRichText(meeting.minutes, fn),
+        })
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          typeName: block.ofDistrict ? fn(block.typeName) : block.typeName,
+          current: block.current.map(said),
+          earlier: block.earlier.map(said),
+        }
+      }
       case 'quickTiles':
         // The words on each tile; addresses and icons are not words.
         return {

@@ -918,29 +918,35 @@ Tests: `tests/unit/lib/contact-info.test.ts`, `defer-section-validation`, `schoo
 `page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts` (every invariant),
 `content-layer.test.ts` (draft, approved, the fallback, the move); `tests/e2e/school-forms.spec.ts`.
 
-## 23. School task forms — SIC meetings, the form (Jason, 2026-12-15)
+## 23. School task forms — meetings, the form (Jason, 2026-12-15)
 
-The fourth form: "Update SIC meetings". **Dates need no approval; agendas and minutes do** (Jason), so
+The fourth form: "Update meetings". **Dates need no approval; agendas and minutes do** (Jason), so
 they are TWO records, and neither can carry the other. The page section that shows them, and the
 reminder for missing minutes, are the next slice.
 
-| Piece                                                               | Does                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SicMeetings` (`sic-meetings`)                                      | A meeting's DATE and nothing else. No drafts: live when saved. A school adds, moves and removes its own (`src/access/sic-meetings.ts`, the second exception to CLAUDE.md rule 3, after events); the activity log shows each |
-| `oneMeetingADay`, `keepMeetingWithPapers` (`hooks/sic-meetings.ts`) | One a day for a school, kept at noon UTC; a date with an agenda or minutes is not removed                                                                                                                                   |
-| `SicPapers` (`sic-papers`)                                          | `schoolForm` with `list`: one meeting's agenda and minutes. `meeting` is set once. Titled by its meeting's day, read fresh (`freshTitle`)                                                                                   |
-| `SCHOOL_FORMS` with `chooser: null`                                 | Many records to a school: no "Which site?"; the district uses the ordinary lists under "Site"                                                                                                                               |
-| `SicMeetingsView` (`/admin/sic-meetings`)                           | The manager's screen: `NewMeetingForm` (dates, one after another), the table, `RemoveMeetingButton` for a bare date                                                                                                         |
-| `SicPapersView` (`/admin/sic-papers?meeting=`)                      | Opens a meeting's papers, made empty the first time, as the user                                                                                                                                                            |
-| `MeetingDateField`                                                  | The date on top of the papers' form, saved by itself, at once                                                                                                                                                               |
-| `textFilesAreThisSites`                                             | A link or image in the words is this school's own file                                                                                                                                                                      |
-| `diffPapers`                                                        | The queue: the lines of the agenda and minutes that changed                                                                                                                                                                 |
+| Piece                                                               | Does                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Meetings` (`meetings`)                                             | A meeting's DATE and TYPE, nothing else. No drafts: live when saved. A school adds, moves and removes its own (`src/access/meetings.ts`, the second exception to CLAUDE.md rule 3, after events); the activity log shows each |
+| `meetingFitsItsSite`, `keepMeetingWithPapers` (`hooks/meetings.ts`) | A type that fits the site, and one a day of each type, kept at noon UTC; a date with an agenda or minutes is not removed                                                                                                      |
+| `MeetingPapers` (`meeting-papers`)                                  | `schoolForm` with `list`: one meeting's agenda and minutes. `meeting` is set once. Titled by its meeting's day, read fresh (`freshTitle`)                                                                                     |
+| `SCHOOL_FORMS` with `chooser: null`                                 | Many records to a school: no "Which site?"; the district uses the ordinary lists under "Site"                                                                                                                                 |
+| `MeetingsView` (`/admin/meetings`)                                  | The manager's screen: `NewMeetingForm` (dates, one after another), the table, `RemoveMeetingButton` for a bare date                                                                                                           |
+| `MeetingPapersView` (`/admin/meeting-papers?meeting=`)              | Opens a meeting's papers, made empty the first time, as the user                                                                                                                                                              |
+| `MeetingDateField`                                                  | The date on top of the papers' form, saved by itself, at once                                                                                                                                                                 |
+| `textFilesAreThisSites`                                             | A link or image in the words is this school's own file                                                                                                                                                                        |
+| `diffPapers`                                                        | The queue: the lines of the agenda and minutes that changed                                                                                                                                                                   |
 
 A school takes an agenda or minutes down by clearing the text and sending that for approval.
+
+**Types** (Jason): a school's meetings are SIC or PTA (`SCHOOL_MEETING_TYPES`), which work alike. The
+district adds its own (`meeting-types`, "Site" → Meeting types) for ITS OWN meetings only; a school never
+sees them, and they are refused on a school's site. A type in use is not removed; renamed, its
+meetings follow. `MeetingsView` is the district's screen too, reached from the Meetings list
+(`DistrictMeetingsLink`).
 
 **The activity log now has the school forms.** Their audit hook ran from the first one, but `audit.ts`
 knew only pages, posts and events and dropped them (found 2026-12-15).
 
-Tests: `tests/unit/lib/sic-meetings.test.ts`, `audit-school-forms`, `school-forms`, `school-form-target`,
+Tests: `tests/unit/lib/meetings.test.ts`, `audit-school-forms`, `school-forms`, `school-form-target`,
 `page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts` (dates: own school only,
 and no words kept; papers: every invariant); `tests/e2e/school-forms.spec.ts`.

@@ -15,17 +15,17 @@ import {
  * moves to the forms one at a time, keeping today's workflow until then.
  */
 describe('SCHOOL_FORMS', () => {
-  it('the administrators, the state report card, contact information, SIC meetings (Jason, 2026-12-15)', () => {
+  it('the administrators, the state report card, contact information, meetings (Jason, 2026-12-15)', () => {
     expect(SCHOOL_FORMS.map((form) => form.key)).toEqual([
       'administrators',
       'reportCard',
       'contactInfo',
-      'sicMeetings',
+      'meetings',
     ])
     expect(SCHOOL_FORMS[3]?.task).toEqual({
-      label: 'Update SIC meetings',
-      description: 'Add a School Improvement Council meeting, its agenda or its minutes.',
-      href: '/admin/sic-meetings',
+      label: 'Update meetings',
+      description: 'Add your SIC and PTA meeting dates, their agendas and their minutes.',
+      href: '/admin/meetings',
     })
     expect(SCHOOL_FORMS[2]?.task).toEqual({
       label: 'Update contact information',
@@ -79,7 +79,7 @@ describe('allFormsOn — "Select all"', () => {
       administrators: true,
       reportCard: true,
       contactInfo: true,
-      sicMeetings: true,
+      meetings: true,
     })
   })
 })
@@ -87,7 +87,7 @@ describe('allFormsOn — "Select all"', () => {
 describe('schoolFormTitle — a record with no title anyone typed', () => {
   it('is called by its form; a meeting has its own title, its day', () => {
     expect(schoolFormTitle('contact-info')).toBe('Contact information')
-    expect(schoolFormTitle('sic-papers')).toBeNull()
+    expect(schoolFormTitle('meeting-papers')).toBeNull()
     expect(schoolFormTitle('pages')).toBeNull()
   })
 })

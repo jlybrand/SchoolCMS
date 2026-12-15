@@ -10,7 +10,7 @@ import { auditEntries } from '@/lib/audit'
 const user = { id: 7, email: 'office@example.org' }
 
 describe('auditEntries — the school task forms', () => {
-  it.each(['school-leaders', 'report-cards', 'contact-info', 'sic-papers'])(
+  it.each(['school-leaders', 'report-cards', 'contact-info', 'meeting-papers'])(
     '%s: sent, then approved, then removed',
     (collection) => {
       const doc = { id: 3, tenant: 5, title: 'A record — School A' }
@@ -36,11 +36,16 @@ describe('auditEntries — the school task forms', () => {
   )
 })
 
-describe('auditEntries — an SIC meeting’s date, which skips approval', () => {
-  const on = (date: string) => ({ id: 4, tenant: 5, date })
+describe('auditEntries — a meeting’s date, which skips approval', () => {
+  const on = (date: string, day = '') => ({
+    id: 4,
+    tenant: 5,
+    date,
+    title: day && `SIC meeting, ${day}`,
+  })
   const log = (operation: 'create' | 'update' | 'delete', previous: object | null, doc: object) =>
     auditEntries({
-      collection: 'sic-meetings',
+      collection: 'meetings',
       operation,
       previous: previous as never,
       doc: doc as never,
@@ -48,7 +53,7 @@ describe('auditEntries — an SIC meeting’s date, which skips approval', () =>
     })
 
   it('added, moved and removed, each by its day', () => {
-    const jan = on('2027-01-06T12:00:00.000Z')
+    const jan = on('2027-01-06T12:00:00.000Z', 'January 6, 2027')
     expect(log('create', null, jan)).toMatchObject([
       { action: 'publish', documentTitle: 'SIC meeting, January 6, 2027', tenant: '5' },
     ])
