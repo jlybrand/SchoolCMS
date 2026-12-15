@@ -1759,3 +1759,23 @@ Tests: `tests/unit/admin/leaders-diff.test.ts`, `tests/unit/content/school-leade
 `Blocks/LeaderMessage`.
 
 The photo behind sits wholly inside the band (Jason, 2026-12-15), no longer partly past its edge (§32).
+
+## 35. The numbers band — Bold Plus step 4 (Jason, 2026-12-15)
+
+In `SCHOOL_BLOCKS`: a school places it and chooses its photo; the district keeps the figures.
+
+- `settings.figures` — up to eight: the number as typed ("26,000", "$41 million"), its words, an icon
+  (`FIGURE_ICONS`, or none), chosen by picture and topic (`FigureIconField`, `FIGURE_ICON_GROUPS`).
+- `numbersBandBlock` — heading (empty → "By the numbers") and a library photo, optional.
+- `getFigures` (`src/content/settings.ts`) → `toFigures` (`src/content/figures.ts`) — this site's row
+  only; a figure without its number or its words dropped; none → no band.
+- `NumbersBand` (`src/blocks/NumbersBand/`) — edge to edge, white words; the photo covers the band under
+  `--brand-overlay`. In a Columns column, a rounded panel. `globals.css` clips `main` sideways and, when
+  the band is last, closes the gap above the footer (`data-full-band`).
+- `SiteIcon` (`src/components/SiteIcon/`) — the tiles' icons and the figures', one set.
+- File uses count its photo; translation covers the heading, the words, and a number only when it
+  has letters in it.
+
+Tests: `tests/unit/figures.test.ts`, `tests/unit/blocks.test.ts`, `tests/unit/lib/file-uses.test.ts`,
+`tests/unit/translation/tree.test.ts`, `tests/unit/access/school-layout.test.ts`,
+`tests/integration/content-layer.test.ts`; stories `Blocks/NumbersBand` under the axe gate.

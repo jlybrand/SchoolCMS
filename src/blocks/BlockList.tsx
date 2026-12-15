@@ -18,6 +18,7 @@ import { PrincipalMessage } from './PrincipalMessage'
 import { QuickTiles } from './QuickTiles'
 import { LibraryImage } from './LibraryImage'
 import { NewsFeed } from './NewsFeed'
+import { NumbersBand } from './NumbersBand'
 import { SchoolCard } from './SchoolCard'
 import { RichTextBlock } from './RichTextBlock'
 import { DocumentList } from './DocumentList'
@@ -134,6 +135,8 @@ const Block = ({
       return <BoardCard baseLevel={baseLevel} block={block} />
     case 'schoolCard':
       return <SchoolCard baseLevel={baseLevel} block={block} />
+    case 'numbersBand':
+      return <NumbersBand baseLevel={baseLevel} block={block} />
     case 'quickTiles':
       return <QuickTiles block={block} inMenu={block.id === menuTilesId} />
     case 'staffList':

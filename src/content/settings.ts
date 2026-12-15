@@ -10,10 +10,11 @@ import { engineFromEnv } from '@/lib/translation/engine'
 import { isSitePath } from '@/lib/href'
 import { localizedPath } from '@/lib/locales'
 
+import { toFigures } from './figures'
 import { listPagePathIndex } from './pages'
 import { cardLinksToPages, toSchoolCard } from './school-card'
 import { toSiteSettings } from './site-settings'
-import type { ContentContext, SchoolCard, SiteSettings } from './types'
+import type { ContentContext, Figure, SchoolCard, SiteSettings } from './types'
 
 /**
  * Settings lookup (`03` §5).
@@ -48,6 +49,19 @@ export const getSettings = async (ctx: Pick<ContentContext, 'tenant'>): Promise<
   })
 
   return { ...toSiteSettings(docs[0]), enabledLocales: await getServedLocales() }
+}
+
+/** The site's figures for its numbers band (Jason, 2026-12-15); empty when none are filled in. */
+export const getFigures = async (ctx: ContentContext): Promise<Figure[]> => {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.find({
+    collection: 'settings',
+    where: { tenant: { equals: ctx.tenant.id } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return toFigures(docs[0])
 }
 
 /**

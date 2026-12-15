@@ -1824,3 +1824,40 @@ describe('resolvePageBlocks — school card', () => {
     }
   })
 })
+
+/** The numbers band (Jason, 2026-12-15): THIS site's figures from Site settings; none, no band. */
+describe('resolvePageBlocks — numbers band', () => {
+  it("shows this site's figures, never another's", async () => {
+    const tenantA = await getTenantByHostname('a.localhost')
+    const tenantB = await getTenantByHostname('b.localhost')
+    const band = { kind: 'numbersBand' as const, id: 'nb', heading: null, background: null }
+    const { docs } = await payload.find({
+      collection: 'settings',
+      where: { tenant: { equals: Number(tenantA!.id) } },
+      depth: 0,
+      overrideAccess: true,
+    })
+    const save = (figures: object[]) =>
+      payload.update({
+        collection: 'settings',
+        id: docs[0]!.id,
+        data: { figures } as never,
+        user: fixtures.districtAdmin,
+        overrideAccess: false,
+      })
+    await save([{ value: '812', label: 'students', icon: 'people' }])
+    try {
+      const resolve = (tenant: Tenant) =>
+        resolvePageBlocks({ tenant, locale: 'en' }, [band], { serverUrl: '' })
+      expect(await resolve(tenantA!)).toEqual([
+        {
+          ...band,
+          figures: [{ id: expect.any(String), value: '812', label: 'students', icon: 'people' }],
+        },
+      ])
+      expect(await resolve(tenantB!)).toEqual([])
+    } finally {
+      await save([])
+    }
+  })
+})

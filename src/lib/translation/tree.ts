@@ -207,6 +207,17 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
           heading: opt(block.heading, fn),
           officeHours: block.officeHours.map((line) => fn(line)),
         }
+      case 'numbersBand':
+        // "$41 million" has words in it; "26,000" is the same in every language we serve.
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          figures: block.figures.map((figure) => ({
+            ...figure,
+            value: /\p{L}/u.test(figure.value) ? fn(figure.value) : figure.value,
+            label: fn(figure.label),
+          })),
+        }
       case 'quickTiles':
         // The words on each tile; addresses and icons are not words.
         return {

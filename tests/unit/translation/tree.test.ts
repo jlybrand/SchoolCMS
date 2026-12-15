@@ -260,6 +260,28 @@ describe('mapPageBlocks', () => {
   })
 })
 
+describe('mapPageBlocks — the numbers band (Jason, 2026-12-15)', () => {
+  it('its words, and a figure only when it has words: "$41 million" but never "26,000"', () => {
+    const { seen, fn } = collect()
+    mapPageBlocks(
+      [
+        {
+          kind: 'numbersBand',
+          id: 'n',
+          heading: 'By the numbers',
+          background: null,
+          figures: [
+            { id: 'a', value: '26,000', label: 'students', icon: 'people' },
+            { id: 'b', value: '$41 million', label: 'in scholarships', icon: null },
+          ],
+        },
+      ],
+      fn,
+    )
+    expect(seen).toEqual(['By the numbers', 'students', '$41 million', 'in scholarships'])
+  })
+})
+
 describe('translateTree', () => {
   it('collects, translates once, and puts back', async () => {
     const calls: string[][] = []

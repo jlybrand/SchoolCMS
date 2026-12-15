@@ -899,6 +899,35 @@ export const schoolCardBlock: Block = {
   ],
 }
 
+/**
+ * The numbers band (Jason, 2026-12-15; Bold Plus): the site's figures on an edge-to-edge band in its
+ * color. The figures are in Site settings, so one edit changes them everywhere; a page holds only
+ * the heading and the photo.
+ */
+export const numbersBandBlock: Block = {
+  slug: 'numbersBand',
+  interfaceName: 'NumbersBandBlockRow',
+  labels: { singular: 'Numbers band', plural: 'Numbers bands' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: {
+        description:
+          'Leave empty for "By the numbers". The numbers come from Site settings, which the district keeps.',
+      },
+    },
+    libraryImageField({
+      name: 'background',
+      label: 'Photo behind the numbers',
+      required: false,
+      description:
+        'Shows through the site’s color. From this site’s library; it is decoration, so its alt text is not read.',
+    }),
+  ],
+}
+
 export const columnsBlock: Block = {
   slug: 'columns',
   interfaceName: 'ColumnsBlock',
@@ -976,6 +1005,7 @@ export const blockLibrary: Block[] = [
   principalMessageBlock,
   boardCardBlock,
   schoolCardBlock,
+  numbersBandBlock,
   embedBlock,
   dividerBlock,
   columnsBlock,
