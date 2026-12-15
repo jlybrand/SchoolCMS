@@ -1709,3 +1709,53 @@ translation covers heading, paragraphs and button words (names are names); the q
 colors, the stylesheet, the default), `tests/unit/blocks.test.ts`, `tests/unit/access/school-layout.test.ts`,
 `tests/unit/lib/file-uses.test.ts`, `tests/integration/content-layer.test.ts` (this school's principal,
 none for another); stories `Blocks/PrincipalMessage` under the axe gate.
+
+## 33. The Board of Trustees card and the School card — Bold Plus step 4 (Jason, 2026-12-15)
+
+Two sections with one look (`InfoCard`, `src/components/InfoCard/`: heading, one labeled fact, links;
+flat on `--color-page`). The links' words are `UI_STRINGS`.
+
+**Board of Trustees card** — the DISTRICT's (not in `SCHOOL_BLOCKS`).
+
+- `boardCardBlock` — heading (empty → "Board of Trustees"), a calendar of the site's own, and three
+  links — Agendas and minutes, Board members, Watch meetings — each nothing, a page, or an address.
+- `toBoardCard` — a dead or unsafe link dropped; no calendar and no links → no section.
+- `resolvePageBlocks` — the next meeting is the calendar's next event from today, at most a year
+  ahead (`listEventOccurrences`); none → the links alone; no links either → the card goes.
+- `rehomeBlocks` gives its paths the district's address on a reused page.
+
+**School card** — in `SCHOOL_BLOCKS`: a school places it, the district keeps what it says.
+
+- `settings.schoolCard` — office hours and the Contact us, Report an absence and Enroll links
+  (`linkFields`, owner `settings`).
+- `schoolCardBlock` — a heading only (empty → "Main office").
+- `getSchoolCard` (`src/content/settings.ts`) → `toSchoolCard` (`src/content/school-card.ts`) — this
+  site's row only; a page link by its current path, in the visitor's language; nothing filled in →
+  no card.
+
+**Beside the message** — `BlockList` wraps a Leader's message with either card STRAIGHT AFTER it in
+`data-beside`: one above the other, side by side from 64rem (not inside a Columns column).
+
+Tests: `tests/unit/blocks.test.ts`, `tests/unit/school-card.test.ts`,
+`tests/unit/components/blocks.test.tsx` (pairing), `tests/unit/access/school-layout.test.ts`,
+`tests/unit/rehome-links.test.ts`, `tests/integration/events.test.ts` (the next meeting),
+`tests/integration/content-layer.test.ts` (this site's details only); stories `Blocks/BoardCard`,
+`Blocks/SchoolCard`, `Components/InfoCard` under the axe gate.
+
+## 34. The Leader's message — the superintendent's too (Jason, 2026-12-15)
+
+§32's section, renamed in the editor, the queue and the file uses. Its slug stays
+`principalMessage`: that is how pages store it.
+
+- `LEADER_TITLES` + Superintendent (`src/lib/school-leaders.ts`); `LeaderTitleField` offers it to the
+  district only (`titlesOffered`).
+- `leadTitleOf` — who leads a site: the superintendent on the district's, the principal on a school's.
+  `toSchoolLeaders` marks that person `featured`, from `ctx.tenant.type`.
+- `resolvePageBlocks` gives the section `leader` (from the site's own approved list) and `leads` (the
+  site's type), which picks the default heading: "A message from our superintendent" / "principal".
+
+Tests: `tests/unit/admin/leaders-diff.test.ts`, `tests/unit/content/school-leaders.test.ts`,
+`tests/unit/components/blocks.test.tsx`, `tests/integration/content-layer.test.ts`; stories
+`Blocks/LeaderMessage`.
+
+The photo behind sits wholly inside the band (Jason, 2026-12-15), no longer partly past its edge (§32).

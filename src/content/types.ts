@@ -759,10 +759,11 @@ export type QuickTile = {
  * schedule, Enroll. On a home page they overlap the hero above them.
  */
 /**
- * The Principal's message (Jason, 2026-12-14; Bold Plus) — its SETTINGS: a heading (null: the
- * page's language's "A message from our principal"), the message in paragraphs, a library photo
- * behind it, and an optional button. The principal is the school's own, from its administrators
- * list, loaded by the resolve pass.
+ * The Leader's message (Jason, 2026-12-14; Bold Plus) — its SETTINGS: a heading (null: the page's
+ * language's "A message from our principal", or superintendent), the message in paragraphs, a
+ * library photo behind it, and an optional button. The leader is the site's own, from its
+ * administrators list, loaded by the resolve pass. Built as the Principal's message, renamed when it
+ * took the superintendent (Jason, 2026-12-15); `principalMessage` stays as the stored name.
  */
 export type PrincipalMessageBlock = BlockBase & {
   kind: 'principalMessage'
@@ -774,11 +775,55 @@ export type PrincipalMessageBlock = BlockBase & {
   newTab: boolean
 }
 
-/** READY TO RENDER: the photo from the library, the principal from School leaders (or none). */
+/** READY TO RENDER: the photo from the library, who leads the site from its administrators (or none). */
 export type ResolvedPrincipalMessageBlock = Omit<PrincipalMessageBlock, 'background'> & {
   background: ImageAsset | null
-  principal: SchoolLeader | null
+  leader: SchoolLeader | null
+  /** Whose message it is: the principal's on a school's site, the superintendent's on the district's. */
+  leads: Tenant['type']
 }
+
+/** The Board card's links (Jason, 2026-12-15) — each one's words are the platform's. */
+export type BoardCardLinkKind = 'agendas' | 'boardMembers' | 'watchMeetings'
+
+/**
+ * The Board of Trustees card (Jason, 2026-12-15; Bold Plus) — its SETTINGS: a heading (null: the
+ * page's language's "Board of Trustees"), the calendar its next meeting comes from (Jason: the Board calendar), and its links.
+ */
+export type BoardCardBlock = BlockBase & {
+  kind: 'boardCard'
+  heading: string | null
+  calendar: string | null
+  links: { kind: BoardCardLinkKind; href: string }[]
+}
+
+/** READY TO RENDER: the calendar's next event, or null when there is none to come. */
+export type ResolvedBoardCardBlock = Omit<BoardCardBlock, 'calendar'> & {
+  /** `start` is for `<time datetime>`; `time` is null for several whole days. */
+  nextMeeting: { start: string; date: string; time: string | null } | null
+}
+
+/** The School card's links (Jason, 2026-12-15) — each one's words are the platform's. */
+export type SchoolCardLinkKind = 'contactUs' | 'reportAbsence' | 'enroll'
+
+/** What a site's School card says, from its Site settings (`src/content/school-card.ts`). */
+export type SchoolCard = {
+  /** Line by line, as typed. */
+  officeHours: string[]
+  links: { kind: SchoolCardLinkKind; href: string }[]
+}
+
+/**
+ * The School card (Jason, 2026-12-15; Bold Plus) — its SETTINGS: a heading only (null: the page's
+ * language's "Main office"). What it shows is loaded by the resolve pass.
+ */
+export type SchoolCardBlock = BlockBase & {
+  kind: 'schoolCard'
+  heading: string | null
+}
+
+/** READY TO RENDER: with the site's own details. */
+export type ResolvedSchoolCardBlock = SchoolCardBlock & SchoolCard
 
 export type QuickTilesBlock = BlockBase & {
   kind: 'quickTiles'
@@ -816,6 +861,8 @@ export type PageBlock =
   | HeroBlock
   | QuickTilesBlock
   | PrincipalMessageBlock
+  | BoardCardBlock
+  | SchoolCardBlock
   | ColumnsBlock
 
 /**
@@ -837,6 +884,8 @@ export type ResolvedPageBlock =
       | ImageBlock
       | HeroBlock
       | PrincipalMessageBlock
+      | BoardCardBlock
+      | SchoolCardBlock
       | ColumnsBlock
     >
   | ResolvedFeedBlock
@@ -847,6 +896,8 @@ export type ResolvedPageBlock =
   | ResolvedImageBlock
   | ResolvedHeroBlock
   | ResolvedPrincipalMessageBlock
+  | ResolvedBoardCardBlock
+  | ResolvedSchoolCardBlock
   | ResolvedColumnsBlock
 
 /**

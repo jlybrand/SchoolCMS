@@ -81,4 +81,19 @@ describe('toSchoolLeaders', () => {
       }),
     ).toEqual(['9', '12'])
   })
+
+  it('features the one who leads THIS site: the superintendent on the district’s, the principal on a school’s', () => {
+    const doc = {
+      leaders: [
+        { name: 'Ana Ruiz', title: 'principal' },
+        { name: 'Robin Vale', title: 'superintendent' },
+      ],
+    }
+    const featured = (type: 'school' | 'district') =>
+      toSchoolLeaders(doc, photos, type)
+        .filter((p) => p.featured)
+        .map((p) => [p.name, p.title])
+    expect(featured('district')).toEqual([['Robin Vale', 'Superintendent']])
+    expect(featured('school')).toEqual([['Ana Ruiz', 'Principal']])
+  })
 })

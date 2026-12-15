@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { districtOnly } from '@/access/tenant-scoped'
+import { linkFields } from '@/collections/fields/link'
 import { libraryImageField } from '@/collections/fields/library-image'
 import { normalizeSiteColors, siteColorFields } from '@/collections/fields/site-colors'
 import { revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
@@ -200,6 +201,44 @@ export const Settings: CollectionConfig = {
           admin: { placeholder: 'office@example.org' },
           validate: optional(toEmailHref, 'Use one email address, like office@example.org.'),
         },
+      ],
+    },
+    /**
+     * The School card (Jason, 2026-12-15) — what every School card on the site's pages shows
+     * (`toSchoolCard`). The address and phone are not on it: the footer has them.
+     */
+    {
+      name: 'schoolCard',
+      type: 'group',
+      label: 'School card',
+      admin: {
+        description:
+          'Shown wherever a page has the School card section. Leave any of these empty and the card goes without it.',
+      },
+      fields: [
+        {
+          name: 'officeHours',
+          type: 'textarea',
+          label: 'Office hours',
+          maxLength: 300,
+          admin: { placeholder: 'Monday–Friday, 7:30 AM – 4:00 PM' },
+        },
+        ...(
+          [
+            ['contactUs', 'Contact us'],
+            ['reportAbsence', 'Report an absence'],
+            ['enroll', 'Enroll'],
+          ] as const
+        ).map(([name, label]) => ({
+          name,
+          type: 'group' as const,
+          label,
+          fields: linkFields({
+            owner: 'settings',
+            optional: true,
+            hrefDescription: 'A path on this site, like /contact, or a full web address.',
+          }),
+        })),
       ],
     },
     {

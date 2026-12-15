@@ -23,6 +23,8 @@ import type {
   QuickTile,
   QuickTilesBlock,
   PrincipalMessageBlock,
+  BoardCardBlock,
+  SchoolCardBlock,
   TileIcon,
   StaffListColumns,
   FeedBlock,
@@ -457,6 +459,34 @@ const toPrincipalMessage = (
   }
 }
 
+/** The Board card's links, in the order it shows them; each is a group of that name on the row. */
+const BOARD_CARD_LINKS = ['agendas', 'boardMembers', 'watchMeetings'] as const
+
+/** The Board of Trustees card (Jason, 2026-12-15): no calendar and no links, no section. */
+const toBoardCard = (row: Row, index: number, paths: PagePaths): BoardCardBlock | null => {
+  const links = BOARD_CARD_LINKS.flatMap((kind) => {
+    const link = row[kind]
+    const href = isRow(link) ? hrefOf(link, paths) : null
+    return href === null ? [] : [{ kind, href }]
+  })
+  const calendar = fileOf(row.calendar)
+  if (calendar === null && links.length === 0) return null
+  return {
+    kind: 'boardCard',
+    id: idOf(row, index),
+    heading: str(row.heading),
+    calendar,
+    links,
+  }
+}
+
+/** The School card (Jason, 2026-12-15): its heading; its details are the site's settings. */
+const toSchoolCardBlock = (row: Row, index: number): SchoolCardBlock => ({
+  kind: 'schoolCard',
+  id: idOf(row, index),
+  heading: str(row.heading),
+})
+
 /** At most this many columns are rendered; the schema allows no more. */
 const MAX_COLUMNS = 3
 
@@ -497,6 +527,8 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   hero: toHero,
   quickTiles: toQuickTiles,
   principalMessage: toPrincipalMessage,
+  boardCard: toBoardCard,
+  schoolCard: toSchoolCardBlock,
   columns: toColumns,
 }
 

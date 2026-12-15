@@ -1,0 +1,13 @@
+/* The meeting's day, then its time (Jason, 2026-12-15) — the card itself is `InfoCard`'s. */
+.when {
+  display: grid;
+}
+
+.date {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.time {
+  font-size: var(--font-size-body);
+}

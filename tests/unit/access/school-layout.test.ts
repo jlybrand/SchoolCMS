@@ -50,11 +50,16 @@ const columns = (id: string, cols: { id: string; heading?: string; content: unkn
 const ok = { ok: true }
 
 describe('SCHOOL_BLOCKS — the simple palette', () => {
-  it('is Text, Button, Cards, Accordion, Divider, Image, Document list, Quick tiles and Principal’s message — no layout, no other site’s data', () => {
+  it('leaves the Board of Trustees card to the district (Jason, 2026-12-15)', () => {
+    expect(SCHOOL_BLOCKS.has('boardCard')).toBe(false)
+  })
+
+  it('is Text, Button, Cards, Accordion, Divider, Image, Document list, Quick tiles, Principal’s message and School card — no layout, no other site’s data', () => {
     // Image joined 2026-11-13 (Jason): a school picks from its own library, alt already required.
     // Document list joined 2026-11-16 (Jason): one of the school's own library folders.
     // Quick tiles joined 2026-12-14 (Jason): a school's own links, through approval.
     // Principal's message joined 2026-12-14 (Jason): the school's own words and photo, approved.
+    // School card joined 2026-12-15 (Jason): its details are the district's, in Site settings.
     expect([...SCHOOL_BLOCKS].sort()).toEqual(
       [
         'accordion',
@@ -66,6 +71,7 @@ describe('SCHOOL_BLOCKS — the simple palette', () => {
         'principalMessage',
         'quickTiles',
         'richText',
+        'schoolCard',
       ].sort(),
     )
   })

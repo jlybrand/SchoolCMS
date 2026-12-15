@@ -37,5 +37,5 @@ export const listSchoolLeaders = async (ctx: ContentContext): Promise<SchoolLead
   const photos = new Map(
     found.filter((entry): entry is readonly [string, ImageAsset] => entry[1] !== null),
   )
-  return toSchoolLeaders(doc, photos)
+  return toSchoolLeaders(doc, photos, ctx.tenant.type)
 }

@@ -189,12 +189,23 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
           linkLabel: opt(block.linkLabel, fn),
         }
       case 'principalMessage':
-        // The principal's name and title are names (`08` §9); the photo is decoration.
+        // The leader's name and title are names (`08` §9); the photo is decoration.
         return {
           ...block,
           heading: opt(block.heading, fn),
           message: block.message.map((paragraph) => fn(paragraph)),
           linkLabel: opt(block.linkLabel, fn),
+        }
+      case 'boardCard':
+        // The links' words are the platform's (`ui-strings.ts`); the date is already written in
+        // the reader's language.
+        return { ...block, heading: opt(block.heading, fn) }
+      case 'schoolCard':
+        // Its labels are the platform's words (`ui-strings.ts`); the hours are the site's.
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          officeHours: block.officeHours.map((line) => fn(line)),
         }
       case 'quickTiles':
         // The words on each tile; addresses and icons are not words.

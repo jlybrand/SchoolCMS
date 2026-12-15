@@ -81,7 +81,7 @@ describe('pages', () => {
     ])
   })
 
-  it('a Principal’s message’s photo counts (Jason, 2026-12-14)', () => {
+  it('a Leader’s message’s photo counts (Jason, 2026-12-14)', () => {
     const uses = findFileUses(
       input({
         pages: [
@@ -90,7 +90,7 @@ describe('pages', () => {
       }),
     )
     expect(uses.pages).toEqual([
-      { id: 1, title: 'Home', path: '/', via: ['principal’s message'], staffOnly: false },
+      { id: 1, title: 'Home', path: '/', via: ['leader’s message'], staffOnly: false },
     ])
   })
 

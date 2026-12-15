@@ -49,6 +49,7 @@ import { EventsListHeading as EventsListHeading_0be958da59294990c1097559b7c98b6f
 import { EventSaveButton as EventSaveButton_9d8ff44ca1c1d15e1c244354a4498e4a } from '../../../admin/Events/EventSaveButton'
 import { SchoolSaveDraftButton as SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1 } from '../../../admin/SendForApproval/SchoolSaveDraftButton'
 import { LeadersStepNav as LeadersStepNav_8b5a1610af83054565989d0ce396a5ed } from '../../../admin/SchoolPlane/LeadersStepNav'
+import { LeaderTitleField as LeaderTitleField_9cab9cf6c3420ac1463a52ff044c3ec3 } from '../../../admin/SchoolLeaders/LeaderTitleField'
 import { BrandContrastNote as BrandContrastNote_ec2c057553788d3993e9f2cddec59957 } from '../../../admin/Theme/BrandContrastNote'
 import { SelectAllForms as SelectAllForms_dc675d1cfb8d5c27048b7c6861f62c13 } from '../../../admin/SiteForms/SelectAllForms'
 import { MembersField as MembersField_203cc5edbcb2db7244697b1fe62551b0 } from '../../../admin/StaffGroups/MembersField'
@@ -140,6 +141,7 @@ export const importMap = {
   "/admin/Events/EventSaveButton#EventSaveButton": EventSaveButton_9d8ff44ca1c1d15e1c244354a4498e4a,
   "/admin/SendForApproval/SchoolSaveDraftButton#SchoolSaveDraftButton": SchoolSaveDraftButton_cc7b83310c556ae98b1d66c9fab1fdc1,
   "/admin/SchoolPlane/LeadersStepNav#LeadersStepNav": LeadersStepNav_8b5a1610af83054565989d0ce396a5ed,
+  "/admin/SchoolLeaders/LeaderTitleField#LeaderTitleField": LeaderTitleField_9cab9cf6c3420ac1463a52ff044c3ec3,
   "/admin/Theme/BrandContrastNote#BrandContrastNote": BrandContrastNote_ec2c057553788d3993e9f2cddec59957,
   "/admin/SiteForms/SelectAllForms#SelectAllForms": SelectAllForms_dc675d1cfb8d5c27048b7c6861f62c13,
   "/admin/StaffGroups/MembersField#MembersField": MembersField_203cc5edbcb2db7244697b1fe62551b0,

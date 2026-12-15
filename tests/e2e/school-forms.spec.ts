@@ -127,7 +127,11 @@ adminTest.describe('Site settings — Forms for this site', () => {
 
     await page.goto(`/admin/collections/settings/${id}`)
     const box = page.getByRole('checkbox', { name: 'Administrators' })
-    await expect(box).toBeVisible({ timeout: 30_000 })
+    // Payload draws a field only as it nears the screen, and these are far down a long form.
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      await expect(box).toBeVisible({ timeout: 1_000 })
+    }).toPass({ timeout: 25_000 })
     await expect(box).not.toBeChecked()
     await page.locator('#select-all-forms').click()
     await expect(box).toBeChecked()

@@ -7,16 +7,17 @@ import { ui } from '@/lib/request-ui'
 import styles from './PrincipalMessage.module.css'
 
 /**
- * The Principal's message (Jason, 2026-12-14; Bold Plus) — meant to STAND OUT, not to look like the
+ * The Leader's message (Jason, 2026-12-14; Bold Plus) — a school's principal, or on the district's
+ * site the superintendent (Jason, 2026-12-15) — meant to STAND OUT, not to look like the
  * School leaders section: a band in the school's color with a photo showing through it.
  *
  * THE BAND'S COLOR (`--brand-overlay`, derived per site in `brandFillTokens`) is the school's
  * color 80% see-through, deepened only as far as WHITE words (Jason, 2026-12-14: "text should be
  * white") read 4.5:1 whatever the photo — navy and maroon as they are, a green or a gold a deeper
  * shade. With no photo, the same veil over white. The photo is decoration (`alt=""`); so is the
- * principal's portrait, whose name is written beside it.
+ * leader's portrait, whose name is written beside it.
  *
- * THE PRINCIPAL comes from the school's administrators list (whoever is Principal) — none, and
+ * THE LEADER comes from the site's administrators list (`leadTitleOf`) — none, and
  * the message stands alone. The button is white with its words in the band's color over white —
  * the same blend, the same 4.5:1.
  */
@@ -28,7 +29,7 @@ export type PrincipalMessageProps = {
 export const PrincipalMessage = ({ block, baseLevel }: PrincipalMessageProps) => {
   const words = ui()
   const headingId = `${block.id}-heading`
-  const { principal, background } = block
+  const { leader, background } = block
   return (
     <section
       aria-labelledby={headingId}
@@ -47,8 +48,8 @@ export const PrincipalMessage = ({ block, baseLevel }: PrincipalMessageProps) =>
           srcSet={background.srcSet}
         />
       ) : null}
-      <div className={styles.content} data-portrait={principal?.photo ? '' : undefined}>
-        {principal?.photo ? (
+      <div className={styles.content} data-portrait={leader?.photo ? '' : undefined}>
+        {leader?.photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- library files, sized by srcSet
           <img
             alt=""
@@ -56,23 +57,24 @@ export const PrincipalMessage = ({ block, baseLevel }: PrincipalMessageProps) =>
             decoding="async"
             loading="lazy"
             sizes="14rem"
-            src={principal.photo.src}
-            srcSet={principal.photo.srcSet}
+            src={leader.photo.src}
+            srcSet={leader.photo.srcSet}
           />
         ) : null}
         <div className={styles.words}>
           <Heading id={headingId} level={baseLevel}>
-            {block.heading ?? words.principalMessage}
+            {block.heading ??
+              (block.leads === 'district' ? words.superintendentMessage : words.principalMessage)}
           </Heading>
           {block.message.map((paragraph, i) => (
             <p className={styles.paragraph} key={i}>
               {paragraph}
             </p>
           ))}
-          {principal ? (
+          {leader ? (
             <p className={styles.signature}>
-              <span className={styles.name}>{principal.name}</span>
-              {principal.title ? <span>{principal.title}</span> : null}
+              <span className={styles.name}>{leader.name}</span>
+              {leader.title ? <span>{leader.title}</span> : null}
             </p>
           ) : null}
           {block.href && block.linkLabel ? (

@@ -825,6 +825,8 @@ describe('the block library and the mapper agree', () => {
       hero: { image: 12 },
       quickTiles: { tiles: [{ label: 'Lunch menu', linkType: 'address', href: '/lunch' }] },
       principalMessage: { message: 'Welcome back.' },
+      boardCard: { calendar: 3 },
+      schoolCard: {},
       documentList: { folder: 4 },
       columns: {
         columns: [
@@ -1243,5 +1245,100 @@ describe('toPageBlocks — principal’s message', () => {
     expect(toPageBlocks([{ blockType: 'principalMessage', id: 'p', message: '  \n\n ' }])).toEqual(
       [],
     )
+  })
+})
+
+/**
+ * The Board of Trustees card (Jason, 2026-12-15; Bold Plus): the Board calendar its next meeting
+ * comes from (resolved later), and links to the
+ * agendas and minutes, the members and the recordings — each a page on the site or an address.
+ */
+describe('toPageBlocks — Board of Trustees card', () => {
+  it('the calendar, and its links in their own order — a page by the path it has today', () => {
+    expect(
+      toPageBlocks(
+        [
+          {
+            blockType: 'boardCard',
+            id: 'b',
+            heading: ' Our board ',
+            calendar: { id: 3, name: 'Board' },
+            watchMeetings: { linkType: 'address', href: 'https://video.example.org/board' },
+            boardMembers: { linkType: 'page', page: 7, href: '/left-over' },
+            agendas: { linkType: 'address', href: '/board/agendas' },
+          },
+        ],
+        new Map([['7', '/board/members']]),
+      ),
+    ).toEqual([
+      {
+        kind: 'boardCard',
+        id: 'b',
+        heading: 'Our board',
+        calendar: '3',
+        links: [
+          { kind: 'agendas', href: '/board/agendas' },
+          { kind: 'boardMembers', href: '/board/members' },
+          { kind: 'watchMeetings', href: 'https://video.example.org/board' },
+        ],
+      },
+    ])
+  })
+
+  it('drops a link set to nothing, unsafe, or to a page that is not live', () => {
+    expect(
+      toPageBlocks([
+        {
+          blockType: 'boardCard',
+          id: 'b',
+          agendas: { linkType: 'address', href: '/agendas' },
+          boardMembers: { linkType: 'page', page: 99 },
+          watchMeetings: { linkType: 'address', href: 'javascript:alert(1)' },
+        },
+        {
+          blockType: 'boardCard',
+          id: 'c',
+          calendar: 3,
+          agendas: { linkType: 'none', href: '/left-over' },
+        },
+      ]),
+    ).toEqual([
+      {
+        kind: 'boardCard',
+        id: 'b',
+        heading: null,
+        calendar: null,
+        links: [{ kind: 'agendas', href: '/agendas' }],
+      },
+      {
+        kind: 'boardCard',
+        id: 'c',
+        heading: null,
+        calendar: '3',
+        links: [],
+      },
+    ])
+  })
+
+  it('no calendar and no links: no section', () => {
+    expect(toPageBlocks([{ blockType: 'boardCard', id: 'b', heading: 'Board' }])).toEqual([])
+  })
+})
+
+/**
+ * The School card (Jason, 2026-12-15; Bold Plus): the section holds only its heading — what it
+ * shows is the site's own, from Site settings (resolved later).
+ */
+describe('toPageBlocks — school card', () => {
+  it('is its heading, trimmed, or none', () => {
+    expect(
+      toPageBlocks([
+        { blockType: 'schoolCard', id: 'a', heading: ' Front office ' },
+        { blockType: 'schoolCard', id: 'b' },
+      ]),
+    ).toEqual([
+      { kind: 'schoolCard', id: 'a', heading: 'Front office' },
+      { kind: 'schoolCard', id: 'b', heading: null },
+    ])
   })
 })
