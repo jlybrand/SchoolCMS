@@ -192,9 +192,10 @@ These are release-blocking. Do not weaken, skip, or mark flaky-and-ignored.
    publishes, changes and removes their **own school's** events directly; the district sees them
    in the activity log. Pages and announcements keep the rule. See `src/access/events.ts`; the
    isolation suite proves the exception is no wider than their own school.
-   _Exception — SIC meeting DATES (Jason, 2026-12-15):_ a school manager adds, moves and removes
-   their own school's meeting dates directly. Only the date: `sic-meetings` holds nothing else, and
-   the agenda and minutes (`sic-papers`) go through approval. See `src/access/sic-meetings.ts`.
+   _Exception — meeting DATES (Jason, 2026-12-15):_ a school manager adds, moves and removes their own
+   school's SIC and PTA meeting dates directly. Only the date and its type: `meetings` holds nothing
+   else, and the agenda and minutes (`meeting-papers`) go through approval. See
+   `src/access/meetings.ts`.
 4. **No student data enters the platform.** The CSI staff sync (formerly specified as
    PowerSchool) is staff-only, enforced in five independent layers (`11` §4). The `people`
    collection has no fields where student data could land. Proven by a test seeded with student records (`11` §9).

@@ -17,6 +17,8 @@ import { Hero } from './Hero'
 import { PrincipalMessage } from './PrincipalMessage'
 import { QuickTiles } from './QuickTiles'
 import { LibraryImage } from './LibraryImage'
+import { MeetingDates } from './MeetingDates'
+import { Meetings } from './Meetings'
 import { NewsFeed } from './NewsFeed'
 import { NumbersBand } from './NumbersBand'
 import { SchoolCard } from './SchoolCard'
@@ -135,6 +137,10 @@ const Block = ({
       return <BoardCard baseLevel={baseLevel} block={block} />
     case 'schoolCard':
       return <SchoolCard baseLevel={baseLevel} block={block} />
+    case 'meetingDates':
+      return <MeetingDates baseLevel={baseLevel} block={block} />
+    case 'meetings':
+      return <Meetings baseLevel={baseLevel} block={block} />
     case 'numbersBand':
       return <NumbersBand baseLevel={baseLevel} block={block} />
     case 'quickTiles':

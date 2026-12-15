@@ -44,7 +44,7 @@ export type QueueItem = {
     | 'list of administrators'
     | 'state report card'
     | 'contact information'
-    | 'SIC meeting'
+    | 'meeting'
   title: string
   school: string
   submitter: string
@@ -63,7 +63,7 @@ const NOUN: Record<ReviewedCollection, QueueItem['noun']> = {
   'school-leaders': 'list of administrators',
   'report-cards': 'state report card',
   'contact-info': 'contact information',
-  'sic-papers': 'SIC meeting',
+  'meeting-papers': 'meeting',
 }
 
 const titleOf = (doc: Doc, collection: ReviewedCollection = 'pages'): string =>
@@ -291,7 +291,7 @@ const buildItems = async (
             ? diffReportCard(live, proposed)
             : collection === 'contact-info'
               ? diffContactInfo(live, proposed)
-              : collection === 'sic-papers'
+              : collection === 'meeting-papers'
                 ? diffPapers(live, proposed)
                 : collection === 'posts'
                   ? diffPost(

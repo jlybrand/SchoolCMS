@@ -394,7 +394,7 @@ describe('diffContactInfo', () => {
   })
 })
 
-/** An SIC meeting's papers in the queue (Jason, 2026-12-15): the lines of the two texts that changed. */
+/** A meeting's papers in the queue (Jason, 2026-12-15): the lines of the two texts that changed. */
 describe('diffPapers', () => {
   const words = (...lines: string[]) => ({
     root: {

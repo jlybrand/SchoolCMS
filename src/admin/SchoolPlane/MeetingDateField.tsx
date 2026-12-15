@@ -4,7 +4,7 @@ import { useConfig, useFormFields } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useState } from 'react'
 
-import { checkNewMeeting, meetingDay } from '@/lib/sic-meetings'
+import { checkNewMeeting, meetingDay } from '@/lib/meetings'
 
 import styles from './SchoolPlane.module.css'
 
@@ -36,7 +36,7 @@ export const MeetingDateField = () => {
   useEffect(() => {
     if (meeting === null) return
     let live = true
-    void fetch(`${api}/sic-meetings/${meeting}?depth=0`, { credentials: 'include' })
+    void fetch(`${api}/meetings/${meeting}?depth=0`, { credentials: 'include' })
       .then((res) => (res.ok ? (res.json() as Promise<{ date?: unknown }>) : null))
       .then((doc) => {
         if (!live || typeof doc?.date !== 'string') return
@@ -55,7 +55,7 @@ export const MeetingDateField = () => {
       return
     }
     setBusy(true)
-    const ok = await fetch(`${api}/sic-meetings/${meeting}?depth=0`, {
+    const ok = await fetch(`${api}/meetings/${meeting}?depth=0`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

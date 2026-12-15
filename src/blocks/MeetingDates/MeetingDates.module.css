@@ -1,0 +1,15 @@
+/* Meeting dates (Jason, 2026-12-15): one to a row. Tokens and logical properties only (rule 5). */
+.dates {
+  margin: 0;
+  margin-block-start: var(--space-md);
+  padding: 0;
+  border-block-start: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.date {
+  padding-block: var(--space-sm);
+  border-block-end: 1px solid var(--color-border);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}

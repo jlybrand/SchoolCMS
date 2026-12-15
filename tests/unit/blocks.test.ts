@@ -828,6 +828,8 @@ describe('the block library and the mapper agree', () => {
       boardCard: { calendar: 3 },
       schoolCard: {},
       numbersBand: {},
+      meetingDates: { meetingType: 'sic' },
+      meetings: { meetingType: 'pta' },
       documentList: { folder: 4 },
       columns: {
         columns: [
@@ -1415,5 +1417,30 @@ describe('toPageBlocks — a section’s width and height', () => {
 
   it('a calendar’s width is its row’s: a list or a grid keeps its own', () => {
     expect(look('calendar', { display: 'grid', width: 'full' }).width).toBeUndefined()
+  })
+})
+
+/** Meetings on a page (Jason, 2026-12-15): which type, and a heading; the meetings are loaded later. */
+describe('toPageBlocks — meeting dates, and meetings', () => {
+  it('a type of meeting and an optional heading', () => {
+    expect(
+      toPageBlocks([
+        { blockType: 'meetingDates', id: 'a', meetingType: 'sic', heading: ' When we meet ' },
+        { blockType: 'meetings', id: 'b', meetingType: 'other', districtType: { id: 4 } },
+      ]),
+    ).toEqual([
+      { kind: 'meetingDates', id: 'a', heading: 'When we meet', type: 'sic', districtType: null },
+      { kind: 'meetings', id: 'b', heading: null, type: 'other', districtType: '4' },
+    ])
+  })
+
+  it('no type, or a district one with none chosen: dropped', () => {
+    expect(
+      toPageBlocks([
+        { blockType: 'meetings', id: 'a' },
+        { blockType: 'meetingDates', id: 'b', meetingType: 'other' },
+        { blockType: 'meetings', id: 'c', meetingType: 'board' },
+      ]),
+    ).toEqual([])
   })
 })

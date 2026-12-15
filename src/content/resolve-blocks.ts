@@ -13,6 +13,7 @@ import { fillRichTextImages } from './rich-text-images'
 import { fillRichTextLinks } from './rich-text-links'
 import { getImageAsset, listFolderDocuments } from './resources'
 import { listPosts } from './posts'
+import { listSiteMeetings } from './meetings'
 import { listSchoolLeaders } from './school-leaders'
 import { getFigures, getSchoolCard } from './settings'
 import type {
@@ -24,6 +25,7 @@ import type {
   ResolvedCalendarBlock,
   ResolvedPageBlock,
 } from './types'
+import { datesToCome, meetingsToShow } from '@/lib/meetings'
 
 /**
  * THE RESOLVE PASS (Jason, 2026-10-28; `03` §3.2).
@@ -238,6 +240,44 @@ const resolveBlocks = async (
             block.background === null ? null : getImageAsset(block.background),
           ])
           return figures.length === 0 ? null : { ...block, figures, background }
+        }
+        case 'meetingDates': {
+          // The dates to come (Jason, 2026-12-15); none, and the section goes.
+          const { typeName, meetings } = await listSiteMeetings(ctx, block)
+          const dates = datesToCome(meetings, today)
+          return dates.length === 0
+            ? null
+            : {
+                kind: 'meetingDates',
+                id: block.id,
+                heading: block.heading,
+                typeName,
+                ofDistrict: block.type === 'other',
+                dates: dates.map(({ id, iso, label }) => ({ id, iso, label })),
+              }
+        }
+        case 'meetings': {
+          // This school year's, and the older ones apart (Jason, 2026-12-15).
+          const { typeName, meetings } = await listSiteMeetings(ctx, block)
+          const { current, earlier } = meetingsToShow(meetings, today)
+          const shown = ({ id, iso, label, agenda, minutes }: (typeof meetings)[number]) => ({
+            id,
+            iso,
+            label,
+            agenda,
+            minutes,
+          })
+          return current.length === 0 && earlier.length === 0
+            ? null
+            : {
+                kind: 'meetings',
+                id: block.id,
+                heading: block.heading,
+                typeName,
+                ofDistrict: block.type === 'other',
+                current: current.map(shown),
+                earlier: earlier.map(shown),
+              }
         }
         case 'schoolLeaders': {
           // The site's APPROVED administrators (Jason, 2026-12-11); none, and the block goes.

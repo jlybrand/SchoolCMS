@@ -4,13 +4,14 @@ import { DISTRICT_TIME_ZONE } from './queue-age'
 import { localDateOf } from './recurrence'
 
 /**
- * A school's SIC (School Improvement Council) meetings (Jason, 2026-12-10 and 2026-12-15).
+ * MEETINGS (Jason, 2026-12-10 and 2026-12-15): a school's SIC (School Improvement Council) and PTA
+ * meetings, and the district's own.
  *
- * TWO RECORDS, so approval is structural. The MEETING (`sic-meetings`) is its day, which the school
- * puts on the site itself, as it does an event. Its PAPERS (`sic-papers`) are the agenda and the
- * minutes, which go through approval. Neither can carry the other.
+ * TWO RECORDS, so approval is structural. The MEETING (`meetings`) is its day and its type, which a
+ * school puts on its site itself, as it does an event. Its PAPERS (`meeting-papers`) are the agenda and
+ * the minutes, which go through approval. Neither can carry the other.
  *
- * PURE, shared by the two collections, the manager's screens and the queue.
+ * PURE, shared by the collections, the screens and the queue.
  */
 type Row = Record<string, unknown>
 
@@ -27,11 +28,43 @@ export const meetingDay = (value: unknown): string | null => {
       }).format(at)
 }
 
-/** What a meeting is called in the queue, the emails and the district's list. Nobody types it. */
-export const meetingTitle = (date: unknown, school: string | null): string => {
+/** The types a SCHOOL's meeting may be. Fixed: the types the district adds are its own (Jason). */
+export const SCHOOL_MEETING_TYPES = [
+  { value: 'sic', label: 'SIC' },
+  { value: 'pta', label: 'PTA' },
+] as const
+
+/** How one of the district's own types is stored: this, with which one beside it (`districtType`). */
+export const DISTRICT_TYPE = 'other'
+
+/** "SIC meeting", "PTA meeting" — or a district type by the name the district gave it. */
+export const meetingKind = (type: unknown, districtType: string | null = null): string => {
+  const school = SCHOOL_MEETING_TYPES.find((t) => t.value === type)
+  return school ? `${school.label} meeting` : (districtType ?? 'Meeting')
+}
+
+/** "SIC meeting, January 6, 2027": what it is called everywhere in the admin. Nobody types it. */
+export const meetingTitle = (date: unknown, kind = 'Meeting'): string => {
   const day = meetingDay(date)
-  const title = day === null ? 'SIC meeting' : `SIC meeting, ${day}`
-  return school === null ? title : `${title} — ${school}`
+  return day === null ? kind : `${kind}, ${day}`
+}
+
+export const NEEDS_TYPE = 'Choose the type of meeting.'
+
+/**
+ * Whether a meeting's type fits its site (Jason, 2026-12-15): a school's is SIC or PTA; the district's is
+ * one it added itself. Null when it does.
+ */
+export const typeProblem = (
+  site: 'school' | 'district',
+  type: unknown,
+  districtType: unknown,
+): string | null => {
+  const ofASchool = SCHOOL_MEETING_TYPES.some((t) => t.value === type)
+  if (site === 'school') return ofASchool ? null : NEEDS_TYPE
+  return type === DISTRICT_TYPE && districtType !== null && districtType !== undefined
+    ? null
+    : NEEDS_TYPE
 }
 
 export const hasWords = (value: unknown): boolean => {
@@ -76,6 +109,7 @@ export type NewMeetingCheck = { ok: true; date: string } | { ok: false; error: s
  */
 export const checkNewMeeting = (
   value: unknown,
+  /** The ones of the same type: an SIC and a PTA meeting may share a day. */
   meetings: readonly { date: unknown }[],
 ): NewMeetingCheck => {
   const typed = typeof value === 'string' ? value.trim() : ''
@@ -88,7 +122,7 @@ export const checkNewMeeting = (
   return meetings.some((meeting) => meetingDay(meeting.date) === day)
     ? {
         ok: false,
-        error: `You already have a meeting on ${day}. Open it from the list below.`,
+        error: `You already have this type of meeting on ${day}. Open it from the list below.`,
       }
     : { ok: true, date }
 }
@@ -96,6 +130,8 @@ export const checkNewMeeting = (
 /** A meeting as the school's list shows it, with its papers' state. */
 export type MeetingRow = {
   id: number | string
+  /** "SIC", "PTA", or the district's own name for it. */
+  type: string
   day: string
   agenda: boolean
   minutes: boolean
@@ -104,10 +140,19 @@ export type MeetingRow = {
 }
 
 /** `live`: something of its papers is on the site, whatever is being written now. */
-export const meetingRow = (meeting: Row, papers: Row | null, live = false): MeetingRow => {
+export const meetingRow = (
+  meeting: Row,
+  papers: Row | null,
+  live = false,
+  districtType: string | null = null,
+): MeetingRow => {
   const state = papers?.reviewState
   return {
     id: meeting.id as number | string,
+    type:
+      SCHOOL_MEETING_TYPES.find((t) => t.value === meeting.type)?.label ??
+      districtType ??
+      'Meeting',
     day: meetingDay(meeting.date) ?? 'No date',
     agenda: hasWords(papers?.agenda),
     minutes: hasWords(papers?.minutes),
@@ -121,5 +166,36 @@ export const meetingRow = (meeting: Row, papers: Row | null, live = false): Meet
             : papers?._status === 'published'
               ? 'approved'
               : 'writing',
+  }
+}
+
+/** The July 1 a day's school year began on. Days are `YYYY-MM-DD`, in the district's time. */
+export const schoolYearStart = (today: string): string => {
+  const [year, month] = today.split('-').map(Number) as [number, number]
+  return `${month >= 7 ? year : year - 1}-07-01`
+}
+
+/** The dates to come, today's included, soonest first. */
+export const datesToCome = <T extends { day: string }>(
+  meetings: readonly T[],
+  today: string,
+): T[] => meetings.filter((m) => m.day >= today).sort((a, b) => a.day.localeCompare(b.day))
+
+/**
+ * What the Meetings section shows (Jason, 2026-12-15): this school year's, in calendar order, and the older
+ * ones apart, for behind its button. A meeting still to come is here only once its agenda is posted;
+ * until then it is a date, for the Meeting dates section.
+ */
+export const meetingsToShow = <T extends { day: string; posted: boolean }>(
+  meetings: readonly T[],
+  today: string,
+): { current: T[]; earlier: T[] } => {
+  const start = schoolYearStart(today)
+  const shown = meetings
+    .filter((m) => m.day <= today || m.posted)
+    .sort((a, b) => a.day.localeCompare(b.day))
+  return {
+    current: shown.filter((m) => m.day >= start),
+    earlier: shown.filter((m) => m.day < start),
   }
 }

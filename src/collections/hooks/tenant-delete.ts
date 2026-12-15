@@ -38,8 +38,8 @@ const SETUP = [
   'report-cards',
   'contact-info',
   // The papers before the meetings they belong to.
-  'sic-papers',
-  'sic-meetings',
+  'meeting-papers',
+  'meetings',
 ] as const
 
 const listed = (parts: string[]): string =>

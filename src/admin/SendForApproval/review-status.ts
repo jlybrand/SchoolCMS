@@ -3,7 +3,7 @@ import type { AuthUser } from '@/access/types'
 import { toRichText } from '@/content/rich-text'
 import { NEEDS_REPORT_CARD, toReportCardHref } from '@/lib/report-card'
 import { contactProblem } from '@/lib/contact-info'
-import { papersProblem } from '@/lib/sic-meetings'
+import { papersProblem } from '@/lib/meetings'
 
 /**
  * The two decisions under the school plane's "Send for approval" control (`04` §2.3), kept
@@ -161,7 +161,7 @@ export const sendRefusal = (
     return toReportCardHref(url) === null ? NEEDS_REPORT_CARD : null
   }
   if (collection === 'contact-info') return contactProblem(values)
-  if (collection === 'sic-papers') return papersProblem(values, live)
+  if (collection === 'meeting-papers') return papersProblem(values, live)
   if (collection !== 'posts') return null
   if (link?.mode === 'redirect') {
     const target = link.target

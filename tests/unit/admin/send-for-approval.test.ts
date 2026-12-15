@@ -12,7 +12,7 @@ import {
 import type { AuthUser } from '@/access/types'
 import { NEEDS_REPORT_CARD } from '@/lib/report-card'
 import { CONTACT_MESSAGES, NEEDS_CONTACT } from '@/lib/contact-info'
-import { NEEDS_AGENDA_OR_MINUTES } from '@/lib/sic-meetings'
+import { NEEDS_AGENDA_OR_MINUTES } from '@/lib/meetings'
 
 /**
  * The school plane's document controls (`04` §2.3).
@@ -213,10 +213,10 @@ describe('sendRefusal', () => {
     expect(refusal({ phone: '(843) 555-0100' })).toBeNull()
   })
 
-  it('an SIC meeting’s papers need an agenda or minutes', () => {
-    expect(sendRefusal('sic-papers', undefined, undefined, {})).toBe(NEEDS_AGENDA_OR_MINUTES)
+  it('a meeting’s papers need an agenda or minutes', () => {
+    expect(sendRefusal('meeting-papers', undefined, undefined, {})).toBe(NEEDS_AGENDA_OR_MINUTES)
     // Clearing live ones is a change to send.
-    expect(sendRefusal('sic-papers', undefined, undefined, {}, true)).toBeNull()
+    expect(sendRefusal('meeting-papers', undefined, undefined, {}, true)).toBeNull()
   })
 })
 

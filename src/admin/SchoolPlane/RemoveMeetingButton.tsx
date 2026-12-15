@@ -29,7 +29,7 @@ export const RemoveMeetingButton = ({
 
   const remove = async () => {
     setBusy(true)
-    const ok = await fetch(`${api}/sic-meetings/${id}`, {
+    const ok = await fetch(`${api}/meetings/${id}`, {
       method: 'DELETE',
       credentials: 'include',
     })
