@@ -29,7 +29,7 @@ import type { SchoolFormCollection } from '@/lib/school-forms'
  * A SCHOOL TASK FORM's collection (Jason, 2026-12-11; shared from 2026-12-15): what every one has,
  * so the next form is its own fields and its words.
  *
- * ONE RECORD PER SCHOOL — a per-tenant "global" (`isGlobal` in src/payload.config.ts, as `navigation`
+ * ONE RECORD PER SCHOOL, unless the form has a LIST (`list`: SIC meetings, 2026-12-15) — a per-tenant "global" (`isGlobal` in src/payload.config.ts, as `navigation`
  * and `settings` are). The manager's task opens it (`SchoolFormView`); the district opens any
  * school's through "Which site?" (`SITE_RECORDS`).
  *
@@ -48,7 +48,20 @@ type SchoolForm = {
   /** What it is called to a person: the breadcrumb, the emails. */
   name: string
   /** The record's heading, from its school's name — "Administrators — Summerville High School". */
-  titleOf: (school: string | null) => string
+  titleOf: (
+    school: string | null,
+    record: Record<string, unknown>,
+    req: PayloadRequest,
+  ) => string | Promise<string>
+  /** The title names something that can change under it (a meeting's day): worked out on every read. */
+  freshTitle?: boolean
+  /**
+   * A form of MANY records: the manager's list of them. Its breadcrumb leads back there, and the
+   * emails name the record by its own title rather than the form's.
+   */
+  list?: string
+  defaultSort?: string
+  defaultColumns?: string[]
   fields: Field[]
   /** The form's own hooks before validation — contact information fills a new record in. */
   beforeValidate?: CollectionBeforeValidateHook[]
@@ -62,24 +75,37 @@ export const schoolForm = ({
   titleOf,
   fields,
   beforeValidate = [],
+  list,
+  freshTitle = false,
+  defaultSort,
+  defaultColumns,
 }: SchoolForm): CollectionConfig => {
   /** From the school's name — read as the platform: a name is not a secret. */
-  const titleFor = async (req: PayloadRequest, tenant: unknown): Promise<string> => {
-    const id = relationshipIdOf(tenant as never)
-    if (id === null) return titleOf(null)
+  const titleFor = async (
+    req: PayloadRequest,
+    record: Record<string, unknown>,
+  ): Promise<string> => {
+    const id = relationshipIdOf(record.tenant as never)
+    if (id === null) return titleOf(null, record, req)
     const school = await req.payload
       .findByID({ collection: 'tenants', id, depth: 0, overrideAccess: true, req })
       .catch(() => null)
-    return titleOf(((school as { name?: unknown } | null)?.name as string | undefined) ?? null)
+    return titleOf(
+      ((school as { name?: unknown } | null)?.name as string | undefined) ?? null,
+      record,
+      req,
+    )
   }
 
   return {
     slug,
     labels,
+    ...(defaultSort ? { defaultSort } : {}),
     admin: {
       group,
       /** The record's own heading (Jason, 2026-12-11), not its number. */
       useAsTitle: 'title',
+      ...(defaultColumns ? { defaultColumns } : {}),
       /**
        * NOT `hidden` for school managers: Payload refuses a hidden collection's DOCUMENT view too, and
        * the manager's task opens the school's record there. Their side menu draws no collection
@@ -133,7 +159,8 @@ export const schoolForm = ({
           recipientFor: userEmail,
           schoolFor: schoolOf,
           pathFor: async () => null,
-          titleFor: () => name,
+          titleFor: (doc) =>
+            list !== undefined && typeof doc.title === 'string' ? doc.title : name,
         }),
       ],
       afterDelete: [auditDelete(slug)],
@@ -152,14 +179,15 @@ export const schoolForm = ({
         admin: { hidden: true },
         hooks: {
           beforeChange: [
-            async ({ data, originalDoc, req }) =>
-              titleFor(req, data?.tenant ?? originalDoc?.tenant),
+            async ({ data, originalDoc, req }) => titleFor(req, { ...originalDoc, ...data }),
           ],
           afterRead: [
             async ({ value, siblingData, req }) =>
-              typeof value === 'string' && value !== ''
+              typeof value === 'string' &&
+              value !== '' &&
+              !(freshTitle && siblingData?.tenant !== undefined)
                 ? value
-                : titleFor(req, siblingData?.tenant),
+                : titleFor(req, siblingData ?? {}),
           ],
         },
       },
@@ -171,7 +199,7 @@ export const schoolForm = ({
           components: {
             Field: {
               path: '/admin/SchoolPlane/SchoolFormStepNav#SchoolFormStepNav',
-              clientProps: { name },
+              clientProps: { name, ...(list === undefined ? {} : { list }) },
             },
           },
         },

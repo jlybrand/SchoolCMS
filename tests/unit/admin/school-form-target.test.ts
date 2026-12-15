@@ -60,4 +60,18 @@ describe('schoolFormTarget', () => {
       }),
     ).toEqual({ go: '/admin/choose-site?for=reportCards' })
   })
+
+  it('a form with many records opens its own screen (Jason, 2026-12-15: SIC meetings)', () => {
+    expect(schoolFormTarget('sicMeetings', { ...manager, recordId: null })).toEqual({
+      go: '/admin/sic-meetings',
+    })
+    expect(
+      schoolFormTarget('sicMeetings', {
+        district: true,
+        school: null,
+        formOn: false,
+        recordId: null,
+      }),
+    ).toEqual({ go: '/admin/sic-meetings' })
+  })
 })

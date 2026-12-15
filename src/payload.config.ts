@@ -21,6 +21,8 @@ import { Navigation } from './collections/Navigation'
 import { ContactInfo } from './collections/ContactInfo'
 import { ReportCards } from './collections/ReportCards'
 import { SchoolLeaders } from './collections/SchoolLeaders'
+import { SicMeetings } from './collections/SicMeetings'
+import { SicPapers } from './collections/SicPapers'
 import { SCHEDULE_CRON } from './lib/schedule-step'
 import { Pages } from './collections/Pages'
 import { People } from './collections/People'
@@ -106,6 +108,16 @@ export default buildConfig({
         updateContactInfo: {
           Component: '/admin/SchoolPlane/SchoolFormView#UpdateContactInfoView',
           path: '/update-contact-information',
+        },
+        /** "Update SIC meetings": the school's list of them (Jason, 2026-12-15). */
+        sicMeetings: {
+          Component: '/admin/SchoolPlane/SicMeetingsView#SicMeetingsView',
+          path: '/sic-meetings',
+        },
+        /** One meeting's agenda and minutes, made the first time. */
+        sicPapers: {
+          Component: '/admin/SchoolPlane/SicPapersView#SicPapersView',
+          path: '/sic-papers',
         },
         /** "Add an event" (Jason, 2026-11-11). */
         newEvent: {
@@ -206,6 +218,8 @@ export default buildConfig({
     SchoolLeaders,
     ReportCards,
     ContactInfo,
+    SicMeetings,
+    SicPapers,
     Settings,
     Alerts,
     People,
@@ -317,6 +331,9 @@ export default buildConfig({
         'report-cards': { isGlobal: true },
         /** A site's contact information, one per site (Jason, 2026-12-15). */
         'contact-info': { isGlobal: true },
+        /** A school's SIC meetings, and each one's agenda and minutes (Jason, 2026-12-15). */
+        'sic-meetings': {},
+        'sic-papers': {},
       },
     }),
     /** The site search index (Phase 6 D) — see src/collections/search-index.ts. */

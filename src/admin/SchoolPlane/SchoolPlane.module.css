@@ -324,3 +324,74 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The school's SIC meetings (Jason, 2026-12-15): what each has, in words. */
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding-block: 0.75rem;
+  padding-inline: 0 1rem;
+  border-block-end: 1px solid var(--theme-elevation-150);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table a {
+  color: var(--theme-text);
+  font-weight: 600;
+}
+
+/* Removing a date: words, not a solid button — the task here is adding. */
+.textButton {
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.textButton:focus-visible {
+  outline: 3px solid var(--theme-text);
+  outline-offset: 2px;
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* A meeting's date on its agenda and minutes' form. 16px: the form's own root is 13px. */
+.dateField {
+  margin-block-end: 24px;
+  color: var(--theme-text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.dateField .label {
+  font-size: 16px;
+}
+
+.dateRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-block-end: 8px;
+}
+
+.dateRow .input {
+  inline-size: auto;
+  padding-block: 10px;
+  padding-inline: 12px;
+}

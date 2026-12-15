@@ -31,7 +31,7 @@ const userOf = (req: { user?: unknown }): AuthUser | null => (req?.user as AuthU
 export const PUBLIC_EVENT_CONSTRAINT: Where = { _status: { equals: 'published' } }
 
 /** The district: everywhere. A school manager: their schools, as a constraint. Others: nothing. */
-const ownSchools: Access = ({ req }) => {
+export const ownSchools: Access = ({ req }) => {
   const user = userOf(req)
   if (!user) return false
   if (isDistrictAdmin(user)) return true

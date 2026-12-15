@@ -47,28 +47,42 @@ export const SCHOOL_FORMS = [
       href: '/admin/update-contact-information',
     },
   },
+  {
+    /** School Improvement Council meetings (Jason, 2026-12-15): many to a school, so a list. */
+    key: 'sicMeetings',
+    label: 'SIC meetings',
+    collection: 'sic-papers',
+    chooser: null,
+    task: {
+      label: 'Update SIC meetings',
+      description: 'Add a School Improvement Council meeting, its agenda or its minutes.',
+      href: '/admin/sic-meetings',
+    },
+  },
 ] as const satisfies readonly {
   key: string
   /** Its box in Site settings — and what its record is called wherever one is listed. */
   label: string
-  /** Where its record is kept, one per school. */
+  /** Where its record is kept — one per school, or many when it has no chooser. */
   collection: string
-  /** Its "Which site?", for the district. */
-  chooser: SiteRecordKind
+  /** Its "Which site?", for the district; null for a form of MANY records, which has a list. */
+  chooser: SiteRecordKind | null
   task: SchoolTask
 }[]
 
 export type SchoolFormKey = (typeof SCHOOL_FORMS)[number]['key']
 
-/** The collections holding a form's record: one per school, through approval. */
+/** The collections holding the forms' records, all through approval. */
 export type SchoolFormCollection = (typeof SCHOOL_FORMS)[number]['collection']
 
 /**
  * What a form's record is called in the queue, the emails, the digest and the manager's own list —
- * it has no title anyone typed. Null for anything that is not one.
+ * it has no title anyone typed. Null for anything that is not one, and for a form of many records,
+ * whose own titles tell them apart ("SIC meeting, January 6, 2027").
  */
 export const schoolFormTitle = (collection: string): string | null =>
-  SCHOOL_FORMS.find((form) => form.collection === collection)?.label ?? null
+  SCHOOL_FORMS.find((form) => form.collection === collection && form.chooser !== null)?.label ??
+  null
 
 /** The forms a site has on, from its settings row (`forms.<key>`). Anything unreadable is off. */
 export const formsTurnedOn = (settings: unknown): ReadonlySet<SchoolFormKey> => {

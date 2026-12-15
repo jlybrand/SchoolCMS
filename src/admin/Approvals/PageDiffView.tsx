@@ -45,8 +45,9 @@ export const PageDiffView = ({ diff, titleId }: { diff: PageDiff; titleId: strin
       {diff.sections && diff.sections.changes.length > 0 ? (
         <div className={styles.body}>
           <p className={styles.caption}>
-            {diff.isNew ? 'The sections of the page' : 'Changes to the sections of the page'}
-            {diff.sections.unchanged > 0
+            {diff.sections.caption ??
+              (diff.isNew ? 'The sections of the page' : 'Changes to the sections of the page')}
+            {diff.sections.caption === undefined && diff.sections.unchanged > 0
               ? ` (${diff.sections.unchanged} ${diff.sections.unchanged === 1 ? 'section' : 'sections'} unchanged)`
               : ''}
           </p>

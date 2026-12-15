@@ -12,6 +12,7 @@ import {
 } from '@/lib/school-forms'
 
 import type { FolderOption } from './upload-file'
+import { hasPapers, meetingRow, type MeetingRow } from '@/lib/sic-meetings'
 
 /**
  * Server-side reads for the school plane's views.
@@ -102,7 +103,10 @@ export const listMySubmissions = async (req: PayloadRequest): Promise<SchoolPage
       },
       select: (schoolFormTitle(collection) !== null
         ? { reviewState: true, updatedAt: true }
-        : { title: true, reviewState: true, updatedAt: true }) as never,
+        : collection === 'sic-papers'
+          ? // Its title is worked out from its meeting's day, so the meeting comes too.
+            { title: true, meeting: true, reviewState: true, updatedAt: true }
+          : { title: true, reviewState: true, updatedAt: true }) as never,
     })
     return result.docs.map((doc) => toRow(doc as unknown as Record<string, unknown>, collection))
   }
@@ -337,4 +341,43 @@ export const formsOfSchool = async (
     select: { forms: true },
   })
   return formsTurnedOn(docs[0])
+}
+
+/**
+ * The school's SIC meetings, newest first, each with where its agenda and minutes stand (Jason,
+ * 2026-12-15) — as the user, so only their own.
+ */
+export const listMeetings = async (
+  req: PayloadRequest,
+): Promise<(MeetingRow & { date: string })[]> => {
+  const all = {
+    req,
+    user: req.user,
+    overrideAccess: false,
+    depth: 0,
+    pagination: false,
+  } as const
+  const [meetings, papers, live] = await Promise.all([
+    req.payload.find({ collection: 'sic-meetings', sort: '-date', ...all }),
+    req.payload.find({ collection: 'sic-papers', draft: true, ...all }),
+    req.payload.find({
+      collection: 'sic-papers',
+      where: { _status: { equals: 'published' } },
+      ...all,
+    }),
+  ])
+  const byMeeting = new Map(
+    papers.docs.map((doc) => [relationshipIdOf(doc.meeting as never), doc] as const),
+  )
+  const onSite = new Set(
+    live.docs.filter(hasPapers).map((doc) => relationshipIdOf(doc.meeting as never)),
+  )
+  return meetings.docs.map((meeting) => ({
+    ...meetingRow(
+      meeting as unknown as Record<string, unknown>,
+      (byMeeting.get(String(meeting.id)) ?? null) as Record<string, unknown> | null,
+      onSite.has(String(meeting.id)),
+    ),
+    date: meeting.date,
+  }))
 }

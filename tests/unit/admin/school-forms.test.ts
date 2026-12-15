@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { SCHOOL_TASKS } from '@/admin/SchoolPlane/school-plane'
-import { SCHOOL_FORMS, allFormsOn, formsTurnedOn, schoolTasksFor } from '@/lib/school-forms'
+import {
+  SCHOOL_FORMS,
+  allFormsOn,
+  formsTurnedOn,
+  schoolFormTitle,
+  schoolTasksFor,
+} from '@/lib/school-forms'
 
 /**
  * THE SCHOOL TASK FORMS (Jason, 2026-12-10/11): each site's Site settings has one checkbox per form
@@ -9,12 +15,18 @@ import { SCHOOL_FORMS, allFormsOn, formsTurnedOn, schoolTasksFor } from '@/lib/s
  * moves to the forms one at a time, keeping today's workflow until then.
  */
 describe('SCHOOL_FORMS', () => {
-  it('the administrators, the state report card, contact information (Jason, 2026-12-15)', () => {
+  it('the administrators, the state report card, contact information, SIC meetings (Jason, 2026-12-15)', () => {
     expect(SCHOOL_FORMS.map((form) => form.key)).toEqual([
       'administrators',
       'reportCard',
       'contactInfo',
+      'sicMeetings',
     ])
+    expect(SCHOOL_FORMS[3]?.task).toEqual({
+      label: 'Update SIC meetings',
+      description: 'Add a School Improvement Council meeting, its agenda or its minutes.',
+      href: '/admin/sic-meetings',
+    })
     expect(SCHOOL_FORMS[2]?.task).toEqual({
       label: 'Update contact information',
       description: 'Change your school’s phone, email, address and office hours.',
@@ -63,6 +75,19 @@ describe('schoolTasksFor — the manager’s home', () => {
 
 describe('allFormsOn — "Select all"', () => {
   it('every form’s box, ticked', () => {
-    expect(allFormsOn()).toEqual({ administrators: true, reportCard: true, contactInfo: true })
+    expect(allFormsOn()).toEqual({
+      administrators: true,
+      reportCard: true,
+      contactInfo: true,
+      sicMeetings: true,
+    })
+  })
+})
+
+describe('schoolFormTitle — a record with no title anyone typed', () => {
+  it('is called by its form; a meeting has its own title, its day', () => {
+    expect(schoolFormTitle('contact-info')).toBe('Contact information')
+    expect(schoolFormTitle('sic-papers')).toBeNull()
+    expect(schoolFormTitle('pages')).toBeNull()
   })
 })

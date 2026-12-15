@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { diffPage, diffContactInfo, diffReportCard, diffPost } from '@/admin/Approvals/page-diff'
+import {
+  diffPage,
+  diffContactInfo,
+  diffPapers,
+  diffReportCard,
+  diffPost,
+} from '@/admin/Approvals/page-diff'
 
 /**
  * The inline diff the district approves from (`04` §4.2): "field-by-field for typed content
@@ -385,5 +391,50 @@ describe('diffContactInfo', () => {
     expect(diffContactInfo(live, rest).fields).toEqual([
       { field: 'officeHours', label: 'Office hours', before: 'Monday–Friday, 8 to 4', after: null },
     ])
+  })
+})
+
+/** An SIC meeting's papers in the queue (Jason, 2026-12-15): the lines of the two texts that changed. */
+describe('diffPapers', () => {
+  const words = (...lines: string[]) => ({
+    root: {
+      type: 'root',
+      version: 1,
+      children: lines.map((text) => ({
+        type: 'paragraph',
+        version: 1,
+        children: [{ type: 'text', text, version: 1 }],
+      })),
+    },
+  })
+
+  it('new ones: what they say', () => {
+    const diff = diffPapers(null, { agenda: words('Budget', 'Safety') })
+    expect(diff).toMatchObject({ isNew: true, fields: [] })
+    expect(diff.sections).toMatchObject({
+      caption: 'The agenda and minutes',
+      changes: [{ change: 'added', kind: 'Agenda', words: { changes: [{ change: 'added' }, {}] } }],
+    })
+  })
+
+  it('minutes added later: only the minutes', () => {
+    const live = { agenda: words('Budget') }
+    const diff = diffPapers(live, { ...live, minutes: words('Six members present.') })
+    expect(diff.sections?.changes).toHaveLength(1)
+    expect(diff.sections?.changes[0]).toMatchObject({ change: 'added', kind: 'Minutes' })
+  })
+
+  it('one line changed: that line', () => {
+    const diff = diffPapers({ agenda: words('A', 'B') }, { agenda: words('A', 'C') })
+    expect(diff.sections?.changes[0]).toMatchObject({
+      change: 'changed',
+      kind: 'Agenda',
+      words: { unchanged: 1 },
+    })
+  })
+
+  it('minutes cleared: shown going', () => {
+    const diff = diffPapers({ minutes: words('Six present.') }, { minutes: words() })
+    expect(diff.sections?.changes).toMatchObject([{ change: 'removed', kind: 'Minutes' }])
   })
 })

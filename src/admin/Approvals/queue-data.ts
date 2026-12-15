@@ -9,6 +9,7 @@ import { sentComments } from '@/collections/sent-comments'
 import {
   diffContactInfo,
   diffLeaders,
+  diffPapers,
   diffPage,
   diffPost,
   diffReportCard,
@@ -37,7 +38,13 @@ export type QueueItem = {
   id: number | string
   collection: ReviewedCollection
   /** What the school sent, in words: "page" or "announcement". Events skip approval. */
-  noun: 'page' | 'post' | 'list of administrators' | 'state report card' | 'contact information'
+  noun:
+    | 'page'
+    | 'post'
+    | 'list of administrators'
+    | 'state report card'
+    | 'contact information'
+    | 'SIC meeting'
   title: string
   school: string
   submitter: string
@@ -56,6 +63,7 @@ const NOUN: Record<ReviewedCollection, QueueItem['noun']> = {
   'school-leaders': 'list of administrators',
   'report-cards': 'state report card',
   'contact-info': 'contact information',
+  'sic-papers': 'SIC meeting',
 }
 
 const titleOf = (doc: Doc, collection: ReviewedCollection = 'pages'): string =>
@@ -283,15 +291,17 @@ const buildItems = async (
             ? diffReportCard(live, proposed)
             : collection === 'contact-info'
               ? diffContactInfo(live, proposed)
-              : collection === 'posts'
-                ? diffPost(
-                    withPostNames(live, boards, tagNames, imageNames, parents),
-                    withPostNames(proposed, boards, tagNames, imageNames, parents)!,
-                  )
-                : diffPage(
-                    live ? withParentTitle(live, parents) : null,
-                    withParentTitle(proposed, parents),
-                  ),
+              : collection === 'sic-papers'
+                ? diffPapers(live, proposed)
+                : collection === 'posts'
+                  ? diffPost(
+                      withPostNames(live, boards, tagNames, imageNames, parents),
+                      withPostNames(proposed, boards, tagNames, imageNames, parents)!,
+                    )
+                  : diffPage(
+                      live ? withParentTitle(live, parents) : null,
+                      withParentTitle(proposed, parents),
+                    ),
       token: latest.token,
       comment: comments.get(`${collection}/${String(id)}`) ?? '',
     }

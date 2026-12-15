@@ -145,13 +145,14 @@ const SendButton = () => {
       body,
       { mode: linkMode, target: linkTarget },
       getData(),
+      Boolean(hasPublishedDoc),
     )
     if (refusal) {
       toast.error(refusal)
       return
     }
     dialog.current?.showModal()
-  }, [body, collectionSlug, getData, linkMode, linkTarget, uploadStatus])
+  }, [body, collectionSlug, getData, hasPublishedDoc, linkMode, linkTarget, uploadStatus])
 
   const send = useCallback(async () => {
     if (!collectionSlug || sending) return
