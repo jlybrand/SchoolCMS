@@ -895,3 +895,25 @@ Deleting a site removes its task forms' records with its settings (`tenant-delet
 Tests: `tests/unit/lib/report-card.test.ts`, `tests/unit/admin/school-form-target.test.ts`,
 `school-forms`, `site-records`, `page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts`
 (every invariant), `content-layer.test.ts` (approved only, this site only); `tests/e2e/school-forms.spec.ts`.
+
+## 22. School task forms — contact information (Jason, 2026-12-15)
+
+The third form: "Update contact information" — phone, fax, email, address, office hours. One record a
+site, the district's own too ("Site" → Contact information → "Which site's?"). These were in Site
+settings; they are kept ONLY here now. Social media and the School card's links stay in Site settings.
+
+| Piece                                                            | Does                                                                                                                                                                      |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ContactInfo` (`contact-info`)                                   | `schoolForm` with its fields. A new record with nothing given starts from what Site settings held (`startFromSettings`)                                                   |
+| `contactProblem`, `CONTACT_MESSAGES` (`src/lib/contact-info.ts`) | What is wrong, in words: the fields' checks and `sendRefusal`                                                                                                             |
+| `custom.deferValidation` on a field                              | Checked on Send and Publish, not as it is typed (`defer-section-validation.ts`)                                                                                           |
+| `diffContactInfo`                                                | The queue: each detail that changed; the address as one line                                                                                                              |
+| `getContactInfo` (`src/content/contact-info.ts`)                 | The APPROVED record, or null. `getSettings` (the footer) and `getSchoolCard` (the hours) use it whole, and fall back to the old Site settings values only when it is null |
+| `moveContactInfo`, `pnpm contact:move`                           | Once per environment: each site's old details into a published record. Idempotent                                                                                         |
+
+**To contract:** once every environment has moved, drop the hidden `settings.contact` group,
+`settings.schoolCard.officeHours`, the two fallbacks, `startFromSettings` and the move.
+
+Tests: `tests/unit/lib/contact-info.test.ts`, `defer-section-validation`, `school-forms`, `site-records`,
+`page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts` (every invariant),
+`content-layer.test.ts` (draft, approved, the fallback, the move); `tests/e2e/school-forms.spec.ts`.

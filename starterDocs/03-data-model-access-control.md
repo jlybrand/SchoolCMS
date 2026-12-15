@@ -408,17 +408,22 @@ seam; an unused collection is maintenance.
 ## 5. Globals (per tenant)
 
 - `navigation` — primary/utility/footer menus.
-- `settings` ("Site settings") — site name, address, phone, fax, email, social links, logos,
-  thumbnails, site description, and the site's two **colors**. (Languages were here until
+- `settings` ("Site settings") — site name, social links, logos, thumbnails, site description, and the site's two **colors**. (Languages were here until
   2026-11-18; see below.) The colors had their own `theme` global until 2026-12-14 (Jason,
   2026-12-10: "site colors should be inside Site settings"); per-locale typography tokens are in
   the shared stylesheet (`src/styles/tokens/locale.css`, `08` §6), not per tenant.
 
+- The **school task forms** (Jason, 2026-12-11) — structured information a school keeps up to date
+  itself, through approval: `school-leaders` (administrators), `report-cards` (the State Report Card
+  address) and `contact-info` (phone, fax, email, address, office hours — in `settings` until
+  2026-12-15). Each is the ONE place its information is kept; pages read it. Unlike the two above, a
+  school-manager reads and changes their own, and cannot publish it.
+
 **How "per tenant" is expressed.** A Payload global is one document for the whole install, so
 these are not Payload globals. Each is a tenant-scoped **collection** registered with
 `plugin-multi-tenant` as `isGlobal: true`: the `tenant` field is unique, so the database holds
-one row per tenant, and the admin opens that row directly instead of a list. Both are
-district-only for every operation, reads included (§6.1); the public site reads them through
+one row per tenant, and the admin opens that row directly instead of a list. `navigation` and
+`settings` are district-only for every operation, reads included (§6.1); the public site reads them through
 `src/content/*` with access overridden and an explicit tenant filter.
 
 A site's **colors** (in `settings`) are two, and **any color is accepted for either** (Jason,
@@ -440,7 +445,7 @@ section's own pages are reached through `ChildPageNav` (§3.1).
 (Jason, 2026-11-18):
 
 - **Site name** — optional; replaces the tenant's name wherever the site names itself.
-- **Contact** — street address, city, state (two-letter code), zip (five digits or ZIP+4), phone,
+- **Contact** (its own record, `contact-info`, since 2026-12-15) — street address, city, state (two-letter code), zip (five digits or ZIP+4), phone,
   fax and email. Rendered in the footer: the address as "street" then "City, ST zip", phone and
   email as links, the fax as text (nothing dials a fax from a page). Each part is checked by its
   field validator and again by the content mapper, as menu destinations are.

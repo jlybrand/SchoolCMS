@@ -13,8 +13,10 @@ import { sendForApproval } from './support/write-post'
  *   - A manager sees the task only when their site has the form on; it opens their school's list,
  *     where they add a person and send the list for approval.
  *
- * SERIAL: the tests share School A's setting, and each puts it back.
+ * ONE AT A TIME, the whole file: the tests share School A's settings row, and turning one form on while
+ * another is being turned on or off can undo it. Each puts its own back.
  */
+schoolTest.describe.configure({ mode: 'default' })
 
 const credentials = adminCredentials()
 const SKIP = 'No SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD — set them in .env and re-run the seed.'
@@ -35,7 +37,11 @@ const asDistrict = async <T>(
   }
 }
 
-const setForm = (baseURL: string | undefined, form: 'administrators' | 'reportCard', on: boolean) =>
+const setForm = (
+  baseURL: string | undefined,
+  form: 'administrators' | 'reportCard' | 'contactInfo',
+  on: boolean,
+) =>
   asDistrict(baseURL, async (district) => {
     const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
     const found = await district.get(
@@ -149,6 +155,58 @@ schoolTest.describe.serial('Update state report card — a school manager', () =
 
       // Copied without its https://: taken as it is.
       await address.fill('screportcards.com/overview/?school=a')
+      await sendForApproval(page)
+      await expect(
+        page.getByRole('status').filter({ hasText: /^Sent for approval on / }),
+      ).toBeVisible({ timeout: 20_000 })
+    },
+  )
+})
+
+/**
+ * The third (Jason, 2026-12-15): contact information. School A's live record is the seed's, which the
+ * footer tests read — so the change sent here is never approved, and the record is put back.
+ */
+schoolTest.describe.serial('Update contact information — a school manager', () => {
+  schoolTest.skip(credentials === null, SKIP)
+
+  schoolTest.afterAll(async ({ baseURL }) => {
+    await setForm(baseURL, 'contactInfo', false)
+    await asDistrict(baseURL, async (district) => {
+      const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
+      const found = await district.get(
+        `/api/contact-info?where[tenant][equals]=${tenant}&limit=1&depth=0`,
+      )
+      const [live] = (await found.json()).docs as { id: number; phone: string }[]
+      await district.patch(`/api/contact-info/${live!.id}`, {
+        data: { phone: live!.phone, reviewState: null, _status: 'published' },
+      })
+    })
+  })
+
+  schoolTest(
+    '@a11y opens filled in; a phone nobody can dial is explained; a real one is sent',
+    async ({ page, baseURL }) => {
+      await setForm(baseURL, 'contactInfo', true)
+      await page.goto('/admin')
+      await page
+        .locator('#school-home')
+        .getByRole('link', { name: /Update contact information/ })
+        .click()
+      await expect(page).toHaveURL(/\/admin\/collections\/contact-info\/\d+$/, {
+        timeout: 30_000,
+      })
+      const phone = page.locator('#field-phone')
+      await expect(phone).toBeEnabled({ timeout: 20_000 })
+      await expect(page.locator('#field-street')).toHaveValue('100 School A Road')
+      await expectNoBlockingViolations(page, 'main')
+
+      await phone.fill('call the office')
+      await page.locator('#action-send-for-approval').click()
+      await expect(page.getByText(/Use a phone number people can dial/)).toBeVisible()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+
+      await phone.fill('(843) 555-0188')
       await sendForApproval(page)
       await expect(
         page.getByRole('status').filter({ hasText: /^Sent for approval on / }),

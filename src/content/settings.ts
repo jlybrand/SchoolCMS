@@ -10,6 +10,7 @@ import { engineFromEnv } from '@/lib/translation/engine'
 import { isSitePath } from '@/lib/href'
 import { localizedPath } from '@/lib/locales'
 
+import { getContactInfo } from './contact-info'
 import { toFigures } from './figures'
 import { listPagePathIndex } from './pages'
 import { getReportCard } from './report-card'
@@ -37,19 +38,27 @@ import type { ContentContext, Figure, SchoolCard, SiteSettings } from './types'
 export const getSettings = async (ctx: Pick<ContentContext, 'tenant'>): Promise<SiteSettings> => {
   const payload = await getPayload({ config })
 
-  const { docs } = await payload.find({
-    collection: 'settings',
-    where: { tenant: { equals: ctx.tenant.id } },
-    limit: 1,
-    /**
-     * One level, for the logos and thumbnails (Jason, 2026-11-18): each is a library file, and
-     * its address, size and alt text are on that file. `toImageAsset` reads only those.
-     */
-    depth: 1,
-    overrideAccess: true,
-  })
+  const [{ docs }, info, enabledLocales] = await Promise.all([
+    payload.find({
+      collection: 'settings',
+      where: { tenant: { equals: ctx.tenant.id } },
+      limit: 1,
+      /**
+       * One level, for the logos and thumbnails (Jason, 2026-11-18): each is a library file, and
+       * its address, size and alt text are on that file. `toImageAsset` reads only those.
+       */
+      depth: 1,
+      overrideAccess: true,
+    }),
+    getContactInfo(ctx),
+    getServedLocales(),
+  ])
 
-  return { ...toSiteSettings(docs[0]), enabledLocales: await getServedLocales() }
+  return {
+    ...toSiteSettings(docs[0]),
+    ...(info ? { contact: info.contact } : {}),
+    enabledLocales,
+  }
 }
 
 /** The site's figures for its numbers band (Jason, 2026-12-15); empty when none are filled in. */
@@ -72,7 +81,7 @@ export const getFigures = async (ctx: ContentContext): Promise<Figure[]> => {
  */
 export const getSchoolCard = async (ctx: ContentContext): Promise<SchoolCard | null> => {
   const payload = await getPayload({ config })
-  const [{ docs }, reportCard] = await Promise.all([
+  const [{ docs }, reportCard, info] = await Promise.all([
     payload.find({
       collection: 'settings',
       where: { tenant: { equals: ctx.tenant.id } },
@@ -81,9 +90,12 @@ export const getSchoolCard = async (ctx: ContentContext): Promise<SchoolCard | n
       overrideAccess: true,
     }),
     getReportCard(ctx),
+    getContactInfo(ctx),
   ])
   const paths = cardLinksToPages(docs[0]) ? await listPagePathIndex(ctx) : undefined
   const card = toSchoolCard(docs[0], paths) ?? { officeHours: [], links: [] }
+  // The hours are the site's contact information's (Jason, 2026-12-15), once it has any.
+  const officeHours = info ? info.officeHours : card.officeHours
   const links = [
     ...card.links.map((link) =>
       isSitePath(link.href) ? { ...link, href: localizedPath(link.href, ctx.locale) } : link,
@@ -91,7 +103,7 @@ export const getSchoolCard = async (ctx: ContentContext): Promise<SchoolCard | n
     // From the school's own form (Jason, 2026-12-15), last on the card.
     ...(reportCard === null ? [] : [{ kind: 'stateReportCard' as const, href: reportCard }]),
   ]
-  return card.officeHours.length === 0 && links.length === 0 ? null : { ...card, links }
+  return officeHours.length === 0 && links.length === 0 ? null : { officeHours, links }
 }
 
 /**

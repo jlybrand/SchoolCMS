@@ -11,6 +11,7 @@ import {
 } from '@/admin/SendForApproval/review-status'
 import type { AuthUser } from '@/access/types'
 import { NEEDS_REPORT_CARD } from '@/lib/report-card'
+import { CONTACT_MESSAGES, NEEDS_CONTACT } from '@/lib/contact-info'
 
 /**
  * The school plane's document controls (`04` §2.3).
@@ -195,9 +196,20 @@ describe('sendRefusal', () => {
   })
 
   it('a state report card needs its address (Jason, 2026-12-15), and the refusal says so', () => {
-    expect(sendRefusal('report-cards', undefined, undefined, '')).toBe(NEEDS_REPORT_CARD)
-    expect(sendRefusal('report-cards', undefined, undefined, 'our card')).toBe(NEEDS_REPORT_CARD)
-    expect(sendRefusal('report-cards', undefined, undefined, 'screportcards.com/a')).toBeNull()
+    expect(sendRefusal('report-cards', undefined, undefined, { url: '' })).toBe(NEEDS_REPORT_CARD)
+    expect(sendRefusal('report-cards', undefined, undefined, { url: 'our card' })).toBe(
+      NEEDS_REPORT_CARD,
+    )
+    expect(
+      sendRefusal('report-cards', undefined, undefined, { url: 'screportcards.com/a' }),
+    ).toBeNull()
+  })
+
+  it('contact information that is not right says which and why', () => {
+    const refusal = (values: object) => sendRefusal('contact-info', undefined, undefined, values)
+    expect(refusal({ phone: 'call us' })).toBe(CONTACT_MESSAGES.phone)
+    expect(refusal({})).toBe(NEEDS_CONTACT)
+    expect(refusal({ phone: '(843) 555-0100' })).toBeNull()
   })
 })
 

@@ -35,6 +35,18 @@ export const SCHOOL_FORMS = [
       href: '/admin/update-report-card',
     },
   },
+  {
+    /** Phone, fax, email, address and office hours (Jason, 2026-12-15). */
+    key: 'contactInfo',
+    label: 'Contact information',
+    collection: 'contact-info',
+    chooser: 'contactInfo',
+    task: {
+      label: 'Update contact information',
+      description: 'Change your school’s phone, email, address and office hours.',
+      href: '/admin/update-contact-information',
+    },
+  },
 ] as const satisfies readonly {
   key: string
   /** Its box in Site settings — and what its record is called wherever one is listed. */

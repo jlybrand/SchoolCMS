@@ -22,6 +22,7 @@ const NEW_LABEL: Record<QueueItem['noun'], string> = {
   post: 'New post',
   'list of administrators': 'New list',
   'state report card': 'New',
+  'contact information': 'New',
 }
 
 /**

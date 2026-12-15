@@ -168,3 +168,39 @@ describe('deferSectionValidation — an array that asks for it', () => {
     expect(other!.fields[0]!.validate).toBeUndefined()
   })
 })
+
+/** One field can ask too (Jason, 2026-12-15): a phone number half typed is not yet a mistake. */
+describe('deferSectionValidation — a field that asks for it', () => {
+  const check = (v: unknown) => (v === 'ok' ? true : 'Not a phone number.')
+  const out = deferSectionValidation({
+    collections: [
+      {
+        slug: 'contact-info',
+        fields: [
+          { name: 'phone', type: 'text', custom: { deferValidation: true }, validate: check },
+          {
+            type: 'row',
+            fields: [
+              { name: 'zip', type: 'text', custom: { deferValidation: true }, validate: check },
+            ],
+          },
+          { name: 'email', type: 'text', validate: check },
+        ],
+      },
+    ],
+  } as unknown as Config)
+  const [phone, row, email] = fieldsOf(out) as unknown as {
+    validate: Validate
+    fields: { validate: Validate }[]
+  }[]
+
+  it('waits for Send or Publish, inside a row too; its neighbor does not', async () => {
+    const typing = opts({ event: 'onChange', req: req() })
+    const sending = opts({ event: 'submit', req: req({ draft: 'true' }) })
+    for (const field of [phone!, row!.fields[0]!]) {
+      expect(await field.validate('84', typing)).toBe(true)
+      expect(await field.validate('84', sending)).toBe('Not a phone number.')
+    }
+    expect(await email!.validate('84', typing)).toBe('Not a phone number.')
+  })
+})

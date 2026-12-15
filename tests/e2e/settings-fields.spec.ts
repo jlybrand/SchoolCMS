@@ -73,26 +73,17 @@ test.describe('the settings form', () => {
     page,
   }) => {
     await expect(page.locator('[name="siteTitle"]')).toBeEnabled({ timeout: 20_000 })
-    for (const name of [
-      'contact.street',
-      'contact.city',
-      'contact.state',
-      'contact.zip',
-      'contact.phone',
-      'contact.fax',
-      'contact.email',
-      'defaultDescription',
-    ]) {
-      await expect(page.locator(`[name="${name}"]`), name).toBeVisible()
+    // Contact details are a form of their own (Jason, 2026-12-15); the old fields are kept but hidden.
+    for (const name of ['contact.street', 'contact.phone', 'schoolCard.officeHours']) {
+      await expect(page.locator(`[name="${name}"]`), name).toBeHidden()
     }
     // Logos and thumbnails: images from the site's library, so alt text is the library's (rule 7).
     for (const field of ['logo', 'secondaryLogo', 'primaryThumbnail', 'secondaryThumbnail']) {
       await expect(page.locator(`#field-${field}`), field).toBeVisible()
     }
-    // The old one-box address and the languages are kept but hidden (expand/contract).
+    // The languages are kept but hidden (expand/contract).
     await expect(page.locator('#field-enabledLocales')).toBeHidden()
     await expect(page.getByRole('checkbox', { name: 'Español' })).toHaveCount(0)
-    await expect(page.locator('[name="contact.address"]')).toBeHidden()
   })
 
   // Numbers (Jason, 2026-12-15): forty icon names say little, so each is chosen by its picture.
@@ -124,41 +115,6 @@ test.describe('the settings form', () => {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze()
     expect(results.violations.filter((v) => BLOCKING_IMPACTS.includes(v.impact ?? ''))).toEqual([])
-  })
-
-  test('refuses a state or zip that is not one, and says which field', async ({ page }) => {
-    await expect(page.locator('[name="contact.state"]')).toBeEnabled({ timeout: 20_000 })
-    await page.locator('[name="contact.state"]').fill('S1')
-    await page.locator('[name="contact.zip"]').fill('2948')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Use the two-letter state code, like SC.')).toBeVisible({
-      timeout: 10_000,
-    })
-    await expect(
-      page.getByText('Use five digits, like 29483, or ZIP+4, like 29483-1234.'),
-    ).toBeVisible()
-    await expect(page).toHaveURL(/\/settings\/create/)
-  })
-
-  test('@smoke refuses a phone number nobody can dial, and says which field', async ({ page }) => {
-    const phone = page.locator('[name="contact.phone"]')
-    // Enabled, not just visible: Payload disables the form until it has hydrated, and a Save
-    // clicked before then goes nowhere.
-    await expect(phone).toBeEnabled({ timeout: 20_000 })
-    await phone.fill('call the office')
-    await page.getByRole('button', { name: 'Save' }).click()
-
-    /**
-     * The validator's own sentence, AT THE FIELD — not just Payload's toast naming it. This is
-     * the production build, where that sentence used to be lost: see
-     * `src/lib/validation-errors.ts`.
-     */
-    await expect(page.locator('.field-type.text', { has: phone })).toContainText(
-      'Use a phone number people can dial, like (843) 555-0100, without an extension.',
-      { timeout: 10_000 },
-    )
-    // Still the create form: nothing was saved.
-    await expect(page).toHaveURL(/\/settings\/create/)
   })
 
   test('@smoke @a11y has zero critical or serious axe violations', async ({ page }) => {

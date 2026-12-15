@@ -79,6 +79,7 @@ export interface Config {
     navigation: Navigation;
     'school-leaders': SchoolLeader;
     'report-cards': ReportCard;
+    'contact-info': ContactInfo;
     settings: Setting;
     alerts: Alert;
     people: Person;
@@ -111,6 +112,7 @@ export interface Config {
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     'school-leaders': SchoolLeadersSelect<false> | SchoolLeadersSelect<true>;
     'report-cards': ReportCardsSelect<false> | ReportCardsSelect<true>;
+    'contact-info': ContactInfoSelect<false> | ContactInfoSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
     alerts: AlertsSelect<false> | AlertsSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
@@ -1438,6 +1440,33 @@ export interface ReportCard {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-info".
+ */
+export interface ContactInfo {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title?: string | null;
+  phone?: string | null;
+  fax?: string | null;
+  email?: string | null;
+  street?: string | null;
+  city?: string | null;
+  state?: string | null;
+  zip?: string | null;
+  /**
+   * Shown on the School card. The rest is at the bottom of every page.
+   */
+  officeHours?: string | null;
+  reviewState?: ('editing' | 'submitted' | 'changes-requested' | 'scheduled') | null;
+  reviewNote?: string | null;
+  submittedAt?: string | null;
+  submittedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings".
  */
 export interface Setting {
@@ -1478,9 +1507,6 @@ export interface Setting {
     secondLine?: string | null;
     secondLineToDistrict?: boolean | null;
   };
-  /**
-   * Shown at the bottom of every page. Leave any of these empty.
-   */
   contact?: {
     street?: string | null;
     city?: string | null;
@@ -1492,7 +1518,7 @@ export interface Setting {
     email?: string | null;
   };
   /**
-   * Shown wherever a page has the School card section. Leave any of these empty and the card goes without it.
+   * The links on the School card, wherever a page has one. The office hours are in Contact information. Leave any of these empty and the card goes without it.
    */
   schoolCard?: {
     officeHours?: string | null;
@@ -1608,6 +1634,7 @@ export interface Setting {
   forms?: {
     administrators?: boolean | null;
     reportCard?: boolean | null;
+    contactInfo?: boolean | null;
   };
   enabledLocales?: {
     es?: boolean | null;
@@ -1998,6 +2025,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'report-cards';
         value: number | ReportCard;
+      } | null)
+    | ({
+        relationTo: 'contact-info';
+        value: number | ContactInfo;
       } | null)
     | ({
         relationTo: 'settings';
@@ -2715,6 +2746,29 @@ export interface ReportCardsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-info_select".
+ */
+export interface ContactInfoSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  phone?: T;
+  fax?: T;
+  email?: T;
+  street?: T;
+  city?: T;
+  state?: T;
+  zip?: T;
+  officeHours?: T;
+  reviewState?: T;
+  reviewNote?: T;
+  submittedAt?: T;
+  submittedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
 export interface SettingsSelect<T extends boolean = true> {
@@ -2791,6 +2845,7 @@ export interface SettingsSelect<T extends boolean = true> {
     | {
         administrators?: T;
         reportCard?: T;
+        contactInfo?: T;
       };
   enabledLocales?:
     | T

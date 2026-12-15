@@ -17,6 +17,7 @@ const QUESTION: Record<SiteRecordKind, string> = {
   settings: 'Which site’s settings?',
   leaders: 'Which site’s administrators?',
   reportCards: 'Which school’s state report card?',
+  contactInfo: 'Which site’s contact information?',
 }
 
 /**

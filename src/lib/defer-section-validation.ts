@@ -54,7 +54,8 @@ const deferred = (field: AnyField): AnyField => {
 /**
  * Every field below a blocks field, deferred; `inSection` once inside one. A list of rows can ask
  * for the same (Jason, 2026-12-11: a school's administrators) — an array marked
- * `custom.deferValidation`, whose rows are then checked as a section's are.
+ * `custom.deferValidation`, whose rows are then checked as a section's are. So can one field (Jason,
+ * 2026-12-15: a phone number half typed), marked the same.
  */
 const walk = (fields: AnyField[] | undefined, inSection: boolean): AnyField[] | undefined =>
   fields?.map((field) => {
@@ -63,7 +64,8 @@ const walk = (fields: AnyField[] | undefined, inSection: boolean): AnyField[] | 
     if (next.fields) next.fields = walk(next.fields, inSection || asks)
     if (next.tabs) next.tabs = next.tabs.map((t) => ({ ...t, fields: walk(t.fields, inSection) }))
     if (next.blocks) next.blocks = next.blocks.map((b) => ({ ...b, fields: walk(b.fields, true) }))
-    if (inSection && !next.virtual) next = deferred(next)
+    const itself = next.type !== 'array' && next.custom?.deferValidation === true
+    if ((inSection || itself) && !next.virtual) next = deferred(next)
     return next
   })
 
