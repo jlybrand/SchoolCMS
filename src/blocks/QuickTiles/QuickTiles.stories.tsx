@@ -50,3 +50,8 @@ export const Eight: Story = {
     }),
   },
 }
+
+/** Across the screen (Jason, 2026-12-15): every tile on one row if it fits. */
+export const FullWidth: Story = {
+  args: { block: block({ ...Eight.args?.block, width: 'full' }) },
+}

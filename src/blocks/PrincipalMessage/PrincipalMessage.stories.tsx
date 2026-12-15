@@ -76,3 +76,8 @@ export const Superintendent: Story = {
     baseLevel: 2,
   },
 }
+
+/** The editor's choices (Jason, 2026-12-15). */
+export const Contained: Story = { args: { block: block({ width: 'contained' }), baseLevel: 2 } }
+
+export const FullWidth: Story = { args: { block: block({ width: 'full' }), baseLevel: 2 } }

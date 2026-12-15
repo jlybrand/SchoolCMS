@@ -500,6 +500,8 @@ export type CalendarBlock = BlockBase & {
   limit: number
   /** Where "Full calendar" goes (Bold Plus, Jason 2026-12-14); null, no link. */
   fullCalendarHref: string | null
+  /** An events row's only. */
+  width?: SectionWidth
 }
 
 /** One day of a month grid: its date, and the keys of the events on it. */
@@ -542,6 +544,7 @@ export type ResolvedCalendarBlock = BlockBase & {
   feedOrigin: string
   /** Where "Full calendar" goes (Bold Plus, Jason 2026-12-14); null, no link. */
   fullCalendarHref: string | null
+  width?: SectionWidth
 } & (
     | {
         display: 'list'
@@ -704,6 +707,16 @@ export type ResolvedImageBlock = BlockBase & {
 }
 
 /**
+ * How wide a section is, when not as designed (Jason, 2026-12-15): `contained`, the page's wide
+ * measure; `full`, to the screen's edges — a section of cards keeping the page's gutter, so no card
+ * touches the edge. Absent: as designed. Meaning, never a class name or a size.
+ */
+export type SectionWidth = 'contained' | 'full'
+
+/** How tall, when not medium (Jason, 2026-12-15) — always a minimum for words, so none are cut off. */
+export type SectionHeight = 'small' | 'large'
+
+/**
  * A hero (Jason, 2026-11-13): an image, and — optionally — a heading, a subheading and a button.
  * "Images will not always have a heading."
  */
@@ -716,6 +729,8 @@ export type HeroBlock = BlockBase & {
   href: string | null
   linkLabel: string | null
   newTab: boolean
+  width?: SectionWidth
+  height?: SectionHeight
 }
 
 export type ResolvedHeroBlock = Omit<HeroBlock, 'images'> & { images: ImageAsset[] }
@@ -773,6 +788,7 @@ export type PrincipalMessageBlock = BlockBase & {
   href: string | null
   linkLabel: string | null
   newTab: boolean
+  width?: SectionWidth
 }
 
 /** READY TO RENDER: the photo from the library, who leads the site from its administrators (or none). */
@@ -849,6 +865,8 @@ export type NumbersBandBlock = BlockBase & {
   kind: 'numbersBand'
   heading: string | null
   background: string | null
+  width?: SectionWidth
+  height?: SectionHeight
 }
 
 /** READY TO RENDER: with the site's figures, and the photo from the library (or none). */
@@ -903,6 +921,7 @@ export type QuickTilesBlock = BlockBase & {
   kind: 'quickTiles'
   heading: string | null
   tiles: QuickTile[]
+  width?: SectionWidth
 }
 
 export type ColumnsBlock = BlockBase & {

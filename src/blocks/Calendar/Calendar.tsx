@@ -321,9 +321,11 @@ const RowView = ({
     </>
   )
   return block.heading === null ? (
-    <div className={styles.rowBlock}>{row}</div>
+    <div className={styles.rowBlock} data-width={block.width}>
+      {row}
+    </div>
   ) : (
-    <section aria-labelledby={headingId} className={styles.rowBlock}>
+    <section aria-labelledby={headingId} className={styles.rowBlock} data-width={block.width}>
       {row}
     </section>
   )

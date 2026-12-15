@@ -76,3 +76,12 @@ export const NoIcons: Story = {
     baseLevel: 2,
   },
 }
+
+/** The editor's choices (Jason, 2026-12-15). */
+export const Contained: Story = {
+  args: { block: block({ width: 'contained' }), baseLevel: 2 },
+}
+
+export const Small: Story = { args: { block: block({ height: 'small' }), baseLevel: 2 } }
+
+export const Large: Story = { args: { block: block({ height: 'large' }), baseLevel: 2 } }

@@ -2,6 +2,7 @@ import { toRichText } from '@/content/rich-text'
 import { sameComponent } from '@/access/school-layout'
 import { postPath } from '@/lib/post-url'
 import { leaderTitle } from '@/lib/school-leaders'
+import { lookChanges } from '@/lib/section-look'
 import type { RichTextBlock, RichTextInline } from '@/content/types'
 
 /**
@@ -428,11 +429,17 @@ const diffSections = (before: unknown, after: unknown, where: string | null): Se
 
   const changes: SectionChange[] = []
   let unchanged = 0
-  const line = (change: SectionChange['change'], section: Section, words: BodyDiff | null = null) =>
+  const line = (
+    change: SectionChange['change'],
+    section: Section,
+    words: BodyDiff | null = null,
+    /** What to say after the summary: a width or height chosen (Jason, 2026-12-15). */
+    note = '',
+  ) =>
     changes.push({
       change,
       kind: KINDS[String(section.blockType)] ?? 'Section',
-      summary: summaryOf(section),
+      summary: [summaryOf(section), note].filter((part) => part !== '').join(' '),
       where,
       words,
     })
@@ -470,6 +477,7 @@ const diffSections = (before: unknown, after: unknown, where: string | null): Se
         section.blockType === 'richText'
           ? diffBlocks(blocksOf(was.content), blocksOf(section.content))
           : null,
+        lookChanges(was, section),
       )
     } else if (moved.has(id!)) line('moved', section)
     else unchanged += 1

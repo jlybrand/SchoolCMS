@@ -4,9 +4,14 @@
  * screen as on its own, the card the rest. In a Columns column they stay one above the other.
  */
 .pair {
+  /* One above the other, the card is as wide as the message: the message's own width on its own. */
+  --width: max(100%, min(var(--measure-narrow), 100vw - 2 * var(--space-xl)));
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-xl);
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
 }
 
 @media (min-width: 64rem) {
@@ -14,8 +19,11 @@
     --width: calc(100vw - 2 * var(--page-gutter));
 
     grid-template-columns: minmax(0, 65vw) minmax(20rem, 1fr);
-    inline-size: var(--width);
-    margin-inline: calc((100% - var(--width)) / 2);
+  }
+
+  /* A contained message (Jason, 2026-12-15): the two together at the wide measure. */
+  .pair[data-width='contained'] {
+    --width: min(var(--measure-wide), 100vw - 2 * var(--page-gutter));
   }
 }
 

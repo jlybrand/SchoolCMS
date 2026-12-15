@@ -125,3 +125,31 @@ describe('the sections added in Phases 5 and 6 are named, not "Section"', () => 
     ])
   })
 })
+
+/** A school may choose a section's width and height (Jason, 2026-12-15): the queue says which. */
+describe('diffLayout — a width or height changed', () => {
+  const tiles = (over: object) => ({
+    id: 'q',
+    blockType: 'quickTiles',
+    tiles: [{ id: 't', label: 'Lunch menu' }],
+    ...over,
+  })
+
+  it('names the new choice after the section', () => {
+    expect(
+      diffLayout([tiles({ width: 'contained' })], [tiles({ width: 'full' })]).changes,
+    ).toMatchObject([{ change: 'changed', summary: 'Lunch menu (width: Full width)' }])
+    const band = (height: string) => ({ id: 'n', blockType: 'numbersBand', width: 'full', height })
+    expect(diffLayout([band('medium')], [band('large')]).changes).toMatchObject([
+      { change: 'changed', summary: '(height: Large)' },
+    ])
+  })
+
+  it('says nothing of them when something else changed', () => {
+    const [change] = diffLayout(
+      [tiles({ width: 'full' })],
+      [tiles({ width: 'full', tiles: [{ id: 't', label: 'Menus' }] })],
+    ).changes
+    expect(change?.summary).toBe('Menus')
+  })
+})

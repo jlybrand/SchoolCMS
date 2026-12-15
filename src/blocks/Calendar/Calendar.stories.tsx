@@ -177,6 +177,9 @@ const row = (overrides: Partial<ResolvedCalendarBlock> = {}): ResolvedCalendarBl
  */
 export const Row: Story = { args: { block: row(), baseLevel: 2 } }
 
+/** Across the screen (Jason, 2026-12-15). */
+export const RowFullWidth: Story = { args: { block: row({ width: 'full' }), baseLevel: 2 } }
+
 /** As few events as fit on one page: no buttons. */
 export const RowShort: Story = {
   args: {

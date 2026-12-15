@@ -25,6 +25,28 @@
   container-type: inline-size;
 }
 
+/*
+ * Chosen by the editor (Jason, 2026-12-15), over the standard 65% of a wide screen: contained, the
+ * wide measure, centred; full, to the screen's edges with its words at the page's gutter.
+ */
+.band[data-width='contained'] {
+  --width: max(100%, min(var(--measure-wide), 100vw - 2 * var(--edge)));
+
+  margin-inline: calc((100% - var(--width)) / 2);
+}
+
+.band[data-width='full'] {
+  --width: 100vw;
+
+  margin-inline: calc((100% - var(--width)) / 2);
+  border-radius: 0;
+}
+
+/* Its lines still end where they can be read, however wide the screen. */
+.band[data-width='full'] .words {
+  max-inline-size: var(--measure);
+}
+
 /* In a Columns column: the column's width, whatever the screen (more specific than below). */
 :global([data-column]) .band {
   --width: 100%;
@@ -165,4 +187,9 @@
   .portrait {
     inline-size: 14rem;
   }
+}
+
+/* Last, over the room above: at full width the words start at the page's gutter. */
+.band[data-width='full'] .content {
+  padding-inline: var(--page-gutter);
 }

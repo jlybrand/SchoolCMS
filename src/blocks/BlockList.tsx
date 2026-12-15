@@ -232,7 +232,10 @@ export const BlockList = ({
    */
   const cardBeside = (i: number): ResolvedPageBlock | null => {
     const next = visible[i + 1]
-    return visible[i]?.kind === 'principalMessage' &&
+    const message = visible[i]
+    // At full width the message has the whole row (Jason, 2026-12-15).
+    return message?.kind === 'principalMessage' &&
+      message.width !== 'full' &&
       (next?.kind === 'boardCard' || next?.kind === 'schoolCard')
       ? next
       : null
@@ -244,7 +247,12 @@ export const BlockList = ({
         if (i > 0 && cardBeside(i - 1)) return null
         const card = cardBeside(i)
         return card ? (
-          <div className={styles.pair} data-beside key={block.id}>
+          <div
+            className={styles.pair}
+            data-beside
+            data-width={block.kind === 'principalMessage' ? block.width : undefined}
+            key={block.id}
+          >
             {render(block)}
             {render(card)}
           </div>

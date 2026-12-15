@@ -1361,3 +1361,59 @@ describe('toPageBlocks — numbers band', () => {
     ])
   })
 })
+
+/**
+ * A section's width and height (Jason, 2026-12-15): fixed choices. What the design gives a section
+ * is left out, so a section saved before the choice existed is exactly as it was.
+ */
+describe('toPageBlocks — a section’s width and height', () => {
+  const rows = {
+    hero: { image: 12 },
+    quickTiles: { tiles: [{ label: 'Lunch', linkType: 'address', href: '/lunch' }] },
+    principalMessage: { message: 'Hello.' },
+    calendar: { calendars: [4], display: 'row' },
+    numbersBand: {},
+  }
+  const look = (blockType: keyof typeof rows, over: object) => {
+    const [block] = toPageBlocks([{ blockType, id: 'x', ...rows[blockType], ...over }])
+    const { width, height } = block as { width?: string; height?: string }
+    return { width, height }
+  }
+
+  it.each([
+    ['hero', { width: 'contained' }, 'contained'],
+    ['hero', { width: 'full' }, 'full'],
+    ['principalMessage', { width: 'contained' }, 'contained'],
+    ['principalMessage', { width: 'full' }, 'full'],
+    ['quickTiles', { width: 'full' }, 'full'],
+    ['calendar', { width: 'full' }, 'full'],
+    ['numbersBand', { width: 'contained' }, 'contained'],
+  ] as const)('%s takes %o', (blockType, over, width) => {
+    expect(look(blockType, over).width).toBe(width)
+  })
+
+  it.each([
+    ['hero', { width: 'standard' }],
+    ['principalMessage', { width: 'standard' }],
+    ['quickTiles', { width: 'contained' }],
+    ['calendar', { width: 'contained' }],
+    ['numbersBand', { width: 'full' }],
+    ['hero', { width: 'enormous' }],
+    ['hero', {}],
+  ] as const)('%s with %o is as designed', (blockType, over) => {
+    expect(look(blockType, over).width).toBeUndefined()
+  })
+
+  it('the hero and the numbers band take a height; medium is as designed', () => {
+    for (const blockType of ['hero', 'numbersBand'] as const) {
+      expect(look(blockType, { height: 'small' }).height).toBe('small')
+      expect(look(blockType, { height: 'large' }).height).toBe('large')
+      expect(look(blockType, { height: 'medium' }).height).toBeUndefined()
+      expect(look(blockType, { height: '900px' }).height).toBeUndefined()
+    }
+  })
+
+  it('a calendar’s width is its row’s: a list or a grid keeps its own', () => {
+    expect(look('calendar', { display: 'grid', width: 'full' }).width).toBeUndefined()
+  })
+})

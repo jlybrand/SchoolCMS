@@ -8,6 +8,7 @@ import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
 import { embedProblem } from '@/lib/embed-url'
 import { linkFields } from '@/collections/fields/link'
+import { heightField, widthField } from '@/collections/fields/section-look'
 import { libraryImageField } from '@/collections/fields/library-image'
 
 /**
@@ -469,6 +470,11 @@ export const calendarBlock: Block = {
         hrefDescription: 'A path on this site, like /calendar, or a full web address.',
       }),
     },
+    widthField({
+      designed: 'contained',
+      description: 'Full width spreads the events across the screen, with a margin at each side.',
+      condition: (_data, sibling) => sibling?.display === 'row',
+    }),
   ],
 }
 
@@ -685,6 +691,12 @@ export const heroBlock: Block = {
           (siblingData as { linkType?: unknown } | undefined)?.linkType !== 'none',
       },
     },
+    widthField({
+      designed: 'standard',
+      description:
+        'Standard: to the screen’s edges at the top of a home page, contained anywhere else. Full width always goes to the edges.',
+    }),
+    heightField('How tall the photos are.'),
   ],
 }
 
@@ -759,6 +771,10 @@ export const quickTilesBlock: Block = {
         },
       ],
     },
+    widthField({
+      designed: 'contained',
+      description: 'Full width spreads the tiles across the screen, with a margin at each side.',
+    }),
   ],
 }
 
@@ -825,6 +841,11 @@ export const principalMessageBlock: Block = {
           (siblingData as { linkType?: unknown } | undefined)?.linkType !== 'none',
       },
     },
+    widthField({
+      designed: 'standard',
+      description:
+        'Standard: about two-thirds of a wide screen. Full width goes to the screen’s edges, and a card after it moves below.',
+    }),
   ],
 }
 
@@ -925,6 +946,11 @@ export const numbersBandBlock: Block = {
       description:
         'Shows through the site’s color. From this site’s library; it is decoration, so its alt text is not read.',
     }),
+    widthField({
+      designed: 'full',
+      description: 'Full width goes to the screen’s edges; contained is a rounded panel.',
+    }),
+    heightField('At least this tall; it grows to fit its numbers.'),
   ],
 }
 

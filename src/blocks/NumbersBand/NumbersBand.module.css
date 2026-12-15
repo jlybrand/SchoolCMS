@@ -5,21 +5,47 @@
  * over the photo: `--brand-overlay` is deepened per site so they read either way.
  */
 .band {
+  --width: 100vw;
+  --pad: var(--space-2xl);
+
   position: relative;
   isolation: isolate;
-  inline-size: 100vw;
-  margin-inline: calc((100% - 100vw) / 2);
+  /* A column, so a tall band holds its figures in the middle. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
   box-sizing: border-box;
-  padding: var(--space-2xl) var(--page-gutter);
+  padding: var(--pad) var(--page-gutter);
   overflow: hidden;
   background: var(--color-text);
   color: var(--color-text-inverse);
 }
 
+/* Contained (Jason, 2026-12-15): a rounded panel at the wide measure. */
+.band[data-width='contained'] {
+  --width: max(100%, min(var(--measure-wide), 100vw - 2 * var(--space-xl)));
+
+  padding-inline: clamp(var(--space-md), 4vw, var(--space-2xl));
+  border-radius: var(--radius-lg);
+}
+
+/* Small and large (Jason, 2026-12-15): a least height, so more figures or longer words still fit. */
+.band[data-height='small'] {
+  --pad: var(--space-lg);
+}
+
+.band[data-height='large'] {
+  --pad: var(--space-3xl);
+
+  min-block-size: clamp(22rem, 36vw, 34rem);
+}
+
 /* In a Columns column: a rounded panel at the column's width. */
 :global([data-column]) .band {
-  inline-size: 100%;
-  margin-inline: 0;
+  --width: 100%;
+
   padding-inline: var(--space-lg);
   border-radius: var(--radius-lg);
 }

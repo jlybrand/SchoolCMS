@@ -1779,3 +1779,30 @@ In `SCHOOL_BLOCKS`: a school places it and chooses its photo; the district keeps
 Tests: `tests/unit/figures.test.ts`, `tests/unit/blocks.test.ts`, `tests/unit/lib/file-uses.test.ts`,
 `tests/unit/translation/tree.test.ts`, `tests/unit/access/school-layout.test.ts`,
 `tests/integration/content-layer.test.ts`; stories `Blocks/NumbersBand` under the axe gate.
+
+## 36. A section's width and height (Jason, 2026-12-15)
+
+| Section          | Width (first is the default, the design's own) | Height               |
+| ---------------- | ---------------------------------------------- | -------------------- |
+| Hero             | Standard, Contained, Full width                | Small, Medium, Large |
+| Leader's message | Standard, Contained, Full width                | —                    |
+| Numbers band     | Full width, Contained                          | Small, Medium, Large |
+| Quick tiles      | Contained, Full width                          | —                    |
+| Calendar (row)   | Contained, Full width                          | —                    |
+
+- `widthField`, `heightField` (`src/collections/fields/section-look.ts`) — radios; a database default
+  fills rows saved earlier. No access of their own: a school may choose on the sections it may edit
+  (`SCHOOL_BLOCKS`), so not on the Hero or the Calendar.
+- `widthOf`, `heightOf` (`src/lib/section-look.ts`) — the mapper passes a choice on only when it
+  differs from the design.
+- Full width — the Hero, Leader's message and Numbers band go to the screen's edges
+  (`data-full-band`); Quick tiles and the events row keep `--page-gutter`. At full width the Quick
+  tiles go on one row if they fit.
+- A full-width Leader's message is not paired with a card after it; a contained one is, the two
+  together at `--measure-wide` (`BlockList`).
+- Height — the Hero's photos; the Numbers band's least height.
+- The approval queue names a width or height that changed (`lookChanges`).
+
+Tests: `tests/unit/blocks.test.ts`, `tests/unit/admin/layout-diff.test.ts`,
+`tests/unit/components/blocks.test.tsx`; stories under `Blocks/HomeLead`, `Blocks/LeaderMessage`,
+`Blocks/NumbersBand`, `Blocks/QuickTiles`, `Blocks/Calendar`.
