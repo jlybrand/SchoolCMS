@@ -647,6 +647,15 @@ describe('BlockList — a message with a card beside it', () => {
     expect(pairs([message('m'), cta('c'), board('b')])).toHaveLength(0)
   })
 
+  it('a message at full width has the whole row: the card goes under it', () => {
+    expect(
+      pairs([{ ...message('m'), width: 'full' } as ResolvedPageBlock, board('b')]),
+    ).toHaveLength(0)
+    expect(
+      pairs([{ ...message('m'), width: 'contained' } as ResolvedPageBlock, board('b')]),
+    ).toHaveLength(1)
+  })
+
   it('names the message for who leads the site when it has no heading of its own', () => {
     const headingOf = (leads: 'school' | 'district') => {
       const block = { ...message('m'), heading: null, leads } as ResolvedPageBlock

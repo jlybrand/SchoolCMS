@@ -27,6 +27,11 @@
   container-type: inline-size;
 }
 
+/* Full width (Jason, 2026-12-15): across the screen, the page's gutter kept so no tile touches it. */
+.tiles[data-width='full'] {
+  --width: calc(100vw - 2 * var(--page-gutter));
+}
+
 :global([data-column]) .tiles {
   --width: 100%;
 }
@@ -139,6 +144,27 @@
   .tiles[data-variant='section'] .list:has(> li:last-child:nth-child(5)),
   .tiles[data-variant='section'] .list:has(> li:last-child:nth-child(6)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* At full width, all on one row once they fit; until then rows as even as above. */
+@container (min-width: 80rem) {
+  .tiles[data-variant='section'][data-width='full'] .list:has(> li:last-child:nth-child(5)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .tiles[data-variant='section'][data-width='full'] .list:has(> li:last-child:nth-child(6)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 96rem) {
+  .tiles[data-variant='section'][data-width='full'] .list:has(> li:last-child:nth-child(7)) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .tiles[data-variant='section'][data-width='full'] .list:has(> li:last-child:nth-child(8)) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
 

@@ -1,4 +1,4 @@
-import type { QuickTile } from '@/content/types'
+import type { QuickTile, SectionWidth } from '@/content/types'
 import { ui } from '@/lib/request-ui'
 
 import { SiteIcon } from '../SiteIcon'
@@ -26,13 +26,20 @@ export type TilesProps = {
   /** The landmark's name; "Quick links" when not given. */
   readonly label?: string | null
   readonly variant?: 'section' | 'menu'
+  /** `full`: across the screen, keeping the page's gutter (Jason, 2026-12-15). */
+  readonly width?: SectionWidth | undefined
 }
 
-export const Tiles = ({ tiles, label = null, variant = 'section' }: TilesProps) => {
+export const Tiles = ({ tiles, label = null, variant = 'section', width }: TilesProps) => {
   if (tiles.length === 0) return null
   const words = ui()
   return (
-    <nav aria-label={label ?? words.quickLinks} className={styles.tiles} data-variant={variant}>
+    <nav
+      aria-label={label ?? words.quickLinks}
+      className={styles.tiles}
+      data-variant={variant}
+      data-width={width}
+    >
       <ul className={styles.list}>
         {tiles.map((tile, i) => (
           <li key={`${tile.href}-${i}`}>

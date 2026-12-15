@@ -23,7 +23,13 @@ export const NumbersBand = ({ block, baseLevel }: NumbersBandProps) => {
   const headingId = `${block.id}-heading`
   const { background } = block
   return (
-    <section aria-labelledby={headingId} className={styles.band} data-full-band="">
+    <section
+      aria-labelledby={headingId}
+      className={styles.band}
+      data-full-band={block.width === 'contained' ? undefined : ''}
+      data-height={block.height}
+      data-width={block.width}
+    >
       {background ? (
         // eslint-disable-next-line @next/next/no-img-element -- library files, sized by srcSet
         <img

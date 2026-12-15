@@ -104,6 +104,7 @@ const resolveCalendar = async (
     calendars,
     feedOrigin: subscribeOrigin(serverUrl, ctx.tenant.hostname),
     fullCalendarHref: block.fullCalendarHref,
+    ...(block.width ? { width: block.width } : {}),
   }
   if (block.display === 'row') {
     // The next N across every calendar (Bold Plus, 2026-12-14): a row has no filter to fill.

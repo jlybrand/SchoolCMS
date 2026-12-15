@@ -6,7 +6,7 @@
  * either edge, never narrower than the column, centred on it.
  *
  * AS THE LEAD (`data-lead`, a home page's opening hero): edge to edge, square-cornered, straight
- * under the header; its previous/next buttons sit at the inline end, above where quick tiles
+ * under the header, unless the editor contains it (`data-width`); its previous/next buttons sit at the inline end, above where quick tiles
  * overlap.
  *
  * The words sit on a band under the photos; on a wide screen, beside them.
@@ -14,6 +14,11 @@
 .hero {
   --edge: var(--space-xl);
   --width: max(100%, min(var(--measure-wide), 100vw - 2 * var(--edge)));
+  /* The photos' height: medium, as designed — in the page, as the lead, and beside words. */
+  --photo-min: 0;
+  --photo-max: 32rem;
+  --photo-lead: clamp(16rem, 42vw, 34rem);
+  --photo-beside: 28rem;
 
   display: grid;
   inline-size: var(--width);
@@ -22,10 +27,38 @@
   border-radius: var(--radius);
 }
 
+/* Small and large (Jason, 2026-12-15): the photos'; the words always get the room they need. */
+.hero[data-height='small'] {
+  --photo-max: 20rem;
+  --photo-lead: clamp(11rem, 28vw, 22rem);
+  --photo-beside: 20rem;
+}
+
+.hero[data-height='large'] {
+  --photo-min: min(44rem, 60vw);
+  --photo-max: 44rem;
+  --photo-lead: clamp(20rem, 56vw, 46rem);
+  --photo-beside: 40rem;
+}
+
+/* To the screen's edges, from within the page's column (Jason, 2026-12-15). */
+.hero[data-width='full'] {
+  --width: 100vw;
+
+  border-radius: 0;
+}
+
 .hero[data-lead] {
   inline-size: 100%;
   margin-inline: 0;
-  border-radius: 0;
+}
+
+/* A contained lead: off the header and the edges, as wide as the quick tiles that overlap it. */
+.hero[data-lead][data-width='contained'] {
+  inline-size: min(var(--measure-wide), 100% - 2 * var(--page-gutter));
+  margin-block-start: var(--space-lg);
+  margin-inline: auto;
+  border-radius: var(--radius-lg);
 }
 
 .photos {
@@ -37,7 +70,8 @@
   display: block;
   inline-size: 100%;
   block-size: auto;
-  max-block-size: 32rem;
+  min-block-size: var(--photo-min);
+  max-block-size: var(--photo-max);
   object-fit: cover;
 }
 
@@ -46,7 +80,8 @@
 }
 
 .hero[data-lead] .image {
-  block-size: clamp(16rem, 42vw, 34rem);
+  block-size: var(--photo-lead);
+  min-block-size: 0;
   max-block-size: none;
 }
 
@@ -61,6 +96,9 @@
 
 .hero[data-lead] .controls {
   inset-block-end: var(--controls-clearance, var(--space-lg));
+}
+
+.hero[data-width='full'] .controls {
   inset-inline-end: var(--page-gutter);
 }
 
@@ -99,7 +137,7 @@
   color: var(--color-text);
 }
 
-.hero[data-lead] .band {
+.hero[data-width='full'] .band {
   padding-inline: var(--page-gutter);
 }
 
@@ -126,6 +164,7 @@
   }
 
   .hero[data-words] .image {
-    max-block-size: 28rem;
+    min-block-size: 0;
+    max-block-size: var(--photo-beside);
   }
 }

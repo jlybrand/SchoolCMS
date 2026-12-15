@@ -4,6 +4,7 @@ import { toSafeHref } from '@/lib/href'
 import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
 import { toRichText } from './rich-text'
 import { TILE_ICONS } from './types'
+import { heightOf, widthOf } from '@/lib/section-look'
 import type {
   SchoolLeadersBlock,
   EmailDisplay,
@@ -313,6 +314,8 @@ const toCalendar = (row: Row, index: number, paths: PagePaths): CalendarBlock | 
     limit: calendarLimit(row.limit),
     // An optional "Full calendar" link (Bold Plus, 2026-12-14): a page on this site, or an address.
     fullCalendarHref: hrefOf(row, paths),
+    // The row's width (Jason, 2026-12-15); a list and a grid have their own.
+    ...(row.display === 'row' ? widthOf(row.width, 'contained') : {}),
   }
 }
 
@@ -405,6 +408,8 @@ const toHero = (row: Row, index: number, paths: PagePaths): HeroBlock | null => 
     href: button ? href : null,
     linkLabel: button ? linkLabel : null,
     newTab: button && row.newTab === true,
+    ...widthOf(row.width, 'standard'),
+    ...heightOf(row.height),
   }
 }
 
@@ -428,7 +433,13 @@ const toQuickTiles = (row: Row, index: number, paths: PagePaths): QuickTilesBloc
     })
     .filter((tile): tile is QuickTile => tile !== null)
   if (tiles.length === 0) return null
-  return { kind: 'quickTiles', id: idOf(row, index), heading: str(row.heading), tiles }
+  return {
+    kind: 'quickTiles',
+    id: idOf(row, index),
+    heading: str(row.heading),
+    tiles,
+    ...widthOf(row.width, 'contained'),
+  }
 }
 
 /**
@@ -457,6 +468,7 @@ const toPrincipalMessage = (
     href: button ? href : null,
     linkLabel: button ? linkLabel : null,
     newTab: button && row.newTab === true,
+    ...widthOf(row.width, 'standard'),
   }
 }
 
@@ -494,6 +506,8 @@ const toNumbersBand = (row: Row, index: number): NumbersBandBlock => ({
   id: idOf(row, index),
   heading: str(row.heading),
   background: fileOf(row.background),
+  ...widthOf(row.width, 'full'),
+  ...heightOf(row.height),
 })
 
 /** At most this many columns are rendered; the schema allows no more. */

@@ -62,3 +62,16 @@ export const WithWords: Story = {
     baseLevel: 2,
   },
 }
+
+/** The editor's choices (Jason, 2026-12-15). */
+export const Contained: Story = {
+  args: { hero: hero({ width: 'contained' }), tiles, baseLevel: 2 },
+}
+
+export const SmallWithWideTiles: Story = {
+  args: { hero: hero({ height: 'small' }), tiles: { ...tiles, width: 'full' }, baseLevel: 2 },
+}
+
+export const Large: Story = {
+  args: { hero: hero({ height: 'large' }), tiles, baseLevel: 2 },
+}

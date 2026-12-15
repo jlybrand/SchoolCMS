@@ -17,8 +17,8 @@ import styles from './Hero.module.css'
  * moving on its own (`HeroPhotos`). One photo: just the photo, no buttons.
  *
  * THE LEAD (Bold Plus): a home page that opens with a hero shows it edge to edge, straight under
- * the header (`lead`); the page decides that, not the editor. Anywhere else it is a section of
- * the page, as it always was.
+ * the header (`lead`); anywhere else it is a section of the page. Either way the editor may choose
+ * contained or full width, and a height (Jason, 2026-12-15).
  *
  * THE BAND, NOT TEXT OVER A PHOTO: words on `--color-surface-raised` meet contrast whatever the
  * image, and the button is `Link`'s button, a token pair checked at token level (`07` §3).
@@ -40,12 +40,22 @@ export const heroHasWords = (block: ResolvedHeroBlock): boolean =>
 
 export const Hero = ({ block, baseLevel, lead = false }: HeroProps) => {
   const words = heroHasWords(block)
-  const sizes = lead ? LEAD_SIZES : SIZES
+  const edgeToEdge = block.width === 'full' || (lead && block.width !== 'contained')
+  const sizes = edgeToEdge ? LEAD_SIZES : SIZES
   const [first] = block.images
   if (!first) return null
   const strings = ui()
   return (
-    <div className={styles.hero} data-lead={lead || undefined} data-words={words || undefined}>
+    <div
+      className={styles.hero}
+      // Out of the page's column to the screen's edges: `main` clips the scrollbar's width
+      // (`globals.css`). The lead is outside the column already.
+      data-full-band={(edgeToEdge && !lead) || undefined}
+      data-height={block.height}
+      data-lead={lead || undefined}
+      data-width={edgeToEdge ? 'full' : 'contained'}
+      data-words={words || undefined}
+    >
       {block.images.length > 1 ? (
         <HeroPhotos
           images={block.images}

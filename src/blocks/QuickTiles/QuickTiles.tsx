@@ -21,6 +21,6 @@ export type QuickTilesProps = {
 
 export const QuickTiles = ({ block, inMenu = false }: QuickTilesProps) => (
   <div className={styles.section} data-in-menu={inMenu || undefined}>
-    <Tiles label={block.heading} tiles={block.tiles} />
+    <Tiles label={block.heading} tiles={block.tiles} width={block.width} />
   </div>
 )

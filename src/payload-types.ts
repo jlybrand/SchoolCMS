@@ -611,6 +611,10 @@ export interface CalendarBlockRow {
    * A path on this site, like /calendar, or a full web address.
    */
   href?: string | null;
+  /**
+   * Full width spreads the events across the screen, with a margin at each side.
+   */
+  width?: ('contained' | 'full') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'calendar';
@@ -880,6 +884,14 @@ export interface HeroBlockRow {
    */
   linkLabel?: string | null;
   newTab?: boolean | null;
+  /**
+   * Standard: to the screen’s edges at the top of a home page, contained anywhere else. Full width always goes to the edges.
+   */
+  width?: ('standard' | 'contained' | 'full') | null;
+  /**
+   * How tall the photos are.
+   */
+  height?: ('small' | 'medium' | 'large') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'hero';
@@ -929,6 +941,10 @@ export interface QuickTilesBlockRow {
       | null;
     id?: string | null;
   }[];
+  /**
+   * Full width spreads the tiles across the screen, with a margin at each side.
+   */
+  width?: ('contained' | 'full') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'quickTiles';
@@ -964,6 +980,10 @@ export interface PrincipalMessageBlockRow {
    */
   linkLabel?: string | null;
   newTab?: boolean | null;
+  /**
+   * Standard: about two-thirds of a wide screen. Full width goes to the screen’s edges, and a card after it moves below.
+   */
+  width?: ('standard' | 'contained' | 'full') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'principalMessage';
@@ -1044,6 +1064,14 @@ export interface NumbersBandBlockRow {
    * Shows through the site’s color. From this site’s library; it is decoration, so its alt text is not read.
    */
   background?: (number | null) | Resource;
+  /**
+   * Full width goes to the screen’s edges; contained is a rounded panel.
+   */
+  width?: ('contained' | 'full') | null;
+  /**
+   * At least this tall; it grows to fit its numbers.
+   */
+  height?: ('small' | 'medium' | 'large') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'numbersBand';
@@ -2252,6 +2280,7 @@ export interface CalendarBlockRowSelect<T extends boolean = true> {
   linkType?: T;
   page?: T;
   href?: T;
+  width?: T;
   id?: T;
   blockName?: T;
 }
@@ -2316,6 +2345,8 @@ export interface HeroBlockRowSelect<T extends boolean = true> {
   href?: T;
   linkLabel?: T;
   newTab?: T;
+  width?: T;
+  height?: T;
   id?: T;
   blockName?: T;
 }
@@ -2336,6 +2367,7 @@ export interface QuickTilesBlockRowSelect<T extends boolean = true> {
         icon?: T;
         id?: T;
       };
+  width?: T;
   id?: T;
   blockName?: T;
 }
@@ -2352,6 +2384,7 @@ export interface PrincipalMessageBlockRowSelect<T extends boolean = true> {
   href?: T;
   linkLabel?: T;
   newTab?: T;
+  width?: T;
   id?: T;
   blockName?: T;
 }
@@ -2402,6 +2435,8 @@ export interface SchoolCardBlockRowSelect<T extends boolean = true> {
 export interface NumbersBandBlockRowSelect<T extends boolean = true> {
   heading?: T;
   background?: T;
+  width?: T;
+  height?: T;
   id?: T;
   blockName?: T;
 }

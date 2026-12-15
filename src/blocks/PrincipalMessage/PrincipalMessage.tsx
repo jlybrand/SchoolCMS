@@ -34,7 +34,9 @@ export const PrincipalMessage = ({ block, baseLevel }: PrincipalMessageProps) =>
     <section
       aria-labelledby={headingId}
       className={styles.band}
+      data-full-band={block.width === 'full' ? '' : undefined}
       data-photo={background ? '' : undefined}
+      data-width={block.width}
     >
       {background ? (
         // eslint-disable-next-line @next/next/no-img-element -- library files, sized by srcSet

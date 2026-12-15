@@ -423,6 +423,11 @@
   margin-inline: calc((100% - var(--width)) / 2);
 }
 
+/* Full width (Jason, 2026-12-15): across the screen, the page's gutter kept beside the cards. */
+.rowBlock[data-width='full'] {
+  --width: calc(100vw - 2 * var(--page-gutter));
+}
+
 :global([data-column]) .rowBlock {
   --width: 100%;
 }
