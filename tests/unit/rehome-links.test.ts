@@ -118,3 +118,68 @@ describe('rehomeBlocks', () => {
     expect(out).not.toMatch(/"href":"\/[a-z]/)
   })
 })
+
+/** Missed until 2026-12-15 (Jason): the Hero, Quick tiles, and everything inside Columns. */
+describe('rehomeBlocks — the Hero, Quick tiles and Columns', () => {
+  const hero = (href: string | null): PageBlock => ({
+    kind: 'hero',
+    id: 'h',
+    images: ['1'],
+    heading: null,
+    subheading: null,
+    href,
+    linkLabel: href === null ? null : 'More',
+    newTab: false,
+  })
+
+  it('a hero’s button, or none', () => {
+    expect(rehomeBlocks([hero('/welcome')], ORIGIN)).toEqual([hero('https://dd2.example/welcome')])
+    expect(rehomeBlocks([hero(null)], ORIGIN)).toEqual([hero(null)])
+  })
+
+  it('each tile; a full address is left alone', () => {
+    const tiles = (hrefs: string[]): PageBlock => ({
+      kind: 'quickTiles',
+      id: 'q',
+      heading: null,
+      tiles: hrefs.map((href) => ({ label: 'x', href, icon: 'link', newTab: false })),
+    })
+    expect(rehomeBlocks([tiles(['/lunch', 'https://example.org/pay'])], ORIGIN)).toEqual([
+      tiles(['https://dd2.example/lunch', 'https://example.org/pay']),
+    ])
+  })
+
+  it('whatever is inside Columns', () => {
+    const columns = (href: string): PageBlock => ({
+      kind: 'columns',
+      id: 'x',
+      heading: null,
+      columns: [
+        {
+          heading: null,
+          blocks: [
+            {
+              kind: 'cardGrid',
+              id: 'g',
+              heading: null,
+              cards: [{ title: 'A', text: null, href }],
+            },
+          ],
+        },
+        {
+          heading: 'Words',
+          blocks: [
+            {
+              kind: 'richText',
+              id: 'w',
+              content: [{ kind: 'paragraph', children: [link(href)] }],
+            },
+          ],
+        },
+      ],
+    })
+    expect(rehomeBlocks([columns('/enroll')], ORIGIN)).toEqual([
+      columns('https://dd2.example/enroll'),
+    ])
+  })
+})

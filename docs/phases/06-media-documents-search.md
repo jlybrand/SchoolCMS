@@ -1722,7 +1722,8 @@ flat on `--color-page`). The links' words are `UI_STRINGS`.
 - `toBoardCard` — a dead or unsafe link dropped; no calendar and no links → no section.
 - `resolvePageBlocks` — the next meeting is the calendar's next event from today, at most a year
   ahead (`listEventOccurrences`); none → the links alone; no links either → the card goes.
-- `rehomeBlocks` gives its paths the district's address on a reused page.
+- `rehomeBlocks` gives its paths the district's address on a reused page — as it does the Hero's
+  button, each Quick tile, and the links of whatever is inside Columns (2026-12-15).
 
 **School card** — in `SCHOOL_BLOCKS`: a school places it, the district keeps what it says.
 

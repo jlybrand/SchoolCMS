@@ -39,7 +39,8 @@ const block = (node: RichTextBlock, rewrite: Rewrite): RichTextBlock => {
 export const mapRichTextLinks = (words: RichText, rewrite: Rewrite): RichText =>
   words.map((node) => block(node, rewrite))
 
-/** Every link in the blocks — buttons, cards, and the words in text and accordion blocks. */
+/** The links in the blocks — buttons, cards, tiles, the words in text and accordion blocks — and in
+ * the blocks inside Columns. */
 export const mapBlockLinks = (blocks: readonly PageBlock[], rewrite: Rewrite): PageBlock[] =>
   blocks.map((b): PageBlock => {
     switch (b.kind) {
@@ -65,9 +66,23 @@ export const mapBlockLinks = (blocks: readonly PageBlock[], rewrite: Rewrite): P
         }
       case 'boardCard':
         return { ...b, links: b.links.map((link) => ({ ...link, href: rewrite(link.href) })) }
+      case 'hero':
+        return { ...b, href: b.href === null ? null : rewrite(b.href) }
+      case 'quickTiles':
+        return { ...b, tiles: b.tiles.map((tile) => ({ ...tile, href: rewrite(tile.href) })) }
+      case 'columns':
+        return {
+          ...b,
+          columns: b.columns.map((column) => ({
+            ...column,
+            blocks: mapBlockLinks(column.blocks, rewrite),
+          })),
+        }
       /**
        * The rest carry no path of the district's: a child-page menu lists the SCHOOL page's own
        * children, a video's address is the provider's, and a feed links each announcement home.
+       * The Leader's message and a calendar's "Full calendar" do hold a link, left as it is: schools
+       * do not reuse a page with either (Jason, 2026-12-15).
        */
       default:
         return b
