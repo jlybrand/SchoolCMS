@@ -413,7 +413,7 @@ seam; an unused collection is maintenance.
   2026-12-10: "site colors should be inside Site settings"); per-locale typography tokens are in
   the shared stylesheet (`src/styles/tokens/locale.css`, `08` §6), not per tenant.
 
-- The **school task forms** (Jason, 2026-12-11) — structured information a school keeps up to date
+- The **site task forms** (Jason, 2026-12-11; named 2026-12-16, `docs/site-task-forms.md`) — structured information a school keeps up to date
   itself, through approval: `school-leaders` (administrators), `report-cards` (the State Report Card
   address) and `contact-info` (phone, fax, email, address, office hours — in `settings` until
   2026-12-15) — and `meeting-papers`, a meeting's agenda and minutes, many to a school (its DATE and type are `meetings`, which a school posts without approval; the district's own types are `meeting-types`). Each is the ONE place its information is kept; pages read it. Unlike the two above, a
