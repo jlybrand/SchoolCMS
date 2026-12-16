@@ -37,7 +37,6 @@
     "seed": "payload run scripts/seed.ts",
     "search:reindex": "payload run scripts/reindex-search.ts",
     "calendars:backfill": "payload run scripts/main-calendars.ts",
-    "contact:move": "payload run scripts/move-contact-info.ts",
     "files:file-loose": "payload run scripts/file-loose-files.ts",
     "payload": "payload",
     "generate:types": "payload generate:types",

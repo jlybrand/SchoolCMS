@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toSiteSettings } from '@/content/site-settings'
+import { toContactBlock, toSiteSettings } from '@/content/site-settings'
 
 /**
  * The settings mapper (`03` §5, `02` §11).
@@ -15,15 +15,6 @@ describe('toSiteSettings', () => {
     expect(
       toSiteSettings({
         siteTitle: ' Summerville Elementary School ',
-        contact: {
-          street: ' 123 Main Street ',
-          city: 'Summerville',
-          state: 'sc',
-          zip: '29483',
-          phone: '(843) 555-0100',
-          fax: '(843) 555-0101',
-          email: 'office@dd2.example',
-        },
         socialLinks: [
           { id: 's1', platform: 'facebook', url: 'https://www.facebook.com/dd2schools' },
           { id: 's2', platform: 'youtube', url: 'https://www.youtube.com/@dd2schools' },
@@ -33,12 +24,8 @@ describe('toSiteSettings', () => {
       }),
     ).toEqual({
       siteTitle: 'Summerville Elementary School',
-      contact: {
-        address: ['123 Main Street', 'Summerville, SC 29483'],
-        phone: { text: '(843) 555-0100', href: 'tel:8435550100' },
-        fax: '(843) 555-0101',
-        email: { text: 'office@dd2.example', href: 'mailto:office@dd2.example' },
-      },
+      // Not on this row: the site's own record, put in by `getSettings` (2026-12-15).
+      contact: { address: [], phone: null, fax: null, email: null },
       social: [
         {
           id: 's1',
@@ -110,19 +97,36 @@ describe('toSiteSettings', () => {
     })
   })
 
+  it('the contact block: each detail, the phone and email as links', () => {
+    expect(
+      toContactBlock({
+        street: ' 123 Main Street ',
+        city: 'Summerville',
+        state: 'sc',
+        zip: '29483',
+        phone: '(843) 555-0100',
+        fax: '(843) 555-0101',
+        email: 'office@dd2.example',
+      }),
+    ).toEqual({
+      address: ['123 Main Street', 'Summerville, SC 29483'],
+      phone: { text: '(843) 555-0100', href: 'tel:8435550100' },
+      fax: '(843) 555-0101',
+      email: { text: 'office@dd2.example', href: 'mailto:office@dd2.example' },
+    })
+  })
+
   it('drops a malformed contact value and keeps its neighbours', () => {
-    const { contact } = toSiteSettings({
-      contact: {
+    expect(
+      toContactBlock({
         street: 42,
         state: 'South Carolina',
         zip: 'zip',
         phone: 'call the office',
         fax: 'no fax',
         email: 'office@dd2.example',
-      },
-    })
-
-    expect(contact).toEqual({
+      }),
+    ).toEqual({
       address: [],
       phone: null,
       fax: null,
@@ -164,7 +168,7 @@ describe('toSiteSettings', () => {
   })
 
   describe('the address, from its parts (Jason, 2026-11-18)', () => {
-    const address = (contact: unknown) => toSiteSettings({ contact }).contact.address
+    const address = (contact: unknown) => toContactBlock(contact).address
 
     it('the street, then "City, ST zip"', () => {
       expect(
@@ -176,17 +180,6 @@ describe('toSiteSettings', () => {
       expect(address({ city: 'Summerville', state: 'SC' })).toEqual(['Summerville, SC'])
       expect(address({ street: '1 Elm St', zip: '29483' })).toEqual(['1 Elm St', '29483'])
       expect(address({ city: 'Summerville' })).toEqual(['Summerville'])
-    })
-
-    it('a row saved before the split: its one-box address, line by line', () => {
-      expect(address({ address: '123 Main Street\n  Summerville, SC 29483  \n\n' })).toEqual([
-        '123 Main Street',
-        'Summerville, SC 29483',
-      ])
-    })
-
-    it('the parts win over the old box once any is filled', () => {
-      expect(address({ address: 'Old Road', street: 'New Road' })).toEqual(['New Road'])
     })
   })
 

@@ -227,7 +227,6 @@ export async function seed(payload: Payload): Promise<Fixtures> {
   const mkSettings = async (
     tenant: number,
     name: string,
-    phone: string,
     on: ('es' | 'zhHans' | 'ko' | 'pt' | 'ar')[],
     colors: { primaryColor: string; secondaryColor?: string },
   ): Promise<number> =>
@@ -237,7 +236,6 @@ export async function seed(payload: Payload): Promise<Fixtures> {
         data: {
           tenant,
           siteTitle: `${name} School`,
-          contact: { address: `1 ${name} Road\nSummerville, SC 29483`, phone },
           socialLinks: [{ platform: 'facebook', url: `https://www.facebook.com/${name}` }],
           defaultDescription: `About ${name}.`,
           ...colors,
@@ -288,11 +286,11 @@ export async function seed(payload: Payload): Promise<Fixtures> {
     tenantA,
     tenantB,
     // A serves two languages beside English and B none, so both ends of the list are seeded.
-    settingsA: await mkSettings(tenantA, 'Alpha', '(843) 555-0101', ['es', 'ar'], {
+    settingsA: await mkSettings(tenantA, 'Alpha', ['es', 'ar'], {
       primaryColor: '#7a1f2b',
       secondaryColor: '#c9a227',
     }),
-    settingsB: await mkSettings(tenantB, 'Bravo', '(843) 555-0202', [], {
+    settingsB: await mkSettings(tenantB, 'Bravo', [], {
       primaryColor: '#14532d',
     }),
     // A has both colors and B only a main one, so the mapper's two shapes are both seeded.

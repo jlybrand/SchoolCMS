@@ -4,9 +4,8 @@ import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
 import type { SchoolCard, SchoolCardLinkKind } from './types'
 
 /**
- * Payload `settings` row -> the School card's details (Jason, 2026-12-15): the site's office hours
- * and where Contact us, Report an absence and Enroll go. One place, so every card on a site says
- * the same.
+ * Payload `settings` row -> the School card's links (Jason, 2026-12-15): where Contact us, Report an
+ * absence and Enroll go. One place, so every card on a site says the same.
  *
  * PURE, and in its own file, for the reason `menus.ts` is. Takes `unknown` and never throws.
  */
@@ -34,23 +33,21 @@ const hrefOf = (row: unknown, paths: PagePaths): string | null => {
   return row.linkType === 'page' ? pathOfPage(row.page, paths) : toSafeHref(row.href)
 }
 
-/** The hours, line by line as typed. */
+/** The card's hours, from the site's contact information: line by line as typed. */
 export const toOfficeHours = (value: unknown): string[] =>
   (typeof value === 'string' ? value : '')
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '')
 
-/** Null when there is nothing to show, and the section goes. */
-export const toSchoolCard = (doc: unknown, paths: PagePaths = NO_PAGE_PATHS): SchoolCard | null => {
-  const card = cardOf(doc)
-  const officeHours = toOfficeHours(card.officeHours)
-  const links = SCHOOL_CARD_LINKS.flatMap((kind) => {
-    const href = hrefOf(card[kind], paths)
+export const toSchoolCardLinks = (
+  doc: unknown,
+  paths: PagePaths = NO_PAGE_PATHS,
+): SchoolCard['links'] =>
+  SCHOOL_CARD_LINKS.flatMap((kind) => {
+    const href = hrefOf(cardOf(doc)[kind], paths)
     return href === null ? [] : [{ kind, href }]
   })
-  return officeHours.length === 0 && links.length === 0 ? null : { officeHours, links }
-}
 
 /** True when a link goes to a page — the only case that needs the page tree. */
 export const cardLinksToPages = (doc: unknown): boolean =>

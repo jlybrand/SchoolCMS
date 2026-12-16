@@ -14,7 +14,7 @@ import { getContactInfo } from './contact-info'
 import { toFigures } from './figures'
 import { listPagePathIndex } from './pages'
 import { getReportCard } from './report-card'
-import { cardLinksToPages, toSchoolCard } from './school-card'
+import { cardLinksToPages, toSchoolCardLinks } from './school-card'
 import { toSiteSettings } from './site-settings'
 import type { ContentContext, Figure, SchoolCard, SiteSettings } from './types'
 
@@ -93,11 +93,10 @@ export const getSchoolCard = async (ctx: ContentContext): Promise<SchoolCard | n
     getContactInfo(ctx),
   ])
   const paths = cardLinksToPages(docs[0]) ? await listPagePathIndex(ctx) : undefined
-  const card = toSchoolCard(docs[0], paths) ?? { officeHours: [], links: [] }
-  // The hours are the site's contact information's (Jason, 2026-12-15), once it has any.
-  const officeHours = info ? info.officeHours : card.officeHours
+  // The hours are the site's contact information's (Jason, 2026-12-15).
+  const officeHours = info?.officeHours ?? []
   const links = [
-    ...card.links.map((link) =>
+    ...toSchoolCardLinks(docs[0], paths).map((link) =>
       isSitePath(link.href) ? { ...link, href: localizedPath(link.href, ctx.locale) } : link,
     ),
     // From the school's own form (Jason, 2026-12-15), last on the card.

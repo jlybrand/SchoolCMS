@@ -81,21 +81,13 @@ const toSocial = (value: unknown): SocialLink[] => {
 
 /**
  * The address lines (Jason, 2026-11-18: street, city, state and zip as their own fields): the
- * street, then "City, ST 12345", each line only what it has. A row saved before the split keeps
- * its one-box `address`, read line by line, until any of the parts is filled.
+ * street, then "City, ST 12345", each line only what it has.
  */
 const toAddress = (contact: Row): string[] => {
   const street = str(contact.street)
   const city = str(contact.city)
   const state = toStateCode(contact.state)
   const zip = toZipCode(contact.zip)
-
-  if (street === null && city === null && state === null && zip === null) {
-    return (str(contact.address) ?? '')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '')
-  }
 
   const place = [city, [state, zip].filter((part) => part !== null).join(' ')]
     .filter((part) => part !== null && part !== '')
@@ -109,7 +101,7 @@ const toFax = (value: unknown): string | null => {
   return text !== null && toPhoneHref(text) !== null ? text : null
 }
 
-/** The footer's contact block, from a `contact-info` record — or the old Site settings group. */
+/** The footer's contact block, from a `contact-info` record; empty for a site with none. */
 export const toContactBlock = (value: unknown): ContactBlock => {
   const contact: Row = isRow(value) ? value : {}
   return {
@@ -122,13 +114,11 @@ export const toContactBlock = (value: unknown): ContactBlock => {
 
 export const toSiteSettings = (doc: unknown): SiteSettings => {
   const row: Row = isRow(doc) ? doc : {}
-  const contact: Row = isRow(row.contact) ? row.contact : {}
 
   return {
     siteTitle: str(row.siteTitle),
-    // What Site settings held before contact information had its own record; `getSettings` puts that
-    // in its place where the site has one (Jason, 2026-12-15).
-    contact: toContactBlock(contact),
+    // Not on this row: `getSettings` puts the site's own record here (Jason, 2026-12-15).
+    contact: toContactBlock(null),
     social: toSocial(row.socialLinks),
     defaultDescription: str(row.defaultDescription),
     // English only, until languages are handled another way (Jason, 2026-11-18). The row's old
