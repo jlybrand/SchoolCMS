@@ -1,0 +1,5 @@
+/** After "Add Section". Logical properties only (CLAUDE.md rule 5). */
+.button {
+  composes: secondary from '../Controls/controls.module.css';
+  align-self: start;
+}

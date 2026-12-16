@@ -1108,6 +1108,13 @@ for a collection no menu item `covers`: a new one shows there rather than nowher
   Administration.
 - Each screen opened from a hub leads back to it (`HUBS`, `hubAt`, in `administration.ts`).
 
+**Copy a section, paste it elsewhere** (Jason, 2026-12-16) — `src/admin/CopySection/`. "Copy" in a section's … menu is
+Payload's; "Paste section: Cards" then shows after every "Add Section", on the page and in each column
+(`PasteSection`, the fields' `afterInput`). It adds a new section at the end, with new ids, and is refused
+in words when the list does not hold that type, when a school may not add it, or when the copy is from
+another site (a section can point at that site's files, and the save would be refused). Payload's own
+pastes overwrite, so they read "Replace with copy" and "Replace all with copy".
+
 **One look** (Jason, 2026-12-16): `src/admin/Controls/controls.module.css` holds the main action (navy), the other
 buttons (outlined), delete, a screen's title and a section's. Every admin CSS Module takes them with
 `composes`; `admin-brand.css` brings Payload's buttons, its "Create New" and its list titles to the same.

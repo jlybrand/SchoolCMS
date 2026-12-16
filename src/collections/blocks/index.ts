@@ -1030,6 +1030,7 @@ export const columnsBlock: Block = {
           type: 'blocks',
           label: 'In this column',
           labels: { singular: 'Section', plural: 'Sections' },
+          admin: { components: { afterInput: ['/admin/CopySection/PasteSection#PasteSection'] } },
           // As on the page: a school's picker offers the simple components (`schoolPalette`).
           filterOptions: ({ siblingData, user }) =>
             sendsForApproval(user as AuthUser | null)
@@ -1049,6 +1050,9 @@ export const columnsBlock: Block = {
             schoolLeadersBlock,
             documentListBlock,
             imageBlock,
+            // Jason, 2026-12-16: an SIC page's meetings beside its members.
+            meetingDatesBlock,
+            meetingsBlock,
           ],
         },
       ],

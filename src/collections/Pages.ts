@@ -573,6 +573,7 @@ export const Pages: CollectionConfig = {
           : true,
       admin: {
         description: 'The sections of this page, top to bottom. Drag to reorder.',
+        components: { afterInput: ['/admin/CopySection/PasteSection#PasteSection'] },
       },
     },
     {

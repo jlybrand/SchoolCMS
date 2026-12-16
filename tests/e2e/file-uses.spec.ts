@@ -23,6 +23,12 @@ const SKIP =
   'No SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD — set them in .env and re-run `pnpm run seed`.'
 const BLOCKING = ['critical', 'serious']
 
+/** Payload's drop-down is repaired just after it is drawn (`A11yPatch`): axe before that sees it unrepaired. */
+const repaired = (page: Page) =>
+  expect(
+    page.locator('#field-folder .clear-indicator[aria-hidden="true"][tabindex="-1"]'),
+  ).toBeAttached({ timeout: 20_000 })
+
 const blockingViolations = async (page: Page) =>
   (
     await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
@@ -160,6 +166,7 @@ schoolTest.describe('a school sees where its file is used', () => {
     const fixture = await setUp(baseURL)
     try {
       await checkPanel(page, fixture)
+      await repaired(page)
       expect(await blockingViolations(page)).toEqual([])
     } finally {
       await tearDown(fixture)
@@ -186,6 +193,7 @@ adminTest.describe('the district sees where a file is used', () => {
     const fixture = await setUp(baseURL)
     try {
       await checkPanel(page, fixture)
+      await repaired(page)
       expect(await blockingViolations(page)).toEqual([])
     } finally {
       await tearDown(fixture)
