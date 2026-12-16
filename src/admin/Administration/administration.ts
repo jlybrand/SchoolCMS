@@ -1,4 +1,6 @@
+import { ALL_MEETINGS_PATH, MEETING_COLLECTIONS } from '@/admin/Meetings/all-meetings'
 import { SITE_SETTINGS_PATH, siteSettingAt } from '@/admin/SiteSettings/site-settings'
+import { STAFF_LISTS, STAFF_PATH } from '@/admin/Staff/staff'
 
 /**
  * ADMINISTRATION (Jason, 2026-12-16): the district's settings, as one place. The menu's "Administration" opens
@@ -33,6 +35,10 @@ export type SettingIconName =
   | 'award'
   | 'menu'
   | 'clipboard-list'
+  // Staff's (`src/admin/Staff/staff.ts`), and post tags.
+  | 'network'
+  | 'contact'
+  | 'tags'
 
 export type AdminSetting = {
   id: string
@@ -48,7 +54,7 @@ export type AdminSetting = {
 }
 
 /** A group's color: `--admin-tone-<tone>`. */
-export type SettingTone = 'blue' | 'green' | 'purple' | 'brown' | 'gray'
+export type SettingTone = 'blue' | 'green' | 'purple' | 'brown' | 'gray' | 'red'
 
 export type AdminGroup = {
   id: string
@@ -123,6 +129,12 @@ export const ADMINISTRATION: readonly AdminGroup[] = [
     ],
   },
   {
+    id: 'posts',
+    tone: 'red',
+    label: 'Posts',
+    settings: [collection('post-tags', 'tags', 'Post tags', 'One list, for narrowing a news feed')],
+  },
+  {
     id: 'meetings',
     tone: 'brown',
     label: 'Meetings',
@@ -160,6 +172,50 @@ export const adminSettingAt = (pathname: string): AdminSetting | null =>
     ({ href, also }) => under(pathname, href) || (also !== undefined && under(pathname, also)),
   ) ?? null
 
+/** A screen that other screens are opened from, and the way back to it. */
+export type Hub = {
+  path: string
+  /** First in the breadcrumb. */
+  label: string
+  /** The link in the top bar. */
+  back: string
+  at: (pathname: string, part?: unknown) => boolean
+}
+
+const onAny = (slugs: readonly string[]) => (pathname: string) =>
+  slugs.some((slug) => under(pathname, `/admin/collections/${slug}`))
+
+export const HUBS: readonly Hub[] = [
+  {
+    path: ADMINISTRATION_PATH,
+    label: 'Administration',
+    back: 'All settings',
+    at: (pathname) => adminSettingAt(pathname) !== null,
+  },
+  {
+    path: SITE_SETTINGS_PATH,
+    label: 'Site settings',
+    back: 'All site settings',
+    at: (pathname, part) => siteSettingAt(pathname, part) !== null,
+  },
+  {
+    path: STAFF_PATH,
+    label: 'Staff',
+    back: 'All staff lists',
+    at: onAny(STAFF_LISTS.map(({ slug }) => slug)),
+  },
+  {
+    path: ALL_MEETINGS_PATH,
+    label: 'Meetings',
+    back: 'All meetings',
+    at: (pathname) => pathname === '/admin/meetings' || onAny(MEETING_COLLECTIONS)(pathname),
+  },
+]
+
+/** The screen this one was opened from, whatever way it was reached; null for any other. */
+export const hubAt = (pathname: string, part?: unknown): Hub | null =>
+  HUBS.find((hub) => hub.at(pathname, part)) ?? null
+
 type Step = { label: unknown; url?: string | undefined }
 
 /**
@@ -172,19 +228,15 @@ export const settingTrail = <T extends Step>(
   now: readonly T[],
   part?: unknown,
 ): (T | { label: string; url?: string })[] | null => {
-  const administration = { label: 'Administration', url: ADMINISTRATION_PATH }
-  const site = { label: 'Site settings', url: SITE_SETTINGS_PATH }
   const siteSetting = siteSettingAt(pathname, part)
-  const whole: { label: string; url?: string }[] | null =
-    pathname === ADMINISTRATION_PATH
-      ? [{ label: administration.label }]
-      : pathname === SITE_SETTINGS_PATH
-        ? [{ label: site.label }]
-        : pathname === TRANSLATIONS
-          ? [administration, { label: 'Translations' }]
-          : siteSetting !== null
-            ? [site, { label: siteSetting }]
-            : null
+  const here = HUBS.find(({ path }) => path === pathname)
+  const whole: { label: string; url?: string }[] | null = here
+    ? [{ label: here.label }]
+    : pathname === TRANSLATIONS
+      ? [{ label: 'Administration', url: ADMINISTRATION_PATH }, { label: 'Translations' }]
+      : siteSetting !== null
+        ? [{ label: 'Site settings', url: SITE_SETTINGS_PATH }, { label: siteSetting }]
+        : null
   if (whole) {
     const same =
       now.length === whole.length &&
@@ -192,7 +244,7 @@ export const settingTrail = <T extends Step>(
     return same ? null : whole
   }
   const first = now[0]?.url
-  if (adminSettingAt(pathname))
-    return first === ADMINISTRATION_PATH ? null : [administration, ...now]
-  return first === ADMINISTRATION_PATH || first === SITE_SETTINGS_PATH ? [] : null
+  const hub = hubAt(pathname, part)
+  if (hub) return first === hub.path ? null : [{ label: hub.label, url: hub.path }, ...now]
+  return HUBS.some(({ path }) => path === first) ? [] : null
 }

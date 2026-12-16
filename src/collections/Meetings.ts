@@ -32,10 +32,6 @@ export const Meetings: CollectionConfig = {
     group: 'Site',
     useAsTitle: 'title',
     defaultColumns: ['title', 'updatedAt'],
-    components: {
-      /** The way to the dates-first screen, for the district's own meetings. */
-      beforeListTable: ['/admin/SchoolPlane/DistrictMeetingsLink#DistrictMeetingsLink'],
-    },
   },
   access: {
     read: meetingsReadAccess,

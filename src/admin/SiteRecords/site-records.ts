@@ -16,7 +16,7 @@ export const SITE_RECORDS = {
    * A school's administrators, added by hand (Jason, 2026-12-11) — one list per site like the
    * others, so it asks which site rather than opening whichever the tenant box last held.
    */
-  leaders: { collection: 'school-leaders', label: 'Add manually' },
+  leaders: { collection: 'school-leaders', label: 'School leaders' },
   /** Each school's State Report Card (Jason, 2026-12-15) — schools only: the district has none. */
   reportCards: { collection: 'report-cards', label: 'State report cards' },
   /** Each site's phone, email, address and hours (Jason, 2026-12-15) — the district's own too. */

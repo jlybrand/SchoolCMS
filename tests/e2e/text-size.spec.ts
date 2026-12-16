@@ -33,6 +33,8 @@ const DISTRICT_SCREENS = [
   '/admin/collections/calendars',
   '/admin/administration',
   '/admin/site-settings',
+  '/admin/all-meetings',
+  '/admin/staff',
   '/admin/collections/users',
   '/admin/collections/alerts',
   '/admin/collections/audit-events',

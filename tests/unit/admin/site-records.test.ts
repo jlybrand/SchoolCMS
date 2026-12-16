@@ -17,13 +17,13 @@ import {
  * site's record in place. PURE: the kinds, the addresses, and each site's record.
  */
 
-describe('the kinds — Colors joined Site settings (Jason, 2026-12-10); Add manually (2026-12-11)', () => {
+describe('the kinds — Colors joined Site settings (Jason, 2026-12-10); School leaders (2026-12-11)', () => {
   it('each names its collection and its words', () => {
     expect(SITE_RECORDS).toEqual({
       menus: { collection: 'navigation', label: 'Menus' },
       settings: { collection: 'settings', label: 'Site settings' },
       // A school's administrators, added by hand (Jason, 2026-12-11): it asks which site too.
-      leaders: { collection: 'school-leaders', label: 'Add manually' },
+      leaders: { collection: 'school-leaders', label: 'School leaders' },
       // Each school's State Report Card (Jason, 2026-12-15).
       reportCards: { collection: 'report-cards', label: 'State report cards' },
       contactInfo: { collection: 'contact-info', label: 'Contact information' },

@@ -490,6 +490,10 @@ export const SiteFlyout = ({
           {plane === 'district'
             ? leave('/admin/collections/events/create', 'Add an event', styles.flyoutAction)
             : leave('/admin/new-event', 'Add an event', styles.flyoutAction)}
+          {/* Add, rename or import one: the district's (Jason, 2026-12-16). */}
+          {plane === 'district'
+            ? leave('/admin/collections/calendars', 'Manage calendars', styles.flyoutAction)
+            : null}
           {groups.length === 0 ? (
             <p className={styles.flyoutFor}>There are no calendars yet.</p>
           ) : (

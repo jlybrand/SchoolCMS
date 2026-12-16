@@ -23,8 +23,10 @@ describe('DISTRICT_MENU', () => {
       'Pages',
       'Posts',
       'Events',
-      'Alerts',
       'Files',
+      'Alerts',
+      'Meetings',
+      'Staff',
       'Site settings',
       'Administration',
     ])
@@ -114,24 +116,43 @@ describe('everythingElse — the fold lists only what the menu does not', () => 
   })
   const groups = [
     group('Administration', 'tenants', 'users', 'audit-events'),
-    group('Content', 'pages', 'posts', 'post-boards', 'post-folders', 'calendars', 'events'),
-    group('Site', 'navigation', 'alerts', 'resources', 'resource-folders'),
-    group('Staff directory', 'people'),
+    group(
+      'Content',
+      'pages',
+      'posts',
+      'post-boards',
+      'post-folders',
+      'post-tags',
+      'calendars',
+      'events',
+    ),
+    group(
+      'Site',
+      'navigation',
+      'alerts',
+      'resources',
+      'resource-folders',
+      'meetings',
+      'meeting-papers',
+    ),
+    group('Staff directory', 'people', 'staff-groups', 'school-leaders'),
   ]
   const slugs = (g: ReturnType<typeof everythingElse>) =>
     g.map((x) => [x.label, x.entities.map((e) => e.slug)])
 
   it('drops each collection the district’s menu already opens (Jason, 2026-12-01)', () => {
-    expect(slugs(everythingElse(groups, DISTRICT_MENU))).toEqual([
-      ['Content', ['calendars']],
-      ['Site', ['resource-folders']],
-      ['Staff directory', ['people']],
-    ])
+    expect(slugs(everythingElse(groups, DISTRICT_MENU))).toEqual([])
   })
 
   /** Boards and folders are managed on the Posts screen (Jason, 2026-12-03): Posts covers them. */
   it('Posts covers boards and folders — they are not listed apart', () => {
     expect(item(DISTRICT_MENU, 'Posts').covers).toEqual(['post-boards', 'post-folders'])
+  })
+
+  it('nothing is left over today; a new collection would show here rather than nowhere', () => {
+    expect(slugs(everythingElse([group('Content', 'pages', 'brand-new')], DISTRICT_MENU))).toEqual([
+      ['Content', ['brand-new']],
+    ])
   })
 
   it('drops a group the menu empties', () => {

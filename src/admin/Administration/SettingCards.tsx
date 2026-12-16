@@ -31,7 +31,8 @@ export const SettingCards = ({
     <ul className={styles.settings}>
       {cards.map((card) => (
         <li key={card.id}>
-          <Link className={styles.setting} href={card.href}>
+          {/* Not loaded ahead: some addresses redirect, and that request never finishes. */}
+          <Link className={styles.setting} href={card.href} prefetch={false}>
             <SettingIcon icon={card.icon} tone={tone} />
             <span>
               <span className={styles.name}>{card.label}</span>

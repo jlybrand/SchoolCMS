@@ -105,7 +105,7 @@ adminTest.describe('which site?', () => {
   )
 
   adminTest(
-    '@a11y Add manually (a school’s administrators) asks too, and opens the site chosen',
+    '@a11y School leaders (a site’s administrators) asks too, and opens the site chosen',
     async ({ page, baseURL }) => {
       // Under Staff directory in the side menu (Jason, 2026-12-11); its list address asks first.
       await page.goto('/admin/collections/school-leaders')

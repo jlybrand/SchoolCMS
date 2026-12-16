@@ -9,7 +9,7 @@ import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 /**
  * A school manager's breadcrumb on a task form (Jason, 2026-12-11): just its name, "Administrators" —
  * or, for a form of many records, the way back to their list (meetings, 2026-12-15). Payload's own
- * reads "Add manually / …", and "Add manually" — the district's place for it — would send a manager
+ * reads "School leaders / …", and that list — the district's place for it — would send a manager
  * home. Draws nothing; it only sets the breadcrumb, again if Payload sets its own after.
  */
 export const SchoolFormStepNav = ({

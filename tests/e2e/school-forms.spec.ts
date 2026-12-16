@@ -378,10 +378,16 @@ schoolTest.describe.serial('Update meetings — a school manager', () => {
         const panel = district.locator('#meetings-panel')
         await expect(panel).toContainText('Agenda late', { timeout: 30_000 })
         await expectNoBlockingViolations(district, '#meetings-panel')
-        await district.goto('/admin/collections/meetings')
-        await expect(
-          district.locator('p').getByRole('link', { name: 'Meeting reminders' }),
-        ).toHaveAttribute('href', '/admin/globals/meeting-reminders')
+        // And every school's meetings, on one screen, with the way to when reminders go.
+        await district.goto('/admin/all-meetings')
+        const all = district.locator('#all-meetings')
+        await expect(all.getByRole('row', { name: /School A.*SIC.*Late/ }).first()).toBeVisible({
+          timeout: 20_000,
+        })
+        await expect(all.getByRole('link', { name: 'When reminders go' })).toHaveAttribute(
+          'href',
+          '/admin/globals/meeting-reminders',
+        )
       } finally {
         await context.close()
       }

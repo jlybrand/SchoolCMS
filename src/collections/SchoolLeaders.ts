@@ -20,11 +20,11 @@ import { LEADER_TITLES, leadersListTitle } from '@/lib/school-leaders'
 export const SchoolLeaders: CollectionConfig = schoolForm({
   slug: 'school-leaders',
   /**
-   * "Add manually", under Staff directory (Jason, 2026-12-11): beside the staff CSI brings in, these
-   * are the people a school adds by hand. The queue and the emails still say "Administrators" —
+   * "School leaders", on the Staff screen (Jason, 2026-12-16; "Add manually" before, which did not say
+   * what it adds): beside the staff CSI brings in, the people a site adds by hand. The queue and the emails still say "Administrators" —
    * what the district approves.
    */
-  labels: { singular: 'Staff added manually', plural: 'Add manually' },
+  labels: { singular: 'School leaders', plural: 'School leaders' },
   group: 'Staff directory',
   name: 'Administrators',
   titleOf: leadersListTitle,

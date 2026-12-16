@@ -23,7 +23,7 @@
   --admin-error: #8a1420;
 
   /*
-   * The colors of the groups on Administration and Site settings (Jason, 2026-12-16), behind a white icon: each 4.5:1 or
+   * The colors of the groups on Administration, Site settings and Staff (Jason, 2026-12-16), behind a white icon: each 4.5:1 or
    * better with --admin-brand-contrast (`tests/unit/admin/administration.test.ts`). A sign for the eye
    * only; the group's heading says the same in words.
    */
@@ -32,6 +32,7 @@
   --admin-tone-purple: #6b3fa0;
   --admin-tone-brown: #9a4b00;
   --admin-tone-gray: #4a5568;
+  --admin-tone-red: #a3243b;
 
   --admin-focus-ring-color: #0b57d0;
   --admin-focus-ring-width: 3px;

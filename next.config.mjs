@@ -33,6 +33,9 @@ const nextConfig = {
       })),
       // The page tree screen, now the Pages panel (Jason, 2026-12-16).
       { source: '/admin/site-pages', destination: '/admin/collections/pages' },
+      // Every site's meetings have a screen; one record's address is untouched (Jason, 2026-12-16).
+      { source: '/admin/collections/meetings', destination: '/admin/all-meetings' },
+      { source: '/admin/collections/meeting-papers', destination: '/admin/all-meetings' },
       { source: '/admin/collections/translation-overrides', destination: '/admin/translations' },
       {
         source: '/admin/collections/translation-overrides/:path*',
