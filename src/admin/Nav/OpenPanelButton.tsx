@@ -3,7 +3,7 @@
 import { OPEN_PANEL_EVENT, type PanelKind } from './action-menu'
 
 /**
- * "Change site" on a site's pages, "Choose a folder" in the file library: opens the same panel
+ * "Choose a folder" in the file library: opens the same panel
  * that slides out of the menu (`ActionMenuLinks`), so there is one list and one way to choose.
  * Focus goes back here when it shuts.
  */

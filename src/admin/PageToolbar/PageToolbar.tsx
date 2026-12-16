@@ -9,7 +9,7 @@ import {
   useModal,
 } from '@payloadcms/ui'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
@@ -27,6 +27,7 @@ import {
 } from './page-settings'
 import './page-settings.css'
 import styles from './PageToolbar.module.css'
+import { SETTINGS_PARAM } from '@/admin/SitePages/site-pages'
 import { SaveBar, SaveControls } from '@/admin/SaveBar/SaveControls'
 
 const DELETE_SLUG = 'dd2-delete-page'
@@ -166,6 +167,17 @@ export const PageToolbar = () => {
     if (open) showTab(refusedTab)
     else openSettings(refusedTab)
   }, [refusedTab, open, openSettings])
+
+  /**
+   * "Page settings" in the Pages panel (Jason, 2026-12-16): its address asks for them (`pageSettingsHref`).
+   * The address is put back at once, so a reload does not open them again and asking twice works.
+   */
+  const asked = useSearchParams().get(SETTINGS_PARAM) === 'open'
+  useEffect(() => {
+    if (!asked) return
+    window.history.replaceState(null, '', window.location.pathname)
+    openSettings()
+  }, [asked, openSettings])
 
   // Leaving the page with the dialog open must not leave the next screen inert.
   useEffect(() => () => restore.current?.(), [])

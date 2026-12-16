@@ -2,51 +2,26 @@ import { submissionStatus } from '@/admin/SchoolPlane/school-plane'
 import { ROOT_SLUG } from '@/lib/slug'
 
 /**
- * A site's pages, as the district sees them (Jason, 2026-11-18: Pages → choose a site → its
- * page tree) — PURE. The screen (`/admin/site-pages`, `SitePagesView`) is rendered from its
- * address, so Back, reloads and shared links work. These say what an address means
- * (`sitePagesParams`), how a link is written (`sitePagesHref`), how the pages nest (`pageTree`)
- * and what each row says about itself (`pageStatusLabels`).
+ * A site's pages, as the Pages panel lists them (`src/admin/Nav/PagesPanel.tsx`; Jason, 2026-11-18 and
+ * 2026-12-16) — PURE: how the pages nest (`pageTree`), what each row says about itself
+ * (`pageStatusLabels`), which are opened to show the page on screen (`ancestorsOf`), and where one may
+ * move (`moveChoices`, `moveRequest`).
  *
  * Unlike `page-tree.ts` (public paths, published rows only), this is the ADMIN's tree: every
  * page of the site, drafts included, and none may go missing — a page whose parent is not listed
  * is shown at the top and marked, never dropped.
  */
 
-export const SITE_PAGES_PATH = '/admin/site-pages'
-/** The inline new-page form's anchor, so "Add a page here" lands on it. */
-export const NEW_PAGE_ANCHOR = 'new-page'
+const PAGE_FORM = /^\/admin\/collections\/pages\/(\d+)\/?$/
 
-export type SitePagesParams = {
-  /** The site's tenant id; null until one is chosen. */
-  site: string | null
-  /** Where a new page is being added: under a page (its id), at the top, or nowhere. */
-  new: string | null
-}
+/** The page whose form is on the screen, from its address; null anywhere else. */
+export const pageOnScreen = (pathname: string): string | null =>
+  PAGE_FORM.exec(pathname)?.[1] ?? null
 
-type Raw = Record<string, string | string[] | undefined>
-
-const first = (value: string | string[] | undefined): string | undefined =>
-  Array.isArray(value) ? value[0] : value
-
-const idOrNull = (value: string | undefined): string | null =>
-  value !== undefined && /^\d+$/.test(value) ? value : null
-
-export const sitePagesParams = (raw: Raw): SitePagesParams => {
-  const asked = first(raw.new)
-  return {
-    site: idOrNull(first(raw.site)),
-    new: asked === 'top' ? 'top' : idOrNull(asked),
-  }
-}
-
-export const sitePagesHref = (at: { site?: string | null; new?: string | null }): string => {
-  const query = new URLSearchParams()
-  if (at.site) query.set('site', at.site)
-  if (at.site && at.new) query.set('new', at.new)
-  const search = query.toString()
-  return `${SITE_PAGES_PATH}${search ? `?${search}` : ''}${at.site && at.new ? `#${NEW_PAGE_ANCHOR}` : ''}`
-}
+/** A page's form, its settings open (`PageToolbar`). */
+export const SETTINGS_PARAM = 'settings'
+export const pageSettingsHref = (id: string): string =>
+  `/admin/collections/pages/${id}?${SETTINGS_PARAM}=open`
 
 export type PageRow = {
   id: string | number
@@ -64,6 +39,12 @@ export type PageNode = {
   frontPage: boolean
   /** Its parent is not among the site's pages: shown at the top so it is never lost. */
   orphan: boolean
+  /** On the site now, whatever its newest version says. */
+  live: boolean
+  /** Its newest version is not the one on the site. */
+  changed: boolean
+  /** With the district, or approved for later: not to be changed under them. */
+  pending: boolean
   labels: string[]
   children: PageNode[]
 }
@@ -77,15 +58,28 @@ const byTitle = (a: PageNode, b: PageNode): number =>
   Number(b.frontPage) - Number(a.frontPage) ||
   a.title.localeCompare(b.title, 'en', { sensitivity: 'base' })
 
-/** What a row says about itself: live or not, then anything waiting on it. */
-export const pageStatusLabels = (row: Pick<PageRow, '_status' | 'reviewState'>): string[] => {
-  const labels = [row._status === 'published' ? 'Live' : 'Not live yet']
+/**
+ * What a row says about itself: live or not, then anything waiting on it. The rows are each page's
+ * NEWEST version, so a live page with unpublished changes reads as a draft: `live` says it is on the
+ * site all the same (2026-12-16: these said "Not live yet").
+ */
+export const pageStatusLabels = (
+  row: Pick<PageRow, '_status' | 'reviewState'>,
+  live = false,
+): string[] => {
+  const published = row._status === 'published'
   const pending = submissionStatus(row.reviewState)
-  if (pending) labels.push(pending)
-  return labels
+  return [
+    published || live ? 'Live' : 'Not live yet',
+    ...(pending ? [pending] : live && !published ? ['Changes not published'] : []),
+  ]
 }
 
-export const pageTree = (rows: readonly PageRow[]): PageNode[] => {
+export const pageTree = (
+  rows: readonly PageRow[],
+  /** The ids of the pages on the site now. */
+  onSite: ReadonlySet<string> = new Set(),
+): PageNode[] => {
   const nodes = new Map<string, PageNode>()
   const parentOf = new Map<string, string | null>()
   for (const row of rows) {
@@ -95,7 +89,10 @@ export const pageTree = (rows: readonly PageRow[]): PageNode[] => {
       title: row.title?.trim() || 'Untitled page',
       frontPage: row.slug === ROOT_SLUG && parentIdOf(row.parent) === null,
       orphan: false,
-      labels: pageStatusLabels(row),
+      live: row._status === 'published' || onSite.has(id),
+      changed: row._status !== 'published',
+      pending: row.reviewState === 'submitted' || row.reviewState === 'scheduled',
+      labels: pageStatusLabels(row, onSite.has(id)),
       children: [],
     })
     parentOf.set(id, parentIdOf(row.parent))
@@ -129,6 +126,62 @@ export const pageTree = (rows: readonly PageRow[]): PageNode[] => {
     return list
   }
   return sort(top)
+}
+
+/** The pages above this one, which must be open for it to be seen. */
+export const ancestorsOf = (tree: readonly PageNode[], id: string | null): ReadonlySet<string> => {
+  const walk = (nodes: readonly PageNode[], above: readonly string[]): readonly string[] | null => {
+    for (const node of nodes) {
+      if (node.id === id) return above
+      const found = walk(node.children, [...above, node.id])
+      if (found) return found
+    }
+    return null
+  }
+  return new Set(id === null ? [] : (walk(tree, []) ?? []))
+}
+
+/** '' is the top level. */
+export type MoveChoice = { id: string; label: string }
+
+/**
+ * Where a page may move, each named by its path: anywhere but under itself or its own child pages, or
+ * the front page (nothing sits under it), and not where it is now.
+ */
+export const moveChoices = (tree: readonly PageNode[], id: string): MoveChoice[] => {
+  const choices: MoveChoice[] = []
+  let atTop = false
+  const walk = (nodes: readonly PageNode[], path: readonly string[], top: boolean) => {
+    for (const node of nodes) {
+      if (node.id === id) {
+        // An orphan is shown at the top but is not there: the top is a move for it.
+        if (top && !node.orphan) atTop = true
+        continue
+      }
+      if (node.frontPage) continue
+      const label = [...path, node.title]
+      if (!node.children.some((child) => child.id === id))
+        choices.push({ id: node.id, label: label.join(' › ') })
+      walk(node.children, label, false)
+    }
+  }
+  walk(tree, [], true)
+  return atTop ? choices : [{ id: '', label: 'Top level' }, ...choices]
+}
+
+/**
+ * The write that moves a page and NOTHING ELSE. A live page with no changes waiting moves on the site
+ * at once. Any other moves in its draft: saving it live would publish what is not ready, and saving it
+ * plainly would take a live page off the site.
+ */
+export const moveRequest = (
+  page: Pick<PageNode, 'live' | 'changed'>,
+  to: string,
+): { query: string; data: { parent: number | null; _status?: 'published' } } => {
+  const parent = to === '' ? null : Number(to)
+  return page.live && !page.changed
+    ? { query: 'depth=0', data: { parent, _status: 'published' } }
+    : { query: 'draft=true&depth=0', data: { parent } }
 }
 
 export type SiteRow = { id: string | number; name?: string | null; type?: string | null }

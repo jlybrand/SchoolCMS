@@ -60,8 +60,10 @@
   list-style: none;
 }
 
+/* A link and a button alike: the words in the middle of the box. */
 .menu > li > * {
-  display: block;
+  display: flex;
+  align-items: center;
   inline-size: 100%;
   text-align: start;
   text-decoration: none;

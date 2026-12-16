@@ -28,7 +28,8 @@ const blockingViolations = async (page: Page) => {
         .getAnimations()
         // Not a spinner's endless loop, which would never finish.
         .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-        .map((animation) => animation.finished),
+        // One cancelled as its element goes (a toast) is over too.
+        .map((animation) => animation.finished.catch(() => undefined)),
     ),
   )
   return (
@@ -134,8 +135,10 @@ adminTest.describe('the district’s side navigation', () => {
   })
 
   adminTest(
-    `@a11y Pages → choose a site → its pages; add one in place`,
+    `@a11y Pages → choose a site → its pages, collapsed; add, move and find one there`,
     async ({ page, baseURL }) => {
+      // One page taken through everything the panel does, axe at each step.
+      adminTest.setTimeout(90_000)
       const parent = await makePage(baseURL, { title: uniqueTitle('Families') })
       let created: number | null = null
       try {
@@ -177,58 +180,101 @@ adminTest.describe('the district’s side navigation', () => {
         await expect(panel.getByRole('heading', { name: 'Choose a site' })).toBeFocused()
         await panel.getByRole('button', { name: 'School A', exact: true }).click()
 
-        // A page opens its form, and the panel shuts.
-        await panel.getByRole('link', { name: new RegExp(`^${parent.title}`) }).click()
-        await expect(page).toHaveURL(new RegExp(`/admin/collections/pages/${parent.id}`), {
+        // A page opens its form, and the panel STAYS beside it, the page marked (Jason, 2026-12-16).
+        const link = panel.getByRole('link', { name: new RegExp(`^${parent.title}`) })
+        await link.click()
+        await expect(page).toHaveURL(new RegExp(`/admin/collections/pages/${parent.id}$`), {
           timeout: 20_000,
         })
-        await expect(panel).toBeHidden()
+        await expect(panel.getByRole('heading', { name: 'Pages — School A' })).toBeVisible()
+        await expect(link).toHaveAttribute('aria-current', 'page', { timeout: 20_000 })
 
-        // "Add or move pages": the site's page tree, where a page is added in place.
-        await pagesButton.click()
-        await panel.getByRole('button', { name: 'School A', exact: true }).click()
-        await panel.getByRole('link', { name: 'Add or move pages' }).click()
-        await expect(page).toHaveURL(new RegExp(`/admin/site-pages\\?site=${tenant}$`))
-        await expect(page.getByRole('heading', { level: 1, name: 'Pages — School A' })).toBeVisible(
+        // Beside the form, not over it: the first button of the bar at the bottom can be reached.
+        await page
+          .locator('#page-toolbar')
+          .getByRole('link', { name: 'History' })
+          .click({ trial: true })
+
+        // Its ⋯: a child page, added under it.
+        const more = panel.getByRole('button', { name: `Page ${parent.title}: actions` })
+        await more.click()
+        const dialog = page.getByRole('dialog')
+        await expect(dialog).toContainText('School A · Not live yet')
+        expect(await blockingViolations(page)).toEqual([])
+        // Escape shuts the dialog only, and gives focus back.
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+        await expect(more).toBeFocused()
+        await more.click()
+        await dialog.getByRole('button', { name: 'Add a child page' }).click()
+        await dialog.getByRole('button', { name: 'Create the page' }).click()
+        await expect(dialog.getByRole('alert')).toHaveText('Give the page a title.')
+        const childTitle = uniqueTitle('Field trips')
+        await dialog.getByLabel('What is this page called?').fill(childTitle)
+        await dialog.getByRole('button', { name: 'Create the page' }).click()
+        await expect(page).toHaveURL(
+          (url) =>
+            /\/admin\/collections\/pages\/\d+$/.test(url.pathname) &&
+            !url.pathname.endsWith(`/${parent.id}`),
           { timeout: 20_000 },
         )
-        await expect(page.locator('#nav-menu-pages')).toHaveAttribute('aria-current', 'page')
-        // Next streams the title in after the page; axe's document-title check needs it.
-        await expect(page).toHaveTitle(/\S/)
-
-        const row = page.locator('#site-pages li').filter({
-          has: page.getByRole('link', { name: parent.title, exact: true }),
-        })
-        await expect(row.first()).toContainText('Not live yet')
-        expect(await blockingViolations(page)).toEqual([])
-        expect(await smallestText(page, '#site-pages')).toBeGreaterThanOrEqual(16)
-
-        // Add a page under the fixture, in place.
-        await page
-          .getByRole('link', { name: `Add a page here, under ${parent.title}`, exact: true })
-          .click()
-        const title = page.getByLabel('What is this page called?')
-        await expect(title).toBeFocused()
-        expect(await blockingViolations(page)).toEqual([])
-        const childTitle = uniqueTitle('Field trips')
-        await title.fill(childTitle)
-        await page.getByRole('button', { name: 'Create the page' }).click()
-        await expect(page).toHaveURL(/\/admin\/collections\/pages\/\d+/, { timeout: 20_000 })
         created = Number(page.url().match(/pages\/(\d+)/)![1])
+        const stored = async () =>
+          (await (await parent.admin.get(`/api/pages/${created}?draft=true&depth=0`)).json()) as {
+            title: string
+            parent: number | null
+            tenant: number
+          }
+        expect(await stored()).toMatchObject({ title: childTitle, parent: parent.id, tenant })
 
-        const res = await parent.admin.get(`/api/pages/${created}?draft=true&depth=0`)
-        const doc = (await res.json()) as { title: string; parent: number; tenant: number }
-        expect(doc).toMatchObject({ title: childTitle, parent: parent.id, tenant })
+        // Listed under its parent, which is open; the arrow shuts and opens it, by keyboard too.
+        const child = panel.getByRole('link', { name: new RegExp(`^${childTitle}`) })
+        await expect(child).toHaveAttribute('aria-current', 'page', { timeout: 20_000 })
+        const arrow = panel.getByRole('button', { name: `Child pages of ${parent.title}` })
+        await expect(arrow).toHaveAttribute('aria-expanded', 'true')
+        expect(await blockingViolations(page)).toEqual([])
+        await arrow.press('Enter')
+        await expect(arrow).toHaveAttribute('aria-expanded', 'false')
+        await expect(child).toHaveCount(0)
+        await arrow.press('Enter')
 
-        // And it is listed under its parent.
-        await page.goto(`/admin/site-pages?site=${tenant}`)
-        await expect(
-          page
-            .locator('#site-pages li')
-            .filter({ has: page.getByRole('link', { name: parent.title, exact: true }) })
-            .locator('ul')
-            .getByRole('link', { name: childTitle, exact: true }),
-        ).toBeVisible({ timeout: 20_000 })
+        // A page with child pages is not deleted from under them.
+        await more.click()
+        await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+        await expect(dialog).toContainText('has 1 child page. Move or delete it first')
+        await dialog.getByRole('button', { name: 'Close' }).click()
+
+        // Moved to the top level.
+        await panel.getByRole('button', { name: `Page ${childTitle}: actions` }).click()
+        await dialog.getByRole('button', { name: 'Move', exact: true }).click()
+        await dialog.getByLabel('Put it under').selectOption({ label: 'Top level' })
+        expect(await blockingViolations(page)).toEqual([])
+        await dialog.getByRole('button', { name: 'Move the page' }).click()
+        await expect(dialog).toBeHidden({ timeout: 20_000 })
+        await expect(arrow).toHaveCount(0, { timeout: 20_000 })
+        expect((await stored()).parent).toBeNull()
+
+        // "Page settings" opens them on the page's form.
+        await panel.getByRole('button', { name: `Page ${parent.title}: actions` }).click()
+        await dialog.getByRole('link', { name: 'Page settings' }).click()
+        await expect(page.getByRole('dialog', { name: 'Page settings' })).toBeVisible({
+          timeout: 20_000,
+        })
+        await expect(page).toHaveURL(new RegExp(`/admin/collections/pages/${parent.id}$`))
+        // The panel steps aside: it would cover the settings' start side.
+        await expect(panel).toBeHidden()
+        // Escape shuts the settings only; the panel is still there behind them.
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog', { name: 'Page settings' })).toBeHidden()
+        await expect(panel).toBeVisible()
+
+        // Shut, and opened again beside the page: straight to its site.
+        await panel.getByRole('button', { name: 'Close' }).click()
+        await expect(panel).toBeHidden()
+        await page.reload()
+        await showNav(page)
+        await page.locator('#nav-menu-pages').click()
+        await expect(link).toHaveAttribute('aria-current', 'page', { timeout: 20_000 })
       } finally {
         if (created !== null) await deletePage(parent.admin, created)
         await deletePage(parent.admin, parent.id)
@@ -411,22 +457,6 @@ adminTest.describe('the district’s side navigation', () => {
     await expect(panel).toBeHidden()
     await expect(button).toHaveAttribute('aria-current', 'page')
   })
-
-  adminTest('with no site chosen, it asks for one', async ({ page }) => {
-    await page.goto('/admin/site-pages')
-    await expect(page.getByRole('heading', { level: 1, name: 'Pages' })).toBeVisible({
-      timeout: 20_000,
-    })
-    const panel = page.locator('#site-flyout')
-    // A click before hydration goes nowhere (the button is React's): click until it opens.
-    await expect(async () => {
-      if ((await panel.count()) === 0) await page.locator('#site-pages-change').click()
-      await expect(panel).toContainText('for Pages', { timeout: 1_000 })
-    }).toPass({ timeout: 20_000 })
-    // A click outside shuts it.
-    await page.locator('#site-pages h1').click()
-    await expect(panel).toBeHidden()
-  })
 })
 
 schoolTest.describe('a school manager’s side navigation — the same workflow', () => {
@@ -463,7 +493,18 @@ schoolTest.describe('a school manager’s side navigation — the same workflow'
       await expect(panel.getByRole('heading', { name: 'Pages — School A' })).toBeFocused()
       await expect(panel.getByRole('button', { name: 'All sites' })).toHaveCount(0)
       await expect(panel.locator('li a').first()).toBeVisible({ timeout: 20_000 })
-      // Where a page sits is the district's: "Add a page" is the new-page task.
+      // Their ⋯ adds a child page and nothing else (Jason, 2026-12-16); none on the front page.
+      const dialog = page.getByRole('dialog')
+      await expect(panel.getByRole('button', { name: 'Page Home: actions' })).toHaveCount(0)
+      await panel.getByRole('button', { name: 'Page About Our School: actions' }).click()
+      await expect(dialog.getByRole('listitem')).toHaveText(['Add a child page'])
+      await dialog.getByRole('button', { name: 'Add a child page' }).click()
+      await expect(
+        dialog.getByRole('heading', { name: 'Add a page under “About Our School”' }),
+      ).toBeVisible()
+      expect(await blockingViolations(page)).toEqual([])
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      // "Add a page" is the new-page task.
       await expect(panel.getByRole('link', { name: 'Add a page' })).toHaveAttribute(
         'href',
         '/admin/new-page',
@@ -577,9 +618,4 @@ schoolTest.describe('a school manager’s side navigation — the same workflow'
       }
     },
   )
-
-  schoolTest('a site’s pages is the district’s: sent home', async ({ page }) => {
-    await page.goto('/admin/site-pages')
-    await expect(page).toHaveURL(/\/admin\/?$/, { timeout: 20_000 })
-  })
 })

@@ -36,6 +36,20 @@ export const pagesQuery = (api: string, site: string): string =>
     ...select('title', 'slug', 'parent', '_status', 'reviewState'),
   ])
 
+/** The ids of a site's pages that are on it now: the list above reads each one's newest version. */
+export const livePagesQuery = (api: string, site: string): string =>
+  query(api, 'pages', [
+    ['where[and][0][tenant][equals]', site],
+    ['where[and][1][_status][equals]', 'published'],
+    ['depth', '0'],
+    ['pagination', 'false'],
+    ...select('_status'),
+  ])
+
+/** Which site a page is on, for opening the panel beside it. */
+export const pageSiteQuery = (api: string, page: string): string =>
+  `${api}/pages/${page}?${new URLSearchParams([['draft', 'true'], ['depth', '0'], ...select('tenant')]).toString()}`
+
 /** Every site's library folders, with the site each is on. */
 export const allFoldersQuery = (api: string): string =>
   query(api, 'resource-folders', [

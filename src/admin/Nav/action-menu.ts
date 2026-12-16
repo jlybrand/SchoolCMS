@@ -1,5 +1,3 @@
-import { SITE_PAGES_PATH } from '@/admin/SitePages/site-pages'
-
 /**
  * The short menus of actions at the top of the side navigation (Jason, 2026-11-13; scope settled
  * 2026-11-18) — PURE. Verbs, not collections: Payload's collection list is folded under
@@ -37,8 +35,8 @@ export const OPEN_PANEL_EVENT = 'dd2:open-panel'
 const PAGES: MenuItem = {
   id: 'nav-menu-pages',
   label: 'Pages',
-  href: SITE_PAGES_PATH,
-  also: ['/admin/collections/pages', '/admin/update-page', '/admin/new-page'],
+  href: '/admin/collections/pages',
+  also: ['/admin/update-page', '/admin/new-page'],
   panel: 'pages',
   collection: 'pages',
 }

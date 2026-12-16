@@ -6,20 +6,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { boardTree } from '@/admin/Boards/board-tree'
 import { LIBRARY_PATH } from '@/admin/Resources/file-library'
-import { schoolEditPath } from '@/admin/SchoolPlane/school-plane'
-import {
-  pageStatusLabels,
-  pageTree,
-  sitePagesHref,
-  type PageNode,
-  type SiteChoice,
-} from '@/admin/SitePages/site-pages'
+import { pageTree, type SiteChoice } from '@/admin/SitePages/site-pages'
 
 import type { PanelKind } from './action-menu'
 import { BoardsPanel } from './BoardsPanel'
 import { FeedCalendarDialog } from './FeedCalendarDialog'
 import { FilesPanel } from './FilesPanel'
 import styles from './Nav.module.css'
+import { PagesPanel } from './PagesPanel'
 import {
   allFoldersQuery,
   boardFoldersQuery,
@@ -31,6 +25,8 @@ import {
   type CalendarChoice,
   flatFolders,
   foldersBySite,
+  livePagesQuery,
+  pageSiteQuery,
   pagesQuery,
 } from './site-flyout'
 
@@ -51,6 +47,9 @@ type Row = { id: unknown; name?: unknown; tenant?: unknown; folder?: unknown; pa
 type Loaded = Readonly<Record<string, unknown[] | null>>
 
 const TITLE_ID = 'site-flyout-title'
+
+/** The site whose page was last opened from the panel, for the panel built again beside that page. */
+let pagesSite: string | null = null
 
 /** What a level's heading says, and the line under it. */
 const headingOf = (step: Step): { title: string; subtitle: string | null } => {
@@ -90,19 +89,22 @@ const firstStep = (
   currentBoard: string | null,
   /** A folder's files are showing, or the library asked for the folders. */
   atFolders: boolean,
+  /** Built again beside a page just opened from it. */
+  resumed: boolean,
 ): Step => {
   if (kind === 'boards') return currentBoard ? { level: 'boards' } : { level: 'posts' }
   if (kind === 'calendars') return { level: 'calendars' }
   if (kind === 'files') return atFolders ? { level: 'folders' } : { level: 'files' }
-  return sites.length === 1 ? { level: 'pages', site: sites[0]! } : { level: 'sites' }
+  const site = sites.length === 1 ? sites[0] : resumed && sites.find((s) => s.id === pagesSite)
+  return site ? { level: 'pages', site } : { level: 'sites' }
 }
 
 /**
  * The levels of the panel beside the menu (Jason, 2026-11-18): each one REPLACES the one before
  * it in the panel.
- * - Pages: the sites → a site's pages, each opening its form. The district's "Add or move pages"
- *   opens the site's page tree; a school manager, on their one school from the start, gets "Add a
- *   page" (the new-page task — where a page sits is the district's).
+ * - Pages: the sites → a site's pages (`PagesPanel`; Jason, 2026-12-16): collapsed, each opening its
+ *   form with the panel docked beside it, and added, moved and removed from their ⋯ buttons. Opened
+ *   while a page's form is on the screen, it starts on that page's site.
  * - Posts (Jason, 2026-12-07): "All Posts" — every post, newest first, on the Posts screen — and
  *   "Boards", which replaces the panel with every folder and its boards (`BoardsPanel`), where
  *   folders and boards are added, renamed, moved and deleted from their ⋯ buttons. A board is a
@@ -129,6 +131,7 @@ export const SiteFlyout = ({
   current,
   currentBoard,
   currentFolder = null,
+  currentPage = null,
   startAtFolders = false,
   onPostsScreen = false,
   onLibraryScreen = false,
@@ -145,6 +148,8 @@ export const SiteFlyout = ({
   currentBoard: string | null
   /** The folder whose files are on the library screen now, marked in the list. */
   currentFolder?: string | null
+  /** The page whose form is on the screen now, marked in the list. */
+  currentPage?: string | null
   /** Files: start on the folders ("Choose a folder" on the library). */
   startAtFolders?: boolean
   /** The Posts screen is showing (All Posts when no board is chosen). */
@@ -168,7 +173,7 @@ export const SiteFlyout = ({
     },
   } = useConfig()
   const [step, setStep] = useState<Step>(() =>
-    firstStep(kind, sites, currentBoard, startAtFolders || currentFolder !== null),
+    firstStep(kind, sites, currentBoard, startAtFolders || currentFolder !== null, resumed),
   )
   const [loaded, setLoaded] = useState<Loaded>({})
   /** The imported calendar whose dialog is open. */
@@ -183,7 +188,7 @@ export const SiteFlyout = ({
 
   const urls: readonly string[] =
     step.level === 'pages'
-      ? [pagesQuery(api, step.site.id)]
+      ? [pagesQuery(api, step.site.id), livePagesQuery(api, step.site.id)]
       : step.level === 'boards'
         ? [boardFoldersQuery(api), boardsQuery(api)]
         : step.level === 'calendars'
@@ -211,6 +216,16 @@ export const SiteFlyout = ({
     }
   }, [wanted, loaded])
 
+  /** Reads lists again, keeping what is shown until each answer comes. */
+  const readAgain = useCallback((again: readonly string[]) => {
+    for (const url of again) {
+      fetch(url, { credentials: 'include' })
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+        .then((body: { docs?: unknown[] }) => setLoaded((l) => ({ ...l, [url]: body.docs ?? [] })))
+        .catch(() => setLoaded((l) => ({ ...l, [url]: null })))
+    }
+  }, [])
+
   /**
    * Something in the list changed (a ⋯ dialog wrote): read this level again, KEEPING what is
    * shown until the new rows arrive — clearing it would swap the list for "Loading…" and lose the
@@ -219,13 +234,30 @@ export const SiteFlyout = ({
   const reload = () => {
     const now = wanted === '' ? [] : wanted.split(' ')
     setLoaded((l) => Object.fromEntries(Object.entries(l).filter(([url]) => now.includes(url))))
-    for (const url of now) {
-      fetch(url, { credentials: 'include' })
-        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-        .then((body: { docs?: unknown[] }) => setLoaded((l) => ({ ...l, [url]: body.docs ?? [] })))
-        .catch(() => setLoaded((l) => ({ ...l, [url]: null })))
-    }
+    readAgain(now)
   }
+
+  // Opened on a page's form: straight to that page's site, once. "All sites" still goes back.
+  const looked = useRef(false)
+  useEffect(() => {
+    if (kind !== 'pages' || currentPage === null || step.level !== 'sites' || looked.current) return
+    looked.current = true
+    fetch(pageSiteQuery(api, currentPage), { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((page: { tenant?: unknown } | null) => {
+        const site = sites.find((s) => s.id === String(page?.tenant))
+        if (site) setStep((now) => (now.level === 'sites' ? { level: 'pages', site } : now))
+      })
+      .catch(() => undefined)
+  }, [api, currentPage, kind, sites, step.level])
+
+  // Another page's form opened beside the list: what changed on the last one shows.
+  const seenPage = useRef(currentPage)
+  useEffect(() => {
+    if (seenPage.current === currentPage) return
+    seenPage.current = currentPage
+    if (step.level === 'pages') readAgain(wanted.split(' '))
+  }, [currentPage, readAgain, step.level, wanted])
 
   // Each level: focus its heading, so where the panel now is is what is read next.
   const key = JSON.stringify(step)
@@ -374,36 +406,21 @@ export const SiteFlyout = ({
       )
 
     if (step.level === 'pages') {
-      const tree = pageTree(docs() as Parameters<typeof pageTree>[0])
-      const list = (nodes: readonly PageNode[]): ReactNode => (
-        <ul className={styles.sites}>
-          {nodes.map((node) => (
-            <li key={node.id}>
-              {leave(
-                schoolEditPath('pages', node.id),
-                <>
-                  {node.title}
-                  <span className={styles.siteNote}> {node.labels.join(' · ')}</span>
-                </>,
-              )}
-              {node.children.length > 0 ? (
-                <div className={styles.nested}>{list(node.children)}</div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )
+      const { site } = step
+      const onSite = new Set(docs(1).map((row) => String(row.id)))
       return (
-        <>
-          {plane === 'district'
-            ? leave(sitePagesHref({ site: step.site.id }), 'Add or move pages', styles.flyoutAction)
-            : leave('/admin/new-page', 'Add a page', styles.flyoutAction)}
-          {tree.length === 0 ? (
-            <p className={styles.flyoutFor}>This site has no pages yet.</p>
-          ) : (
-            list(tree)
-          )}
-        </>
+        <PagesPanel
+          currentPage={currentPage}
+          district={plane === 'district'}
+          onChanged={reload}
+          onLeave={onLeave}
+          onStay={() => {
+            pagesSite = site.id
+            onStay()
+          }}
+          site={site}
+          tree={pageTree(docs() as Parameters<typeof pageTree>[0], onSite)}
+        />
       )
     }
 

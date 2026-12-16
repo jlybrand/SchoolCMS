@@ -91,9 +91,8 @@ describe('isCurrent', () => {
     expect(isCurrent(item(DISTRICT_MENU, 'Users'), '/admin/collections/users/4')).toBe(true)
   })
 
-  it('a page’s form counts as Pages, as does a site’s page tree', () => {
+  it('a page’s form counts as Pages', () => {
     expect(isCurrent(item(DISTRICT_MENU, 'Pages'), '/admin/collections/pages/12')).toBe(true)
-    expect(isCurrent(item(DISTRICT_MENU, 'Pages'), '/admin/site-pages')).toBe(true)
   })
 
   it('a post’s form counts as Posts', () => {

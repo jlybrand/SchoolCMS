@@ -12,6 +12,8 @@ import { SITE_RECORD_REDIRECTS } from '@/admin/SiteRecords/site-records'
  */
 export const ADMIN_REDIRECTS: readonly { source: string; destination: string }[] = [
   ...SITE_RECORD_REDIRECTS,
+  // The page tree screen, now the Pages panel (Jason, 2026-12-16).
+  { source: '/admin/site-pages', destination: '/admin/collections/pages' },
   { source: '/admin/collections/translation-overrides', destination: '/admin/translations' },
   {
     source: '/admin/collections/translation-overrides/:path*',

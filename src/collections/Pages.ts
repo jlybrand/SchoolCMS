@@ -19,6 +19,7 @@ import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import {
   deriveSlugFromTitle,
   freeSlugForCopy,
+  pageCannotSitUnderItself,
   rootPageCannotBeParent,
   uniqueSlugWithinParent,
 } from '@/collections/hooks/page-slug'
@@ -187,6 +188,7 @@ export const Pages: CollectionConfig = {
       deriveSlugFromTitle,
       uniqueSlugWithinParent,
       rootPageCannotBeParent,
+      pageCannotSitUnderItself,
       // An image in the words is this site's (Jason, 2026-11-19).
       textFilesAreThisSites,
     ],

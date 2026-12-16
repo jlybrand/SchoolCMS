@@ -29,7 +29,6 @@ const DISTRICT_SCREENS = [
   '/admin/collections/posts',
   '/admin/new-post',
   '/admin/collections/pages',
-  '/admin/site-pages',
   '/admin/collections/events',
   '/admin/collections/calendars',
   '/admin/collections/users',
