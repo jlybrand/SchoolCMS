@@ -1108,6 +1108,11 @@ for a collection no menu item `covers`: a new one shows there rather than nowher
   Administration.
 - Each screen opened from a hub leads back to it (`HUBS`, `hubAt`, in `administration.ts`).
 
+**One look** (Jason, 2026-12-16): `src/admin/Controls/controls.module.css` holds the main action (navy), the other
+buttons (outlined), delete, a screen's title and a section's. Every admin CSS Module takes them with
+`composes`; `admin-brand.css` brings Payload's buttons, its "Create New" and its list titles to the same.
+`tests/unit/guardrails/admin-controls.test.ts` fails on a module that draws its own.
+
 **A site's pages** — `PagesPanel` (Jason, 2026-12-16, as Finalsite's Pages panel), in place of the
 `/admin/site-pages` screen, whose address now goes to `/admin/collections/pages`.
 

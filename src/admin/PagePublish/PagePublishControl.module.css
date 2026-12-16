@@ -25,9 +25,8 @@
 }
 
 .heading {
+  composes: heading from '../Controls/controls.module.css';
   margin: 0;
-  color: var(--theme-elevation-800);
-  font-size: 1.25rem;
 }
 
 .choices {

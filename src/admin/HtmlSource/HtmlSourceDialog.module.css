@@ -26,8 +26,8 @@
 }
 
 .title {
+  composes: heading from '../Controls/controls.module.css';
   margin-block: 0 var(--admin-space-md);
-  font-size: 20px;
 }
 
 .label {
@@ -88,21 +88,11 @@
 }
 
 .button {
-  padding-block: var(--admin-space-xs);
-  padding-inline: var(--admin-space-md);
-  border: 1px solid var(--admin-border-strong);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-  color: var(--admin-text);
-  font-family: inherit;
-  font-size: 16px;
-  cursor: pointer;
+  composes: secondary from '../Controls/controls.module.css';
 }
 
 .primary {
-  border-color: var(--admin-brand);
-  background: var(--admin-brand);
-  color: var(--admin-brand-contrast);
+  composes: primary from '../Controls/controls.module.css';
 }
 
 .button:disabled {

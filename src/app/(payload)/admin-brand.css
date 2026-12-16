@@ -81,6 +81,48 @@
   --hover-color: var(--dd2-brand-on-accent);
 }
 
+/* Payload's buttons and list titles, as ours (`src/admin/Controls/controls.module.css`; Jason, 2026-12-16). */
+.btn--size-medium:is(.btn--style-primary, .btn--style-secondary) {
+  box-sizing: border-box;
+  min-block-size: var(--admin-button-size);
+  padding-inline: 1rem;
+  align-content: center;
+}
+
+/* "Create New" beside a list's title: that screen's main action, which Payload draws as a small gray pill. */
+.list-create-new-doc__create-new-button.btn {
+  --bg-color: var(--dd2-brand-accent);
+  --color: var(--dd2-brand-on-accent);
+  --hover-bg: var(--dd2-brand-accent-hover);
+  --hover-color: var(--dd2-brand-on-accent);
+
+  box-sizing: border-box;
+  min-block-size: var(--admin-button-size);
+  padding-inline: 1rem;
+  align-content: center;
+  background: var(--bg-color);
+  color: var(--color);
+  font-weight: 600;
+}
+
+.list-create-new-doc__create-new-button.btn:hover {
+  background: var(--hover-bg);
+}
+
+.list-create-new-doc__create-new-button.btn:focus-visible {
+  outline: var(--admin-focus-ring-width) solid var(--admin-focus-ring-color);
+  outline-offset: var(--admin-focus-ring-offset);
+}
+
+.btn--size-medium.btn--style-primary {
+  font-weight: 600;
+}
+
+.list-header__title {
+  font-size: var(--admin-title-size);
+  line-height: 1.2;
+}
+
 /* The bar beside the current page in Payload's side menu. */
 .nav__link-indicator {
   background: var(--dd2-brand-accent);

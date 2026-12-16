@@ -7,15 +7,14 @@
  */
 
 .view {
-  padding-block: 2rem 4rem;
+  padding-block: 1.5rem 4rem;
   color: var(--theme-text);
   line-height: 1.5;
 }
 
 .title {
+  composes: title from '../Controls/controls.module.css';
   margin-block: 0 1.5rem;
-  font-size: 2rem;
-  line-height: 1.2;
 }
 
 /* The board's posts, full width: its boards are in the panel beside the menu (Jason, 2026-12-03). */
@@ -51,7 +50,7 @@
 
 .boardName {
   margin-block: 0 0.5rem;
-  font-size: 1.5rem;
+  font-size: var(--admin-font-size-lg);
   line-height: 1.25;
 }
 

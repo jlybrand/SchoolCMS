@@ -111,10 +111,30 @@
 }
 
 /*
- * Page settings open over everything (2026-12-16). Not by `z-index`: the dialog is inside the admin's own
- * layer, which this panel, on <body>, is always above. So the panel steps aside, and is back after.
+ * Page settings open over everything (2026-12-16), and so do Payload's own drawers and dialogs: Add Section, an
+ * image, a link, Delete. Not by `z-index`: they are inside the admin's own layer, which this panel, on
+ * <body>, is always above. So the panel and its tab step aside, and are back after.
  */
-:global(html:has(.document-fields[data-page-settings='open'])) .flyout {
+:global(
+    html:has(
+      .document-fields[data-page-settings='open'],
+      .payload__modal-container--appear,
+      .payload__modal-container--appearDone,
+      .payload__modal-container--enter,
+      .payload__modal-container--enterDone
+    )
+  )
+  .flyout,
+:global(
+    html:has(
+      .document-fields[data-page-settings='open'],
+      .payload__modal-container--appear,
+      .payload__modal-container--appearDone,
+      .payload__modal-container--enter,
+      .payload__modal-container--enterDone
+    )
+  )
+  .show {
   visibility: hidden;
 }
 
@@ -171,10 +191,6 @@
   .show {
     display: none;
   }
-}
-
-:global(html:has(.document-fields[data-page-settings='open'])) .show {
-  visibility: hidden;
 }
 
 @keyframes slide-out {
@@ -455,8 +471,8 @@
 }
 
 .dialogTitle {
+  composes: heading from '../Controls/controls.module.css';
   margin-block: 0 12px;
-  font-size: 20px;
 }
 
 .dialogText {

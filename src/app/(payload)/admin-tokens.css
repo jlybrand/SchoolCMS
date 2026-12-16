@@ -14,11 +14,13 @@
   /* Contrast on --admin-surface: text 17.9:1, boundary 3.56:1, focus 6.4:1, error 9.5:1. */
   --admin-surface: #ffffff;
   --admin-text: #14171c;
+  --admin-surface-hover: #eef0f4;
   /* Decorative hairline: a dialog's edge. Controls use --admin-border-strong. */
   --admin-border: #d3d7de;
   --admin-border-strong: #828893;
   /* The admin's navy (11.8:1 with white on it). */
   --admin-brand: var(--dd2-brand-primary, #2b3170);
+  --admin-brand-hover: var(--dd2-brand-accent-hover, #1d2150);
   --admin-brand-contrast: #ffffff;
   --admin-error: #8a1420;
 
@@ -42,7 +44,12 @@
   /* 16px floor (Jason, 2026-12-02). */
   --admin-font-size: 1rem;
   --admin-font-size-lg: 1.25rem;
+  /* A screen's h1; its sections take --admin-font-size-lg (`src/admin/Controls`). */
+  --admin-title-size: 2rem;
   --admin-line-height: 1.6;
+
+  /* Every button's height. */
+  --admin-button-size: 2.5rem;
 
   --admin-space-xs: 0.5rem;
   --admin-space-sm: 0.75rem;

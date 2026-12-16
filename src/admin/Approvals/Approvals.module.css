@@ -8,15 +8,14 @@
 
 .view {
   max-inline-size: 60rem;
-  padding-block: 2rem 4rem;
+  padding-block: 1.5rem 4rem;
   color: var(--theme-text);
   line-height: 1.5;
 }
 
 .title {
+  composes: title from '../Controls/controls.module.css';
   margin-block: 0 0.5rem;
-  font-size: 2rem;
-  line-height: 1.2;
 }
 
 .summary,
@@ -189,39 +188,18 @@
   align-items: center;
 }
 
-.primary,
-.secondary {
-  padding-block: 0.625rem;
-  padding-inline: 1.25rem;
-  border-radius: 4px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .primary {
-  border: 1px solid var(--theme-elevation-800);
-  background: var(--theme-elevation-800);
-  color: var(--theme-elevation-0);
+  composes: primary from '../Controls/controls.module.css';
 }
 
 .secondary {
-  border: 1px solid var(--theme-elevation-800);
-  background: transparent;
-  color: var(--theme-text);
-}
-
-.primary:disabled,
-.secondary:disabled {
-  cursor: progress;
+  composes: secondary from '../Controls/controls.module.css';
 }
 
 .open {
   color: var(--theme-text);
 }
 
-.primary:focus-visible,
-.secondary:focus-visible,
 .open:focus-visible,
 .note:focus-visible,
 .problem:focus-visible,
