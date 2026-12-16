@@ -83,12 +83,15 @@ const onServer = () => false
 export const ActionMenuLinks = ({
   plane,
   sites,
-  picked = null,
+  picked: given = null,
+  recordSite = null,
 }: {
   plane: Plane
   sites: readonly SiteChoice[]
   /** The site the district has picked; null is every site (`src/admin/SitePicker/picked-site.ts`). */
   picked?: string | null
+  /** With no site picked: the site of the one-per-site record on the screen, or null. */
+  recordSite?: string | null
 }) => {
   const pathname = usePathname()
   const params = useSearchParams()
@@ -111,6 +114,13 @@ export const ActionMenuLinks = ({
   const menu = plane === 'district' ? DISTRICT_MENU : SCHOOL_MENU
 
   /**
+   * A pick made on this screen, shown at once: on a record's the screen is not read again (`usePickSite`), so
+   * what the server said when it opened is out of date. The next screen brings its own.
+   */
+  const [pickedHere, setPickedHere] = useState<{ site: string | null; on: string } | null>(null)
+  const picked = pickedHere?.on === pathname ? pickedHere.site : given
+
+  /**
    * THE PICK IS PUT BACK on leaving a record (Jason, 2026-12-16). The tenant plugin moves its own site to that of
    * whatever page or post is opened, and its lists filter by it: without this, a School B page opened
    * from Approvals would leave every list on School B. Once for each screen, not whenever the plugin's
@@ -127,7 +137,24 @@ export const ActionMenuLinks = ({
     const want = pluginSite(picked)
     if (pluginIsOn.current !== want) setTenant({ id: want, refresh: true })
   }, [plane, onRecord, pathname, picked, setTenant])
-  const pick = usePickSite()
+  /**
+   * A one-per-site record (Site settings, Menus…) opened with no site chosen: the plugin would choose the FIRST
+   * site and read the screen again a moment later, and Payload then replaces everything in the form, so
+   * what was ticked or typed in that moment was undone (found 2026-12-16). Told the record's own site
+   * first, here because the menu is there before the form's fields are, it has nothing to choose. Its
+   * cookie is taken back out: with none when the screen was asked for, the plugin takes one now for a
+   * leftover and reads the screen again all the same.
+   */
+  useEffect(() => {
+    if (recordSite === null || pluginIsOn.current !== undefined) return
+    setTenant({ id: pluginSite(recordSite), refresh: false })
+    document.cookie = 'payload-tenant=; path=/; max-age=0'
+  }, [recordSite, setTenant])
+  const pickSite = usePickSite()
+  const pick = (site: string | null) => {
+    setPickedHere({ site, on: pathname })
+    pickSite(site)
+  }
   /** ALWAYS THE PICK, on every screen: whose page or post is open is said on its own form (`SiteNameField`). */
   const siteName = sites.find(({ id }) => id === picked)?.name ?? 'All sites'
 

@@ -134,7 +134,9 @@ export const PagesPanel = ({
       if (go) {
         onStay()
         router.push(go)
-      } else router.refresh()
+        // Only when it is the page on the screen: reading that again replaces its whole form, so another
+        // page moved or unpublished must not lose what is being written in this one.
+      } else if (open?.page?.id === currentPage) router.refresh()
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)

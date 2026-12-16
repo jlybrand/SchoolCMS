@@ -4,8 +4,6 @@ import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback } from 'react'
 
-import { SITE_SETTINGS_PATH, siteSettingAt } from '@/admin/SiteSettings/site-settings'
-
 import { isRecordScreen, pickedCookie } from './picked-site'
 
 /** The plugin matches ids with ===, and they are numbers on Postgres. */
@@ -14,10 +12,12 @@ export const pluginSite = (site: string | null): number | string | undefined =>
 
 /**
  * Picks a site, or (null) every site (`picked-site.ts`): the cookie, the plugin's own (which its lists
- * filter by, left alone on a record's screen, where it is that record's), and the screen read again.
+ * filter by), and the screen read again — at the list itself when its address names one site's board,
+ * folder or calendar, or the new pick would show nothing.
  *
- * A list's address can name one site's board, folder or calendar: it goes to the list itself, or the new
- * pick would show nothing. One site's setting goes to Site settings, which is then the new pick's.
+ * ON A RECORD'S SCREEN, ONLY THE COOKIE. Payload replaces everything in a form whenever its screen is read
+ * again, what is not saved yet included, so a pick made while writing must not touch the screen. The
+ * next one follows it.
  */
 export const usePickSite = () => {
   const { setTenant } = useTenantSelection()
@@ -27,10 +27,9 @@ export const usePickSite = () => {
   return useCallback(
     (site: string | null) => {
       document.cookie = pickedCookie(site)
-      const onRecord = isRecordScreen(pathname)
-      if (!onRecord) setTenant({ id: pluginSite(site), refresh: false })
-      if (siteSettingAt(pathname, null) !== null) router.push(SITE_SETTINGS_PATH)
-      else if (!onRecord && window.location.search !== '') router.push(pathname)
+      if (isRecordScreen(pathname)) return
+      setTenant({ id: pluginSite(site), refresh: false })
+      if (window.location.search !== '') router.push(pathname)
       router.refresh()
     },
     [pathname, router, setTenant],
