@@ -950,3 +950,38 @@ knew only pages, posts and events and dropped them (found 2026-12-15).
 Tests: `tests/unit/lib/meetings.test.ts`, `audit-school-forms`, `school-forms`, `school-form-target`,
 `page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts` (dates: own school only,
 and no words kept; papers: every invariant); `tests/e2e/school-forms.spec.ts`.
+
+## 24. SIC meeting reminders by email (Jason, 2026-12-16)
+
+A school's contact is emailed while an SIC agenda or minutes are missing; at the deadline the district
+is copied. SIC only, not PTA or the district's own meetings; only for an active school with the Meetings
+form on.
+
+| Piece                                                                       | What it does                                                                                                                                                |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MeetingReminders` (global `meeting-reminders`, "Site" → Meeting reminders) | The district's days and its district person. District only. Defaults: agenda 7 and 2 days before, late 1 day after; minutes 2 days after, late 4 days after |
+| `MeetingContacts` (`meeting-contacts`)                                      | One a school: one of its managers, or a name and email, or neither (every manager). The school's own, no approval, never readable signed out                |
+| `usableMeetingContact` (`hooks/meeting-contact.ts`)                         | The manager is that school's; a typed contact has a name and one email                                                                                      |
+| `MeetingContactForm`                                                        | "SIC reminder emails", at the foot of the school's `/admin/meetings`                                                                                        |
+| `src/lib/meeting-reminders.ts`                                              | Pure: what is due today (`remindersDue`), the setting's checks, the emails                                                                                  |
+| `meetingRemindersTask` (`src/jobs/meeting-reminders.ts`)                    | Hourly; acts in the 7am hour, district time, every day of the week                                                                                          |
+
+`remindersDue` compares today with one exact day for each email, counted from the meeting's date as it is
+that morning. Nothing records what was sent.
+
+| The paper is           | Reminders   | At the deadline                                |
+| ---------------------- | ----------- | ---------------------------------------------- |
+| Not sent, or sent back | The contact | The contact, the district copied               |
+| Sent for approval      | Nobody      | The district only, "waiting for your approval" |
+| On the site            | Nobody      | Nobody                                         |
+
+The late notice is one message to the contact with the district in `cc`; if it is refused, each person
+gets their own. Papers waiting for approval come to the district alone, every school's in one email. The
+district is the person chosen, or, with nobody chosen or that person no longer a district admin,
+`alertRecipients`. A contact with no account
+is asked to give the agenda to the school's website manager, not sent to a sign-in page.
+
+Not built: the same on screen, for the manager's home and the district dashboard.
+
+Tests: `tests/unit/lib/meeting-reminders.test.ts`, `tests/integration/meeting-reminders.test.ts`,
+`tests/e2e/school-forms.spec.ts`, `tests/e2e/meetings.spec.ts`.

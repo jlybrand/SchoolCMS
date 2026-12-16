@@ -7,9 +7,18 @@ import { isDistrictAdmin, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import type { MeetingRow } from '@/lib/meetings'
 
+import { MeetingContactForm } from './MeetingContactForm'
 import { NewMeetingForm } from './NewMeetingForm'
 import { RemoveMeetingButton } from './RemoveMeetingButton'
-import { districtSite, formsOfSchool, listMeetings, meetingTypesOf } from './school-data'
+import {
+  districtSite,
+  formsOfSchool,
+  listMeetings,
+  managersOf,
+  meetingContactOf,
+  meetingTypesOf,
+  reminderWords,
+} from './school-data'
 import styles from './SchoolPlane.module.css'
 
 /** Where a meeting's agenda and minutes stand, in the school plane's words. */
@@ -43,6 +52,14 @@ export const MeetingsView = async ({ initPageResult }: AdminViewServerProps) => 
     listMeetings(req, site),
     meetingTypesOf(req, district),
   ])
+  // Who is emailed about a missing SIC agenda or minutes (Jason, 2026-12-16): schools only.
+  const reminders = district
+    ? null
+    : {
+        contact: await meetingContactOf(req, site),
+        managers: await managersOf(req, site),
+        when: await reminderWords(req),
+      }
   const has = (there: boolean) => (there ? 'Added' : 'Not yet')
 
   return (
@@ -114,6 +131,12 @@ export const MeetingsView = async ({ initPageResult }: AdminViewServerProps) => 
                 ))}
               </tbody>
             </table>
+          </>
+        )}
+        {reminders === null ? null : (
+          <>
+            <h2 className={styles.subtitle}>SIC reminder emails</h2>
+            <MeetingContactForm site={site} {...reminders} />
           </>
         )}
       </div>

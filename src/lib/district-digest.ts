@@ -34,7 +34,7 @@ export type WaitingPage = {
 const DAY = 24 * 60 * 60 * 1000
 
 /** Weekday and hour on the district's clock. */
-const localTime = (at: Date, timeZone: string): { weekday: string; hour: number } => {
+export const localTime = (at: Date, timeZone: string): { weekday: string; hour: number } => {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     weekday: 'short',

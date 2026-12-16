@@ -83,6 +83,7 @@ export interface Config {
     meetings: Meeting;
     'meeting-types': MeetingType;
     'meeting-papers': MeetingPaper;
+    'meeting-contacts': MeetingContact;
     settings: Setting;
     alerts: Alert;
     people: Person;
@@ -119,6 +120,7 @@ export interface Config {
     meetings: MeetingsSelect<false> | MeetingsSelect<true>;
     'meeting-types': MeetingTypesSelect<false> | MeetingTypesSelect<true>;
     'meeting-papers': MeetingPapersSelect<false> | MeetingPapersSelect<true>;
+    'meeting-contacts': MeetingContactsSelect<false> | MeetingContactsSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
     alerts: AlertsSelect<false> | AlertsSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
@@ -143,10 +145,12 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     languages: Language;
+    'meeting-reminders': MeetingReminder;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     languages: LanguagesSelect<false> | LanguagesSelect<true>;
+    'meeting-reminders': MeetingRemindersSelect<false> | MeetingRemindersSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -160,6 +164,7 @@ export interface Config {
       publishSchedule: TaskPublishSchedule;
       calendarFeeds: TaskCalendarFeeds;
       csiStaffSync: TaskCsiStaffSync;
+      meetingReminders: TaskMeetingReminders;
       inline: {
         input: unknown;
         output: unknown;
@@ -1583,6 +1588,24 @@ export interface MeetingPaper {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Who each school has chosen to be emailed when an SIC agenda or minutes are missing. Schools set this on their Meetings screen.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-contacts".
+ */
+export interface MeetingContact {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Or fill in a name and email below instead. With neither, every manager of the school is emailed.
+   */
+  manager?: (number | null) | User;
+  name?: string | null;
+  email?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings".
  */
@@ -2040,7 +2063,8 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'districtDigest' | 'publishSchedule' | 'calendarFeeds' | 'csiStaffSync';
+        taskSlug:
+          'inline' | 'districtDigest' | 'publishSchedule' | 'calendarFeeds' | 'csiStaffSync' | 'meetingReminders';
         taskID: string;
         input?:
           | {
@@ -2073,7 +2097,8 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'districtDigest' | 'publishSchedule' | 'calendarFeeds' | 'csiStaffSync') | null;
+  taskSlug?:
+    ('inline' | 'districtDigest' | 'publishSchedule' | 'calendarFeeds' | 'csiStaffSync' | 'meetingReminders') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -2159,6 +2184,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'meeting-papers';
         value: number | MeetingPaper;
+      } | null)
+    | ({
+        relationTo: 'meeting-contacts';
+        value: number | MeetingContact;
       } | null)
     | ({
         relationTo: 'settings';
@@ -2963,6 +2992,18 @@ export interface MeetingPapersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-contacts_select".
+ */
+export interface MeetingContactsSelect<T extends boolean = true> {
+  tenant?: T;
+  manager?: T;
+  name?: T;
+  email?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
 export interface SettingsSelect<T extends boolean = true> {
@@ -3379,6 +3420,26 @@ export interface Language {
   createdAt?: string | null;
 }
 /**
+ * When a school’s SIC agenda or minutes are missing, its contact is emailed on these days, at 7 in the morning. Reminders stop once the school sends them for approval. Each school chooses its contact on its Meetings screen.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-reminders".
+ */
+export interface MeetingReminder {
+  id: number;
+  agendaFirst: number;
+  agendaSecond: number;
+  agendaLate: number;
+  minutesFirst: number;
+  minutesLate: number;
+  /**
+   * They are copied on the email to the school. If the school has sent it and it is waiting for approval, only they are emailed. If nobody is chosen, the district admins who get alerts are copied.
+   */
+  districtPerson?: (number | null) | User;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
@@ -3411,6 +3472,21 @@ export interface LanguagesSelect<T extends boolean = true> {
   ru?: T;
   tl?: T;
   ja?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-reminders_select".
+ */
+export interface MeetingRemindersSelect<T extends boolean = true> {
+  agendaFirst?: T;
+  agendaSecond?: T;
+  agendaLate?: T;
+  minutesFirst?: T;
+  minutesLate?: T;
+  districtPerson?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -3466,6 +3542,14 @@ export interface TaskCalendarFeeds {
  * via the `definition` "TaskCsiStaffSync".
  */
 export interface TaskCsiStaffSync {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskMeetingReminders".
+ */
+export interface TaskMeetingReminders {
   input?: unknown;
   output?: unknown;
 }
