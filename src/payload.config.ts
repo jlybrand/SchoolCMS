@@ -68,6 +68,28 @@ export default buildConfig({
   sharp,
   /** The file library takes nothing over 25 MB (`MAX_UPLOAD_BYTES`, the school's form says so). */
   upload: { limits: { fileSize: MAX_UPLOAD_BYTES } },
+  /**
+   * The … menu of a section (and of a row of cards). Payload's "Paste Row" overwrites what it is used on, which
+   * its name does not say; adding a copied section is "Paste section" (`src/admin/CopySection/`; Jason,
+   * 2026-12-16).
+   */
+  i18n: {
+    translations: {
+      en: {
+        general: {
+          copyRow: 'Copy',
+          pasteRow: 'Replace with copy',
+          copyField: 'Copy all',
+          pasteField: 'Replace all with copy',
+        },
+        // Payload's "Invalid clipboard data.", which says neither why nor what to do (Jason, 2026-12-16).
+        error: {
+          invalidClipboardData:
+            'That copy can’t go here. To add a copied section, use “Paste section”, under “Add Section”.',
+        },
+      },
+    },
+  },
   admin: {
     /** Browser tabs read "Approvals - DDTwo Websites", not Payload's default "- Payload". */
     meta: { titleSuffix: `- ${PLATFORM_NAME}` },

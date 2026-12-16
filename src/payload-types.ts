@@ -1193,6 +1193,8 @@ export interface ColumnsBlock {
           | SchoolLeadersBlockRow
           | DocumentListBlockRow
           | ImageBlockRow
+          | MeetingDatesBlockRow
+          | MeetingsBlockRow
         )[]
       | null;
     id?: string | null;
@@ -2714,6 +2716,8 @@ export interface ColumnsBlockSelect<T extends boolean = true> {
               schoolLeaders?: T | SchoolLeadersBlockRowSelect<T>;
               documentList?: T | DocumentListBlockRowSelect<T>;
               image?: T | ImageBlockRowSelect<T>;
+              meetingDates?: T | MeetingDatesBlockRowSelect<T>;
+              meetings?: T | MeetingsBlockRowSelect<T>;
             };
         id?: T;
       };

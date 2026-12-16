@@ -32,6 +32,7 @@ import { TextStateFeatureClient as TextStateFeatureClient_e70f5e05f09f93e00b997e
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CalendarsField as CalendarsField_e818b223385b6cdfad2b18a740bad2c8 } from '../../../admin/CalendarPicker/CalendarsField'
+import { PasteSection as PasteSection_60d6ec8de14ecb6b4800d8495076fbbb } from '../../../admin/CopySection/PasteSection'
 import { PageToolbar as PageToolbar_f3bd17167892b923c2a1c372b53f0d6e } from '../../../admin/PageToolbar/PageToolbar'
 import { SaveBar as SaveBar_2d133cdc9830db668ed721305b57d883 } from '../../../admin/SaveBar/SaveControls'
 import { ListTaskButton as ListTaskButton_914e5ea18819f469db2e9cd0431636b1 } from '../../../admin/SchoolPlane/ListTaskButton'
@@ -134,6 +135,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/admin/CalendarPicker/CalendarsField#CalendarsField": CalendarsField_e818b223385b6cdfad2b18a740bad2c8,
+  "/admin/CopySection/PasteSection#PasteSection": PasteSection_60d6ec8de14ecb6b4800d8495076fbbb,
   "/admin/PageToolbar/PageToolbar#PageToolbar": PageToolbar_f3bd17167892b923c2a1c372b53f0d6e,
   "/admin/SaveBar/SaveControls#SaveBar": SaveBar_2d133cdc9830db668ed721305b57d883,
   "/admin/SchoolPlane/ListTaskButton#ListTaskButton": ListTaskButton_914e5ea18819f469db2e9cd0431636b1,
