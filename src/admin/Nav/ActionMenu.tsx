@@ -1,13 +1,39 @@
 import type { Payload, PayloadRequest } from 'payload'
 
-import { isDistrictAdmin } from '@/access/predicates'
+import { isDistrictAdmin, relationshipIdOf } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { schoolsOf } from '@/admin/SchoolPlane/school-data'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { siteChoices } from '@/admin/SitePages/site-pages'
 import { pickedSite } from '@/admin/SitePicker/server'
+import { SITE_RECORDS } from '@/admin/SiteRecords/site-records'
 
 import { ActionMenuLinks } from './ActionMenuLinks'
+
+/** The collections that are one record a site, which the tenant plugin treats as a site's "global". */
+const ONE_PER_SITE = Object.values(SITE_RECORDS).map(({ collection }) => collection)
+
+/** The site of the one-per-site record on the screen, if it is one (`ActionMenuLinks`, `recordSite`). */
+const recordSite = async (
+  payload: Payload,
+  user: PayloadRequest['user'],
+  params: { segments?: string[] } | undefined,
+): Promise<string | null> => {
+  const [kind, slug, id] = params?.segments ?? []
+  const collection = ONE_PER_SITE.find((name) => name === slug)
+  if (kind !== 'collections' || !collection || !id || !/^\d+$/.test(id)) return null
+  const record = await payload.findByID({
+    collection,
+    id,
+    user,
+    overrideAccess: false,
+    disableErrors: true,
+    draft: true,
+    depth: 0,
+    select: { tenant: true },
+  })
+  return relationshipIdOf(record?.tenant as never)
+}
 
 /**
  * The short menu of actions at the top of the side navigation (Jason, 2026-11-13; scope settled
@@ -22,9 +48,11 @@ import { ActionMenuLinks } from './ActionMenuLinks'
 export const ActionMenu = async ({
   payload,
   user,
+  params,
 }: {
   payload: Payload
   user: PayloadRequest['user']
+  params?: { segments?: string[] }
 }) => {
   const me = user as AuthUser | null
   if (isDistrictAdmin(me)) {
@@ -37,7 +65,15 @@ export const ActionMenu = async ({
       select: { name: true, type: true },
     })
     const sites = siteChoices(tenants.docs)
-    return <ActionMenuLinks picked={await pickedSite(sites)} plane="district" sites={sites} />
+    const picked = await pickedSite(sites)
+    return (
+      <ActionMenuLinks
+        picked={picked}
+        plane="district"
+        recordSite={picked === null ? await recordSite(payload, user, params) : null}
+        sites={sites}
+      />
+    )
   }
   if (sendsForApproval(me)) {
     const schools = await schoolsOf(payload, me)

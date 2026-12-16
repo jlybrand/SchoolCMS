@@ -1066,12 +1066,15 @@ until the dashboard icon, which goes back to every site (`DashboardNavLink`).
 - **The box always shows the pick, and only the box changes it** (and the dashboard icon). Looking at another site's pages in the
   Pages drawer, or opening one, does not. Whose page is open is said on its own form (`SiteNameField`).
 - `usePickSite` picks: both cookies, then the screen read again, without the address's old board, folder
-  or calendar. From the box ("All sites" first), "Change site" or "Which site?"; on one
-  of a site's settings it goes back to Site settings.
+  or calendar. From the box ("All sites" first), "Change site" or "Which site?". On a record's screen only the
+  cookie changes: reading the screen again would replace the form, unsaved work included.
 - **Narrowed by it:** All Posts, All Files, Payload's lists of site-owned things (Events, Calendars,
   Meetings…), and what the drawers list. A link straight to a file or a board opens it whatever is picked.
 - **Not narrowed:** the dashboard, Approvals, and Administration (`useUsersTenantFilter` and
   `useTenantsListFilter` off).
+- A one-per-site record opened with no site picked: `ActionMenu` finds its site (`recordSite`) and tells the
+  plugin as the screen opens. Left alone it chooses the first site and reads the screen again, undoing
+  what was entered in that moment.
 - It secures nothing: access decides what anyone may read. A school manager has one school and no box.
 
 **Site settings** — `/admin/site-settings` (`SiteSettingsView`; Jason, 2026-12-16): everything about the picked

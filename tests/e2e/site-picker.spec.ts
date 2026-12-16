@@ -233,6 +233,36 @@ adminTest.describe('Site settings', () => {
     },
   )
 
+  /** Found 2026-12-16: with no site picked, the form was read again a moment after it opened. */
+  adminTest(
+    'the form is not read again once open, so nothing entered at once is undone',
+    async ({ page }) => {
+      const tenant = await tenantIdFor(page.request, 'b.localhost')
+      const found = await page.request.get(`/api/settings?where[tenant][equals]=${tenant}&depth=0`)
+      const { id } = ((await found.json()) as { docs: { id: number }[] }).docs[0]!
+      const again: string[] = []
+      page.on('request', (r) => {
+        const h = r.headers()
+        // Not a link's prefetch, which changes nothing on the screen.
+        const reads = h['rsc'] && !h['next-router-prefetch']
+        if (reads && new URL(r.url()).pathname.endsWith(`/settings/${id}`)) again.push(r.url())
+      })
+      await page.goto(`/admin/collections/settings/${id}?part=header`)
+      const line = page.locator('[name="header.secondLine"]')
+      await expect(line).toBeEnabled({ timeout: 20_000 })
+      await line.fill('Typed at once')
+
+      // Nor when a site is picked while writing: the box changes, the form does not.
+      await pick(page, 'School A')
+      await page.waitForTimeout(2_000)
+      await expect(line).toHaveValue('Typed at once')
+      expect(again).toEqual([])
+      // The next screen follows the pick. Nothing was saved.
+      await page.goto('/admin/site-settings')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('School A')
+    },
+  )
+
   adminTest('a part saved leaves the others as they were', async ({ page }) => {
     const tenant = await tenantIdFor(page.request, 'b.localhost')
     const read = async () =>
