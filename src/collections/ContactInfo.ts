@@ -1,28 +1,7 @@
-import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload'
 
-import { relationshipIdOf } from '@/access/predicates'
 import { schoolForm } from '@/collections/school-form'
-import { contactFromSettings, hasContactDetails, validateContactField } from '@/lib/contact-info'
-
-/**
- * A NEW RECORD STARTS WITH WHAT SITE SETTINGS HELD (Jason, 2026-12-15), so a manager opening the form
- * for the first time sees their school's details, not an empty form that would erase them once
- * approved. Only when none are given: what someone typed is never added to.
- */
-const startFromSettings: CollectionBeforeValidateHook = async ({ data, operation, req }) => {
-  const site = relationshipIdOf(data?.tenant as never)
-  if (operation !== 'create' || site === null || hasContactDetails(data)) return data
-  const { docs } = await req.payload.find({
-    collection: 'settings',
-    where: { tenant: { equals: site } },
-    limit: 1,
-    depth: 0,
-    // As the platform: a manager cannot read Site settings, and these are their school's public details.
-    overrideAccess: true,
-    req,
-  })
-  return { ...data, ...contactFromSettings(docs[0]) }
-}
+import { validateContactField } from '@/lib/contact-info'
 
 /** Checked on Send and Publish, not as it is typed or autosaved (`defer-section-validation.ts`). */
 const whenSent = { deferValidation: true }
@@ -31,7 +10,7 @@ const whenSent = { deferValidation: true }
  * `contact-info` — a site's phone, fax, email, address and office hours (Jason, 2026-12-15: the third
  * SCHOOL TASK FORM). One record a site, the district's own too, through approval (`schoolForm`). The
  * approved one shows in the footer and on the School card (`getContactInfo`): the ONE PLACE these
- * are kept, moved out of Site settings. Social media and the School card's links stay there.
+ * are kept. Social media and the School card's links stay there.
  */
 export const ContactInfo: CollectionConfig = schoolForm({
   slug: 'contact-info',
@@ -39,7 +18,6 @@ export const ContactInfo: CollectionConfig = schoolForm({
   group: 'Site',
   name: 'Contact information',
   titleOf: (site) => (site === null ? 'Contact information' : `Contact information — ${site}`),
-  beforeValidate: [startFromSettings],
   fields: [
     {
       name: 'phone',

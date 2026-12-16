@@ -1727,10 +1727,10 @@ flat on `--color-page`). The links' words are `UI_STRINGS`.
 
 **School card** — in `SCHOOL_BLOCKS`: a school places it, the district keeps what it says.
 
-- `settings.schoolCard` — office hours and the Contact us, Report an absence and Enroll links
-  (`linkFields`, owner `settings`).
+- `settings.schoolCard` — the Contact us, Report an absence and Enroll links (`linkFields`, owner
+  `settings`). The office hours are the site's contact information's (`docs/phases/04` §22).
 - `schoolCardBlock` — a heading only (empty → "Main office").
-- `getSchoolCard` (`src/content/settings.ts`) → `toSchoolCard` (`src/content/school-card.ts`) — this
+- `getSchoolCard` (`src/content/settings.ts`) → `toSchoolCardLinks` (`src/content/school-card.ts`) — this
   site's row only; a page link by its current path, in the visitor's language; nothing filled in →
   no card.
 

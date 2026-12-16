@@ -578,13 +578,8 @@ describe('getSettings', () => {
   it("returns the resolved tenant's settings, as DD2 types", async () => {
     expect(await getSettings(await tenantFor('a.localhost'))).toEqual({
       siteTitle: 'Alpha School',
-      contact: {
-        // A row with the one-box address of before the split: read line by line (2026-11-18).
-        address: ['1 Alpha Road', 'Summerville, SC 29483'],
-        phone: { text: '(843) 555-0101', href: 'tel:8435550101' },
-        fax: null,
-        email: null,
-      },
+      // No contact information approved yet (2026-12-15): tested with its own record, below.
+      contact: { address: [], phone: null, fax: null, email: null },
       social: [
         {
           id: expect.any(String),
@@ -609,10 +604,9 @@ describe('getSettings', () => {
     // Access is overridden on this path; the tenant filter is the only scoping (`02` §4.2).
     const settings = await getSettings(await tenantFor('b.localhost'))
     expect(settings.siteTitle).toBe('Bravo School')
-    expect(settings.contact.phone?.href).toBe('tel:8435550202')
   })
 
-  it('the address in parts, a fax, and a thumbnail, through the database (Jason, 2026-11-18)', async () => {
+  it('a thumbnail, through the database (Jason, 2026-11-18)', async () => {
     const { tenant } = await tenantFor('b.localhost')
     const image = await payload.create({
       collection: 'resources',
@@ -633,27 +627,15 @@ describe('getSettings', () => {
         overrideAccess: true,
       })
     ).docs[0]!
-    const before = { contact: row.contact, primaryThumbnail: row.primaryThumbnail ?? null }
+    const before = { primaryThumbnail: row.primaryThumbnail ?? null }
     await payload.update({
       collection: 'settings',
       id: row.id,
-      data: {
-        contact: {
-          ...row.contact,
-          street: '2 Bravo Road',
-          city: 'Summerville',
-          state: 'sc',
-          zip: '29483',
-          fax: '843.555.0299',
-        },
-        primaryThumbnail: image.id,
-      } as never,
+      data: { primaryThumbnail: image.id } as never,
       overrideAccess: true,
     })
     try {
       const settings = await getSettings({ tenant })
-      expect(settings.contact.address).toEqual(['2 Bravo Road', 'Summerville, SC 29483'])
-      expect(settings.contact.fax).toBe('843.555.0299')
       expect(settings.primaryThumbnail).toMatchObject({
         alt: 'The front of Bravo School',
         width: 120,
@@ -1783,7 +1765,7 @@ describe("resolvePageBlocks — superintendent's message", () => {
  * site's — and a site that has filled in nothing shows no card.
  */
 describe('resolvePageBlocks — school card', () => {
-  it("shows this site's hours and links; with nothing filled in, no card", async () => {
+  it("shows this site's links; with nothing filled in, no card", async () => {
     const tenantA = await getTenantByHostname('a.localhost')
     const tenantB = await getTenantByHostname('b.localhost')
     const card = { kind: 'schoolCard' as const, id: 'sc', heading: null }
@@ -1801,17 +1783,14 @@ describe('resolvePageBlocks — school card', () => {
         user: fixtures.districtAdmin,
         overrideAccess: false,
       })
-    await save({
-      officeHours: 'Monday–Friday\n7:30 AM – 4:00 PM',
-      enroll: { linkType: 'address', href: '/enroll' },
-    })
+    await save({ enroll: { linkType: 'address', href: '/enroll' } })
     try {
       const resolve = (tenant: Tenant, locale: 'en' | 'es') =>
         resolvePageBlocks({ tenant, locale }, [card], { serverUrl: '' })
       expect(await resolve(tenantA!, 'en')).toEqual([
         {
           ...card,
-          officeHours: ['Monday–Friday', '7:30 AM – 4:00 PM'],
+          officeHours: [],
           links: [{ kind: 'enroll', href: '/enroll' }],
         },
       ])
@@ -1820,7 +1799,7 @@ describe('resolvePageBlocks — school card', () => {
       })
       expect(await resolve(tenantB!, 'en')).toEqual([])
     } finally {
-      await save({ officeHours: null, enroll: { linkType: 'none', href: null } })
+      await save({ enroll: { linkType: 'none', href: null } })
     }
   })
 })
@@ -1919,16 +1898,17 @@ describe('getReportCard, and the School card it joins', () => {
 
 /**
  * A site's contact information on its pages (Jason, 2026-12-15): its own record, once the district has
- * approved one — and until then what Site settings held, so no site loses its phone number midway.
+ * approved one, and nothing until then.
  */
-describe('contact information — its own record, then what Site settings held', () => {
+describe('contact information — its own approved record', () => {
   const site = async (hostname: string) => ({ tenant: (await getTenantByHostname(hostname))! })
   const card = { kind: 'schoolCard' as const, id: 'sc', heading: null }
 
-  it('a new one starts with what Site settings held; a draft shows nothing new; approved, it is the one place', async () => {
+  it('a draft shows nothing; approved, the footer and the School card; never another site’s', async () => {
     const a = await site('a.localhost')
     const resolve = () => resolvePageBlocks({ ...a, locale: 'en' }, [card], { serverUrl: '' })
     // As the manager's task makes it: the school, and nothing else.
+    const details = { phone: '(843) 555-0177', fax: '843.555.0299' }
     const made = await payload.create({
       collection: 'contact-info',
       data: { tenant: Number(a.tenant.id) } as never,
@@ -1937,13 +1917,6 @@ describe('contact information — its own record, then what Site settings held',
       overrideAccess: false,
     })
     try {
-      expect(made).toMatchObject({
-        street: '1 Alpha Road',
-        city: 'Summerville',
-        state: 'SC',
-        zip: '29483',
-        phone: '(843) 555-0101',
-      })
       const save = (data: object, draft: boolean) =>
         payload.update({
           collection: 'contact-info',
@@ -1953,40 +1926,21 @@ describe('contact information — its own record, then what Site settings held',
           user: fixtures.districtAdmin,
           overrideAccess: false,
         })
-      await save({ phone: '(843) 555-0177', officeHours: 'Monday–Friday\n8 to 4' }, true)
-      expect((await getSettings(a)).contact.phone?.text).toBe('(843) 555-0101')
+      await save({ ...details, officeHours: 'Monday–Friday\n8 to 4' }, true)
+      expect((await getSettings(a)).contact.phone).toBeNull()
       expect(await resolve()).toEqual([])
 
-      await save({ _status: 'published', street: '9 Alpha Road' }, false)
+      const place = { street: '9 Alpha Road', city: 'Summerville', state: 'sc', zip: '29483' }
+      await save({ _status: 'published', ...place }, false)
       const { contact } = await getSettings(a)
       expect(contact.phone).toEqual({ text: '(843) 555-0177', href: 'tel:8435550177' })
       expect(contact.address).toEqual(['9 Alpha Road', 'Summerville, SC 29483'])
+      expect(contact.fax).toBe('843.555.0299')
       expect(await resolve()).toMatchObject([{ officeHours: ['Monday–Friday', '8 to 4'] }])
       // Never another site's.
-      expect((await getSettings(await site('b.localhost'))).contact.phone?.text).toBe(
-        '(843) 555-0202',
-      )
+      expect((await getSettings(await site('b.localhost'))).contact.phone).toBeNull()
     } finally {
       await payload.delete({ collection: 'contact-info', id: made.id, overrideAccess: true })
-    }
-  })
-
-  it('the move gives every site with details its record, once, published as it was', async () => {
-    const { moveContactInfo } = await import('@/lib/move-contact-info')
-    const moved = await moveContactInfo(payload)
-    try {
-      expect(moved).toEqual(expect.arrayContaining(['School A', 'School B']))
-      const { contact } = await getSettings(await site('a.localhost'))
-      expect(contact.address).toEqual(['1 Alpha Road', 'Summerville, SC 29483'])
-      expect(contact.phone?.text).toBe('(843) 555-0101')
-      // Again: nothing left to do, and nothing changed since is overwritten.
-      expect(await moveContactInfo(payload)).toEqual([])
-    } finally {
-      await payload.delete({
-        collection: 'contact-info',
-        where: { id: { exists: true } },
-        overrideAccess: true,
-      })
     }
   })
 })

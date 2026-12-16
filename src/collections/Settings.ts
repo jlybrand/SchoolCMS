@@ -8,12 +8,12 @@ import { revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
 import { SOCIAL_PLATFORMS } from '@/content/site-settings'
 import { FIGURE_ICON_OPTIONS } from '@/lib/figure-icons'
 import { SCHOOL_FORMS } from '@/lib/school-forms'
-import { toEmailHref, toPhoneHref, toSocialHref, toStateCode, toZipCode } from '@/lib/contact'
+import { toSocialHref } from '@/lib/contact'
 import { LOCALE_NAMES, localeFieldName } from '@/lib/locales'
 
 /**
- * `settings` — a tenant's site title, contact block, social links, default description and
- * enabled languages (`03` §5).
+ * `settings` — a tenant's site title, social links, default description and enabled languages
+ * (`03` §5). Its phone, address and office hours are a form of their own (`ContactInfo.ts`).
  *
  * One row per tenant and district-only for every operation, for the reasons
  * `src/collections/Navigation.ts` gives: registered `isGlobal` with the multi-tenant plugin,
@@ -140,80 +140,8 @@ export const Settings: CollectionConfig = {
       ],
     },
     /**
-     * NO LONGER HERE (Jason, 2026-12-15): contact information is a form of its own, one record a site
-     * (`src/collections/ContactInfo.ts`), so schools keep theirs up to date. HIDDEN, not removed —
-     * expand/contract (CLAUDE.md): a site with no record yet still shows these (`getSettings`), and
-     * `pnpm contact:move` copies them over. Drop the columns, and the School card's hours below, once
-     * every environment has moved.
-     */
-    {
-      name: 'contact',
-      type: 'group',
-      label: 'Contact details',
-      admin: { hidden: true },
-      fields: [
-        // The address in parts (Jason, 2026-11-18), as an envelope has it.
-        { name: 'street', type: 'text', label: 'Street address', maxLength: 120 },
-        {
-          type: 'row',
-          fields: [
-            { name: 'city', type: 'text', label: 'City', maxLength: 80 },
-            {
-              name: 'state',
-              type: 'text',
-              label: 'State',
-              maxLength: 2,
-              admin: { placeholder: 'SC', width: '25%' },
-              validate: optional(toStateCode, 'Use the two-letter state code, like SC.'),
-            },
-            {
-              name: 'zip',
-              type: 'text',
-              label: 'Zip code',
-              maxLength: 10,
-              admin: { placeholder: '29483', width: '25%' },
-              validate: optional(
-                toZipCode,
-                'Use five digits, like 29483, or ZIP+4, like 29483-1234.',
-              ),
-            },
-          ],
-        },
-        /**
-         * The one-box address the fields above replace. HIDDEN, not removed: expand/contract
-         * (CLAUDE.md) — a row saved before the split still shows it (`toSiteSettings`) until any
-         * part is filled. Drop the column once real migrations exist (`docs/phases/06` §16).
-         */
-        { name: 'address', type: 'textarea', label: 'Address', admin: { hidden: true } },
-        {
-          name: 'phone',
-          type: 'text',
-          label: 'Phone',
-          admin: { placeholder: '(843) 555-0100' },
-          validate: optional(
-            toPhoneHref,
-            'Use a phone number people can dial, like (843) 555-0100, without an extension.',
-          ),
-        },
-        {
-          name: 'fax',
-          type: 'text',
-          label: 'Fax',
-          admin: { placeholder: '(843) 555-0101' },
-          validate: optional(toPhoneHref, 'Use a fax number like (843) 555-0101.'),
-        },
-        {
-          name: 'email',
-          type: 'text',
-          label: 'Email',
-          admin: { placeholder: 'office@example.org' },
-          validate: optional(toEmailHref, 'Use one email address, like office@example.org.'),
-        },
-      ],
-    },
-    /**
      * The School card (Jason, 2026-12-15) — what every School card on the site's pages shows
-     * (`toSchoolCard`). The address and phone are not on it: the footer has them.
+     * (`toSchoolCardLinks`). The address and phone are not on it: the footer has them.
      */
     {
       name: 'schoolCard',
@@ -224,14 +152,6 @@ export const Settings: CollectionConfig = {
           'The links on the School card, wherever a page has one. The office hours are in Contact information. Leave any of these empty and the card goes without it.',
       },
       fields: [
-        {
-          name: 'officeHours',
-          type: 'textarea',
-          label: 'Office hours',
-          maxLength: 300,
-          // Moved to contact information — see `contact` above.
-          admin: { hidden: true },
-        },
         ...(
           [
             ['contactUs', 'Contact us'],

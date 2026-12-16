@@ -902,21 +902,22 @@ The third form: "Update contact information" — phone, fax, email, address, off
 site, the district's own too ("Site" → Contact information → "Which site's?"). These were in Site
 settings; they are kept ONLY here now. Social media and the School card's links stay in Site settings.
 
-| Piece                                                            | Does                                                                                                                                                                      |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ContactInfo` (`contact-info`)                                   | `schoolForm` with its fields. A new record with nothing given starts from what Site settings held (`startFromSettings`)                                                   |
-| `contactProblem`, `CONTACT_MESSAGES` (`src/lib/contact-info.ts`) | What is wrong, in words: the fields' checks and `sendRefusal`                                                                                                             |
-| `custom.deferValidation` on a field                              | Checked on Send and Publish, not as it is typed (`defer-section-validation.ts`)                                                                                           |
-| `diffContactInfo`                                                | The queue: each detail that changed; the address as one line                                                                                                              |
-| `getContactInfo` (`src/content/contact-info.ts`)                 | The APPROVED record, or null. `getSettings` (the footer) and `getSchoolCard` (the hours) use it whole, and fall back to the old Site settings values only when it is null |
-| `moveContactInfo`, `pnpm contact:move`                           | Once per environment: each site's old details into a published record. Idempotent                                                                                         |
+| Piece                                                            | Does                                                                                                                        |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `ContactInfo` (`contact-info`)                                   | `schoolForm` with its fields.                                                                                               |
+| `contactProblem`, `CONTACT_MESSAGES` (`src/lib/contact-info.ts`) | What is wrong, in words: the fields' checks and `sendRefusal`                                                               |
+| `custom.deferValidation` on a field                              | Checked on Send and Publish, not as it is typed (`defer-section-validation.ts`)                                             |
+| `diffContactInfo`                                                | The queue: each detail that changed; the address as one line                                                                |
+| `getContactInfo` (`src/content/contact-info.ts`)                 | The APPROVED record, or null. `getSettings` (the footer) and `getSchoolCard` (the hours) use it; null is no contact details |
 
-**To contract:** once every environment has moved, drop the hidden `settings.contact` group,
-`settings.schoolCard.officeHours`, the two fallbacks, `startFromSettings` and the move.
+**Contracted** (2026-12-16): the old `settings.contact` group, `settings.schoolCard.officeHours`, both
+fallbacks, `startFromSettings` and the one-time move are gone. A database that still has the columns
+runs `scripts/retire-settings-contact.sql` before Payload next starts on it; it refuses while any site's
+details have no approved record.
 
 Tests: `tests/unit/lib/contact-info.test.ts`, `defer-section-validation`, `school-forms`, `site-records`,
 `page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts` (every invariant),
-`content-layer.test.ts` (draft, approved, the fallback, the move); `tests/e2e/school-forms.spec.ts`.
+`content-layer.test.ts` (draft, approved, this site only); `tests/e2e/school-forms.spec.ts`.
 
 ## 23. School task forms — meetings, the form (Jason, 2026-12-15)
 

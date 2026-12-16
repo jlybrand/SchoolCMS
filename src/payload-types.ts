@@ -1647,21 +1647,10 @@ export interface Setting {
     secondLine?: string | null;
     secondLineToDistrict?: boolean | null;
   };
-  contact?: {
-    street?: string | null;
-    city?: string | null;
-    state?: string | null;
-    zip?: string | null;
-    address?: string | null;
-    phone?: string | null;
-    fax?: string | null;
-    email?: string | null;
-  };
   /**
    * The links on the School card, wherever a page has one. The office hours are in Contact information. Leave any of these empty and the card goes without it.
    */
   schoolCard?: {
-    officeHours?: string | null;
     contactUs?: {
       linkType?: ('none' | 'page' | 'address') | null;
       /**
@@ -3021,22 +3010,9 @@ export interface SettingsSelect<T extends boolean = true> {
         secondLine?: T;
         secondLineToDistrict?: T;
       };
-  contact?:
-    | T
-    | {
-        street?: T;
-        city?: T;
-        state?: T;
-        zip?: T;
-        address?: T;
-        phone?: T;
-        fax?: T;
-        email?: T;
-      };
   schoolCard?:
     | T
     | {
-        officeHours?: T;
         contactUs?:
           | T
           | {

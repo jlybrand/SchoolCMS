@@ -1349,8 +1349,6 @@ describe('settings — district-only, one row per tenant (`03` §5, §6.1)', () 
 
   it('refuses a destination that is not one — through the API, not just the admin form', async () => {
     const bad = [
-      { contact: { phone: 'call the office' } },
-      { contact: { email: 'office@dd2.example?bcc=someone@else.example' } },
       { socialLinks: [{ platform: 'facebook' as const, url: 'javascript:alert(1)' }] },
       { socialLinks: [{ platform: 'facebook' as const, url: 'http://www.facebook.com/dd2' }] },
     ]
@@ -1373,11 +1371,11 @@ describe('settings — district-only, one row per tenant (`03` §5, §6.1)', () 
     const updated = await payload.update({
       collection: 'settings',
       id: f.settingsB,
-      data: { contact: { phone: '843.555.0299', email: null }, enabledLocales: { es: true } },
+      data: { defaultDescription: null, enabledLocales: { es: true } },
       user: f.districtAdmin,
       overrideAccess: false,
     })
-    expect(updated.contact?.phone).toBe('843.555.0299')
+    expect(updated.defaultDescription).toBeNull()
     // One box ticked; the others keep the answer they had.
     expect(updated.enabledLocales).toMatchObject({ es: true, ar: false })
   })

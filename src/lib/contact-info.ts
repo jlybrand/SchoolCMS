@@ -2,10 +2,9 @@ import { toEmailHref, toPhoneHref, toStateCode, toZipCode } from './contact'
 
 /**
  * A site's contact information (Jason, 2026-12-15) — phone, fax, email, address, office hours — in one
- * record a site (`contact-info`), changed through a form and approved by the district. Until
- * then these were in Site settings.
+ * record a site (`contact-info`), changed through a form and approved by the district.
  *
- * PURE, shared by the form's fields, its send button and the one-time move.
+ * PURE, shared by the form's fields and its send button.
  */
 export const CONTACT_FIELDS = [
   'street',
@@ -63,40 +62,4 @@ export const contactProblem = (values: unknown): string | null => {
     if (problem !== true) return problem
   }
   return null
-}
-
-/** "Summerville, SC 29483" — the last line of an address typed in one box. */
-const PLACE = /^(.+?),?\s+([A-Za-z]{2})\s+(\d{5}(?:-\d{4})?)$/
-
-const fromOneBox = (address: string): Partial<Record<ContactField, string>> => {
-  const lines = address
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
-  const place = lines.length > 1 ? PLACE.exec(lines[lines.length - 1]!) : null
-  if (!place) return lines.length === 0 ? {} : { street: lines.join(', ') }
-  return {
-    street: lines.slice(0, -1).join(', '),
-    city: place[1]!,
-    state: place[2]!.toUpperCase(),
-    zip: place[3]!,
-  }
-}
-
-/**
- * What a site's Site settings held, as the record keeps it; only what is filled in. A row from
- * before the address was split (2026-11-18) has its one box read, and kept whole if it cannot be.
- */
-export const contactFromSettings = (settings: unknown): Partial<Record<ContactField, string>> => {
-  const contact = rowOf(rowOf(settings).contact)
-  const values: Partial<Record<ContactField, string>> = {}
-  for (const field of CONTACT_FIELDS) {
-    const value =
-      field === 'officeHours'
-        ? str(rowOf(rowOf(settings).schoolCard).officeHours)
-        : str(contact[field])
-    if (value !== '') values[field] = value
-  }
-  const split = values.street || values.city || values.state || values.zip
-  return split ? values : { ...fromOneBox(str(contact.address)), ...values }
 }

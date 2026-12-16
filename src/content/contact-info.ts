@@ -15,8 +15,7 @@ import type { ContactBlock, ContentContext } from './types'
  * ============================================================================
  *
  * THE APPROVED RECORD ONLY, as a school's administrators (`school-leaders.ts`). Null when the site has
- * none yet, and its callers then show what Site settings held — so no site loses its phone number
- * between the deploy and `pnpm contact:move`. The `tenant` clause is the only scoping here.
+ * none yet. The `tenant` clause is the only scoping here.
  */
 export const getContactInfo = async (
   ctx: Pick<ContentContext, 'tenant'>,

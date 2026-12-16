@@ -73,9 +73,9 @@ test.describe('the settings form', () => {
     page,
   }) => {
     await expect(page.locator('[name="siteTitle"]')).toBeEnabled({ timeout: 20_000 })
-    // Contact details are a form of their own (Jason, 2026-12-15); the old fields are kept but hidden.
+    // Contact details are a form of their own (Jason, 2026-12-15).
     for (const name of ['contact.street', 'contact.phone', 'schoolCard.officeHours']) {
-      await expect(page.locator(`[name="${name}"]`), name).toBeHidden()
+      await expect(page.locator(`[name="${name}"]`), name).toHaveCount(0)
     }
     // Logos and thumbnails: images from the site's library, so alt text is the library's (rule 7).
     for (const field of ['logo', 'secondaryLogo', 'primaryThumbnail', 'secondaryThumbnail']) {
