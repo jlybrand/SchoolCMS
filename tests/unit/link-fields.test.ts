@@ -100,3 +100,34 @@ describe('dd2LinkFields', () => {
     expect((base as unknown as { label: () => string }[])[0]!.label()).toBe('Text to display')
   })
 })
+
+/**
+ * A link is in the words from the moment its dialog opens, with no page chosen yet. An autosave then was
+ * refused, and the form never saved again: the link, and everything typed after it, was lost
+ * (found 2026-12-16).
+ */
+describe('a link not finished yet', () => {
+  const check = (name: string, value: unknown, query: object) =>
+    byName(name).validate(value, {
+      required: true,
+      relationTo: ['pages', 'resources'],
+      siblingData: {},
+      req: { query, t: (key: string) => key, payload: {} },
+    })
+
+  it('does not stop an autosave', async () => {
+    for (const [name, empty] of [
+      ['doc', null],
+      ['doc', undefined],
+      ['url', ''],
+      ['text', ''],
+    ] as const)
+      expect(await check(name, empty, { autosave: 'true' }), name).toBe(true)
+  })
+
+  it('stops any other save: Publish, Send for approval, the API, and the dialog’s own', async () => {
+    for (const query of [{}, { draft: 'true' }, { autosave: 'false' }])
+      for (const name of ['doc', 'url', 'text'])
+        expect(await check(name, null, query), name).not.toBe(true)
+  })
+})

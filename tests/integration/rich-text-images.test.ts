@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import { createLocalReq, type Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { resolvePageBlocks } from '@/content/resolve-blocks'
@@ -253,5 +253,60 @@ describe('a link to a library file', () => {
         },
       ],
     })
+  })
+})
+
+describe('a link whose page is not chosen yet (2026-12-16)', () => {
+  const unfinished = {
+    blockType: 'richText',
+    content: {
+      root: {
+        type: 'root',
+        children: [
+          {
+            type: 'paragraph',
+            children: [
+              {
+                type: 'link',
+                version: 3,
+                // As the editor writes one: with an id, which is what has its fields checked.
+                id: '6941a0c0f0f0f0f0f0f0f0f0',
+                fields: { linkType: 'internal', doc: null, newTab: false },
+                children: [{ type: 'text', text: 'The form' }],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  }
+  const save = async (id: number, query: object, data: object) =>
+    payload.update({
+      collection: 'pages',
+      id,
+      data: data as never,
+      draft: true,
+      req: await createLocalReq({ req: { query } as never }, payload),
+      user: f.districtAdmin,
+      overrideAccess: false,
+    })
+
+  it('is autosaved with the rest, and refused on any other save', async () => {
+    const made = (await page([])) as { id: number }
+    await expect(
+      save(made.id, { autosave: 'true' }, { layout: [unfinished] }),
+    ).resolves.toBeTruthy()
+    const stored = await payload.findByID({
+      collection: 'pages',
+      id: made.id,
+      draft: true,
+      depth: 0,
+      overrideAccess: true,
+    })
+    expect(JSON.stringify(stored.layout)).toContain('The form')
+    const refused = await save(made.id, {}, { layout: [unfinished] }).catch(
+      (error: unknown) => error,
+    )
+    expect((refused as Error).message).toMatch(/Page or file/)
   })
 })
