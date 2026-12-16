@@ -34,11 +34,31 @@ type AnyField = {
   custom?: { deferValidation?: unknown } | undefined
 }
 
+/** A save the form made by itself, not one a person asked for. */
+export const isAutosave = (options: Options): boolean =>
+  String(options.req?.query?.autosave) === 'true'
+
 /** As you edit, or an autosave: not yet the moment a section must be complete. */
 export const isDeferred = (options: Options): boolean =>
-  options.event === 'onChange' || String(options.req?.query?.autosave) === 'true'
+  options.event === 'onChange' || isAutosave(options)
 
 const defaults = validations as unknown as Record<string, Validate | undefined>
+
+/**
+ * One field that may still be EMPTY when the form autosaves; anything in it is checked as ever, and every
+ * other save checks it in full. For a field outside the collections, as a link's are, which
+ * `deferSectionValidation` cannot reach.
+ */
+export const mayBeEmptyOnAutosave = <T extends object>(given: T): T => {
+  const field = given as AnyField
+  const check = field.validate ?? (field.type ? defaults[field.type] : undefined)
+  if (!check) return given
+  const validate: Validate = (value, options) =>
+    isAutosave(options) && (value === undefined || value === null || value === '')
+      ? true
+      : check(value, options)
+  return { ...given, validate }
+}
 
 const deferred = (field: AnyField): AnyField => {
   const own = field.validate

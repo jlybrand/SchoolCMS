@@ -134,6 +134,46 @@ adminTest.describe('the link dialog', () => {
     },
   )
 
+  /** Found 2026-12-16: an autosave while choosing was refused, and nothing after it was ever saved. */
+  adminTest(
+    'taking a while to choose loses neither the link nor what is typed after it',
+    async ({ page, baseURL }) => {
+      adminTest.setTimeout(60_000)
+      const fixture = await makePage(baseURL)
+      try {
+        const dialog = await openLinkDialog(page, fixture)
+        const picker = dialog.getByRole('combobox', { name: 'Page or file' })
+        await expect(picker).toBeEnabled()
+        // Still choosing when the form saves itself.
+        const autosave = await page.waitForResponse(
+          (r) => r.request().method() === 'PATCH' && r.url().includes('autosave=true'),
+          { timeout: 20_000 },
+        )
+        expect(autosave.status()).toBe(200)
+
+        await picker.selectOption(`pages:${fixture.id}`)
+        await dialog.getByRole('button', { name: 'Save changes' }).click()
+        await expect(dialog).toBeHidden()
+        await expect
+          .poll(async () => savedLink(fixture), { timeout: 20_000 })
+          .toMatchObject({ doc: { relationTo: 'pages', value: fixture.id } })
+
+        await page.locator('.ContentEditable__root').first().click()
+        await page.keyboard.press('ControlOrMeta+End')
+        await page.keyboard.type(' Typed after.')
+        await expect
+          .poll(
+            async () =>
+              (await fixture.admin.get(`/api/pages/${fixture.id}?draft=true&depth=0`)).text(),
+            { timeout: 20_000 },
+          )
+          .toContain('Typed after.')
+      } finally {
+        await dropPage(fixture)
+      }
+    },
+  )
+
   adminTest('links to a file — this site’s files only', async ({ page, baseURL }) => {
     const fixture = await makePage(baseURL)
     const mine = await uploadPdf(fixture.admin, SCHOOL_HOSTNAME, `Supply list ${Date.now()}`)

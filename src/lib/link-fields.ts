@@ -1,5 +1,7 @@
 import type { Field } from 'payload'
 
+import { mayBeEmptyOnAutosave } from './defer-section-validation'
+
 /**
  * THE LINK DIALOG'S FIELDS (Jason, 2026-11-19: the link dialog "should be much smaller and should
  * offer linking to any page on the website via permalink, a media file…").
@@ -18,6 +20,11 @@ import type { Field } from 'payload'
  * A page link stores the PAGE, and takes its address at render — so a rename or a move never
  * breaks it, as a permalink does not (`src/content/rich-text.ts`). A file link stores the FILE
  * (`fillRichTextLinks`). Making the dialog small is CSS: `admin-link-dialog.css`.
+ *
+ * A LINK NOT FINISHED YET does not stop an autosave (2026-12-16). It is in the words from the moment the
+ * dialog opens, with nothing chosen; refused then, the form stopped saving, and the link and all that
+ * was typed after it were lost. Publish, Send for approval and the dialog's own Save still check it, and
+ * a page never renders a link to nothing (`src/content/rich-text.ts`).
  *
  * PURE: Payload's base fields in, ours out; the input is not changed.
  */
@@ -52,7 +59,7 @@ export const dd2LinkFields = (defaultFields: readonly object[]): Field[] => [
     const f = field as Named
     switch (f.name) {
       case 'text':
-        return { ...f, label: 'Words of the link' } as Field
+        return mayBeEmptyOnAutosave({ ...f, label: 'Words of the link' } as Field)
       case 'linkType': {
         const { description: _payloadDescription, ...admin } = (f.admin ?? {}) as Record<
           string,
@@ -70,16 +77,16 @@ export const dd2LinkFields = (defaultFields: readonly object[]): Field[] => [
         } as Field
       }
       case 'url':
-        return { ...f, label: 'Web address, email or phone' } as Field
+        return mayBeEmptyOnAutosave({ ...f, label: 'Web address, email or phone' } as Field)
       case 'doc':
-        return {
+        return mayBeEmptyOnAutosave({
           ...f,
           label: 'Page or file',
           admin: {
             ...f.admin,
             components: { Field: LINK_TARGET_COMPONENT, afterInput: [LINK_TARGET_KEEP_RENDERED] },
           },
-        } as Field
+        } as Field)
       case 'newTab':
         return { ...f, label: 'Open in a new tab' } as Field
       default:
