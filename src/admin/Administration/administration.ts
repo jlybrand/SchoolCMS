@@ -1,3 +1,5 @@
+import { SITE_SETTINGS_PATH, siteSettingAt } from '@/admin/SiteSettings/site-settings'
+
 /**
  * ADMINISTRATION (Jason, 2026-12-16): the district's settings, as one place. The menu's "Administration" opens
  * them all on one screen (`AdministrationView`); one opens in the screen, with a way back to them all
@@ -20,6 +22,17 @@ export type SettingIconName =
   | 'bell-ring'
   | 'calendar-cog'
   | 'history'
+  // Site settings' (`src/admin/SiteSettings/site-settings.ts`).
+  | 'image'
+  | 'palette'
+  | 'panel-top'
+  | 'phone'
+  | 'id-card'
+  | 'chart-column'
+  | 'share-2'
+  | 'award'
+  | 'menu'
+  | 'clipboard-list'
 
 export type AdminSetting = {
   id: string
@@ -34,10 +47,13 @@ export type AdminSetting = {
   also?: string
 }
 
+/** A group's color: `--admin-tone-<tone>`. */
+export type SettingTone = 'blue' | 'green' | 'purple' | 'brown' | 'gray'
+
 export type AdminGroup = {
-  /** Also its color's name: `--admin-tone-<id>`. */
-  id: 'people' | 'sites' | 'languages' | 'meetings' | 'records'
+  id: string
   label: string
+  tone: SettingTone
   settings: readonly AdminSetting[]
 }
 
@@ -71,16 +87,19 @@ const single = (
 export const ADMINISTRATION: readonly AdminGroup[] = [
   {
     id: 'people',
+    tone: 'blue',
     label: 'People',
     settings: [collection('users', 'users', 'Users', 'Who can sign in, and what they can do')],
   },
   {
     id: 'sites',
+    tone: 'green',
     label: 'Sites',
     settings: [collection('tenants', 'school', 'Sites', 'The district and each school')],
   },
   {
     id: 'languages',
+    tone: 'purple',
     label: 'Languages',
     settings: [
       single('languages', 'languages', 'Languages', 'Which ones every site offers'),
@@ -105,6 +124,7 @@ export const ADMINISTRATION: readonly AdminGroup[] = [
   },
   {
     id: 'meetings',
+    tone: 'brown',
     label: 'Meetings',
     settings: [
       single(
@@ -123,6 +143,7 @@ export const ADMINISTRATION: readonly AdminGroup[] = [
   },
   {
     id: 'records',
+    tone: 'gray',
     label: 'Records',
     settings: [collection('audit-events', 'history', 'Activity log', 'Who did what, and when')],
   },
@@ -143,28 +164,35 @@ type Step = { label: unknown; url?: string | undefined }
 
 /**
  * The breadcrumb a screen should have, or null when it is right already or not ours. A setting's starts
- * with Administration, before whatever Payload gives it. Translations and Administration itself are our
- * own screens, which set none, so theirs is said whole. Elsewhere, one left over from a setting goes.
+ * with Administration, before whatever Payload gives it. Said whole: our own screens, which set none,
+ * and a site's settings, whose records Payload would name by number. Elsewhere, one left over goes.
  */
 export const settingTrail = <T extends Step>(
   pathname: string,
   now: readonly T[],
+  part?: unknown,
 ): (T | { label: string; url?: string })[] | null => {
-  const root = { label: 'Administration', url: ADMINISTRATION_PATH }
-  const setting = adminSettingAt(pathname)
-  const whole =
+  const administration = { label: 'Administration', url: ADMINISTRATION_PATH }
+  const site = { label: 'Site settings', url: SITE_SETTINGS_PATH }
+  const siteSetting = siteSettingAt(pathname, part)
+  const whole: { label: string; url?: string }[] | null =
     pathname === ADMINISTRATION_PATH
-      ? [{ label: root.label }]
-      : pathname === TRANSLATIONS
-        ? [root, { label: 'Translations' }]
-        : null
+      ? [{ label: administration.label }]
+      : pathname === SITE_SETTINGS_PATH
+        ? [{ label: site.label }]
+        : pathname === TRANSLATIONS
+          ? [administration, { label: 'Translations' }]
+          : siteSetting !== null
+            ? [site, { label: siteSetting }]
+            : null
   if (whole) {
     const same =
       now.length === whole.length &&
-      now.every((step, i) => step.label === whole[i]!.label && !step.url === !('url' in whole[i]!))
+      now.every((step, i) => step.label === whole[i]!.label && !step.url === !whole[i]!.url)
     return same ? null : whole
   }
-  const ours = now[0]?.url === ADMINISTRATION_PATH
-  if (setting) return ours ? null : [root, ...now]
-  return ours ? [] : null
+  const first = now[0]?.url
+  if (adminSettingAt(pathname))
+    return first === ADMINISTRATION_PATH ? null : [administration, ...now]
+  return first === ADMINISTRATION_PATH || first === SITE_SETTINGS_PATH ? [] : null
 }

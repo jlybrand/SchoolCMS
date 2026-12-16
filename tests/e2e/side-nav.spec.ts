@@ -103,6 +103,7 @@ adminTest.describe('the district’s side navigation', () => {
       'Events',
       'Alerts',
       'Files',
+      'Site settings',
       'Administration',
     ])
     await expect(page.locator('#nav-approvals')).toHaveAttribute('href', '/admin/approvals')

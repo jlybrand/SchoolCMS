@@ -2,6 +2,7 @@ import type { ArrayField, CollectionConfig, Field } from 'payload'
 
 import { relationshipIdOf } from '@/access/predicates'
 import { districtOnly } from '@/access/tenant-scoped'
+import { siteNameField } from '@/collections/fields/site-name'
 import { revalidateAllSites, revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
 import { linkFields as destinationFields } from '@/collections/fields/link'
 
@@ -127,6 +128,8 @@ export const Navigation: CollectionConfig = {
   },
 
   fields: [
+    // Whose menus these are, as on a page (2026-12-16).
+    siteNameField(),
     menu('primary', 'Main menu', 'Across the top of every page. Drag to reorder.', 8),
     menu(
       'utility',

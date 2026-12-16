@@ -45,3 +45,27 @@ export const withoutGlobalViewRedirect =
       },
     }
   }
+
+const SELECTOR = '@payloadcms/plugin-multi-tenant/rsc#TenantSelector'
+
+/**
+ * Takes out the plugin's "Filter by Tenant" box: the district picks a site in our own, which stays picked
+ * (Jason, 2026-12-16; `src/admin/SitePicker/picked-site.ts`). The plugin's state underneath stays, as its lists
+ * and forms use it. Runs after the plugin, which puts the box last in `beforeNav`.
+ */
+export const withoutTenantSelector = (config: Config): Config => {
+  const beforeNav = config.admin?.components?.beforeNav
+  if (!beforeNav) return config
+  return {
+    ...config,
+    admin: {
+      ...config.admin,
+      components: {
+        ...config.admin?.components,
+        beforeNav: beforeNav.filter(
+          (item) => !(typeof item === 'object' && (item as { path?: string }).path === SELECTOR),
+        ),
+      },
+    },
+  }
+}

@@ -32,10 +32,14 @@ const recordId = async (baseURL: string | undefined, collection: string, hostnam
   }
 }
 
-/** Chooses a site; pressed again if a press lands before the screen is ready (busy runs). */
+/**
+ * Chooses a site; pressed again if a press lands before the screen is ready (busy runs). With none
+ * picked, or it would open the picked one's without asking (Jason, 2026-12-16).
+ */
 const choose = async (page: Page, chooser: string, site: string, landsOn: RegExp) => {
   await expect(async () => {
     if (!landsOn.test(page.url())) {
+      await page.context().clearCookies({ name: 'dd2-site' })
       await page.goto(chooser)
       await page.locator('#choose-site').getByRole('link', { name: site, exact: true }).click()
     }
@@ -79,21 +83,26 @@ adminTest.describe('which site?', () => {
       // …and stays there.
       await page.waitForTimeout(1_000)
       await expect(page).toHaveURL(new RegExp(`/navigation/${menusB}$`))
+      // School B is picked now: asked again, its menus open with no question (Jason, 2026-12-16).
+      await page.goto('/admin/choose-site?for=menus')
+      await expect(page).toHaveURL(new RegExp(`/navigation/${menusB}$`), { timeout: 20_000 })
     },
   )
 
-  adminTest('Site settings ask too — and the old Colors address leads there', async ({ page }) => {
-    // Colors joined Site settings (Jason, 2026-12-10): a bookmark to the old screen still works.
-    await page.goto('/admin/collections/theme')
-    await expect(page).toHaveURL(/\/admin\/choose-site\?for=settings$/, { timeout: 20_000 })
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which site’s settings?')
-    await page.goto('/admin/collections/settings')
-    await expect(page).toHaveURL(/\/admin\/choose-site\?for=settings$/, { timeout: 20_000 })
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which site’s settings?')
-    // Asked for nothing it knows: home.
-    await page.goto('/admin/choose-site?for=nothing')
-    await expect(page).toHaveURL(/\/admin\/?$/, { timeout: 20_000 })
-  })
+  adminTest(
+    'Site settings have their own screen — and the old Colors address leads there',
+    async ({ page }) => {
+      // Colors joined Site settings (Jason, 2026-12-10): a bookmark to the old screen still works.
+      for (const old of ['/admin/collections/theme', '/admin/collections/settings']) {
+        await page.goto(old)
+        await expect(page).toHaveURL(/\/admin\/site-settings$/, { timeout: 20_000 })
+        await expect(page.getByRole('heading', { name: 'Which site?' })).toBeVisible()
+      }
+      // Asked for nothing it knows: home.
+      await page.goto('/admin/choose-site?for=nothing')
+      await expect(page).toHaveURL(/\/admin\/?$/, { timeout: 20_000 })
+    },
+  )
 
   adminTest(
     '@a11y Add manually (a school’s administrators) asks too, and opens the site chosen',

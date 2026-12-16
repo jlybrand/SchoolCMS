@@ -1,6 +1,8 @@
 'use client'
 
 import { useNav } from '@payloadcms/ui'
+import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client'
+import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -16,13 +18,17 @@ import {
   isCurrent,
   type PanelKind,
 } from './action-menu'
+import { isRecordScreen } from '@/admin/SitePicker/picked-site'
+import pickerStyles from '@/admin/SitePicker/SitePicker.module.css'
+import { pluginSite, usePickSite } from '@/admin/SitePicker/use-pick-site'
+
 import styles from './Nav.module.css'
 import { SiteFlyout, type Plane } from './SiteFlyout'
 
 const PANEL = 'site-flyout'
 /** The tab that brings a hidden panel back. */
 const SHOW = 'panel-show'
-const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
+const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files', 'sites']
 
 /**
  * The menu's links (`ActionMenu` reads the sites). Payload's `nav__link` class, so they sit with
@@ -77,9 +83,12 @@ const onServer = () => false
 export const ActionMenuLinks = ({
   plane,
   sites,
+  picked = null,
 }: {
   plane: Plane
   sites: readonly SiteChoice[]
+  /** The site the district has picked; null is every site (`src/admin/SitePicker/picked-site.ts`). */
+  picked?: string | null
 }) => {
   const pathname = usePathname()
   const params = useSearchParams()
@@ -100,6 +109,27 @@ export const ActionMenuLinks = ({
   const panel = useRef<HTMLDivElement>(null)
   const { navOpen } = useNav()
   const menu = plane === 'district' ? DISTRICT_MENU : SCHOOL_MENU
+
+  /**
+   * THE PICK IS PUT BACK on leaving a record (Jason, 2026-12-16). The tenant plugin moves its own site to that of
+   * whatever page or post is opened, and its lists filter by it: without this, a School B page opened
+   * from Approvals would leave every list on School B. Once for each screen, not whenever the plugin's
+   * changes: on a record's screen it is right to differ.
+   */
+  const { selectedTenantID, setTenant } = useTenantSelection()
+  const onRecord = isRecordScreen(pathname)
+  const pluginIsOn = useRef(selectedTenantID)
+  useEffect(() => {
+    pluginIsOn.current = selectedTenantID
+  }, [selectedTenantID])
+  useEffect(() => {
+    if (plane !== 'district' || onRecord) return
+    const want = pluginSite(picked)
+    if (pluginIsOn.current !== want) setTenant({ id: want, refresh: true })
+  }, [plane, onRecord, pathname, picked, setTenant])
+  const pick = usePickSite()
+  /** ALWAYS THE PICK, on every screen: whose page or post is open is said on its own form (`SiteNameField`). */
+  const siteName = sites.find(({ id }) => id === picked)?.name ?? 'All sites'
 
   /** Beside its own screen it opens docked; anywhere else over the screen, until something is chosen. */
   const open = useCallback(
@@ -200,6 +230,22 @@ export const ActionMenuLinks = ({
 
   return (
     <>
+      {plane === 'district' ? (
+        <button
+          aria-controls={kind === 'sites' ? PANEL : undefined}
+          aria-expanded={kind === 'sites'}
+          className={pickerStyles.box}
+          id="picked-site"
+          onClick={() => (kind === 'sites' ? close(false) : open('sites'))}
+          type="button"
+        >
+          <span className={pickerStyles.label}>Site</span>
+          <span className={pickerStyles.name}>
+            {siteName}
+            <ChevronDown aria-hidden="true" size={18} />
+          </span>
+        </button>
+      ) : null}
       <ul
         aria-label={plane === 'district' ? 'District' : 'Your school'}
         className={styles.menu}
@@ -284,6 +330,11 @@ export const ActionMenuLinks = ({
                   setDocked(true)
                 }}
                 resumed={resumed}
+                onPick={(site) => {
+                  pick(site)
+                  if (kind === 'sites') close(true)
+                }}
+                picked={picked}
                 plane={plane}
                 sites={sites}
               />

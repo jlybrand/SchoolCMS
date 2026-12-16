@@ -7,6 +7,9 @@ import type { AuthUser } from '@/access/types'
 import { inPayloadFrame } from '@/admin/frame'
 import { siteChoices, type SiteRow } from '@/admin/SitePages/site-pages'
 
+import { pickedSite } from '@/admin/SitePicker/server'
+import { SITE_SETTINGS_PATH } from '@/admin/SiteSettings/site-settings'
+
 import { recordKindFrom, SITE_RECORDS, siteRecordRows, type SiteRecordKind } from './site-records'
 import { SiteRecordLink } from './SiteRecordLink'
 import styles from './SiteRecords.module.css'
@@ -24,7 +27,7 @@ const QUESTION: Record<SiteRecordKind, string> = {
  * "WHICH SITE?" for Menus and Site settings (Jason, 2026-12-09) — in the admin's frame, as
  * Languages is. Every site, the district first and then A–Z; each opens its own record in place
  * (`SiteRecordLink`), or the form for a new one if the site has none yet. District only, as the
- * three collections are. The rules are `site-records.ts`.
+ * three collections are. With a site picked it does not ask. The rules are `site-records.ts`.
  */
 export const ChooseSiteView = async (props: AdminViewServerProps) => {
   const { initPageResult, searchParams } = props
@@ -32,6 +35,8 @@ export const ChooseSiteView = async (props: AdminViewServerProps) => {
   if (!isDistrictAdmin(req.user as AuthUser | null)) redirect('/admin')
   const kind = recordKindFrom(searchParams?.for)
   if (kind === null) redirect('/admin')
+  // All of a site's settings have a screen, which asks for the site itself (Jason, 2026-12-16).
+  if (kind === 'settings') redirect(SITE_SETTINGS_PATH)
 
   // Read as the district admin: access decides.
   const [tenants, docs] = await Promise.all([
@@ -61,6 +66,11 @@ export const ChooseSiteView = async (props: AdminViewServerProps) => {
     ),
     docs.docs as unknown as { id: unknown; tenant?: unknown }[],
   )
+
+  // A site is picked already: straight to its record.
+  const picked = await pickedSite(rows.map((row) => row.site))
+  const own = rows.find((row) => row.site.id === picked)
+  if (own) redirect(own.href)
 
   return inPayloadFrame(
     props,

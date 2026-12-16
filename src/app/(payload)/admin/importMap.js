@@ -52,6 +52,7 @@ import { SchoolFormStepNav as SchoolFormStepNav_a6011c13dbb286a61f3a62d2dc19be1d
 import { LeaderTitleField as LeaderTitleField_9cab9cf6c3420ac1463a52ff044c3ec3 } from '../../../admin/SchoolLeaders/LeaderTitleField'
 import { DistrictMeetingsLink as DistrictMeetingsLink_7d3d01f5c0cd61e5f18b839a9281b779 } from '../../../admin/SchoolPlane/DistrictMeetingsLink'
 import { MeetingDateField as MeetingDateField_a5ce8b3b6960cfb0b0a0988caf41d2ab } from '../../../admin/SchoolPlane/MeetingDateField'
+import { SettingPartHeader as SettingPartHeader_f9d39560daf7b986961ebd5924d80b00 } from '../../../admin/SiteSettings/SettingPartHeader'
 import { BrandContrastNote as BrandContrastNote_ec2c057553788d3993e9f2cddec59957 } from '../../../admin/Theme/BrandContrastNote'
 import { FigureIconField as FigureIconField_13b11ae56e6579f4f44b48d81bb75bfc } from '../../../admin/FigureIcon/FigureIconField'
 import { SelectAllForms as SelectAllForms_dc675d1cfb8d5c27048b7c6861f62c13 } from '../../../admin/SiteForms/SelectAllForms'
@@ -72,7 +73,6 @@ import { DistrictDashboard as DistrictDashboard_edc4519ec276aaac7e06cda8a41f999e
 import { GrantsPanel as GrantsPanel_186d64a3916edf6aa31629c5b61e084c } from '../../../admin/Grants/GrantsPanel'
 import { EverythingElseHeading as EverythingElseHeading_edc4519ec276aaac7e06cda8a41f999e } from '../../../admin/Dashboard/DistrictDashboard'
 import { DashboardNavLink as DashboardNavLink_49bef2258fdd1f6d5ad626fc62acbb33 } from '../../../admin/Nav/DashboardNavLink'
-import { TenantSelector as TenantSelector_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { SchoolNameNav as SchoolNameNav_b0a332a2ac8ea8004fb5781337ffc4fc } from '../../../admin/SchoolPlane/SchoolNameNav'
 import { ActionMenu as ActionMenu_224b55218fe8b028a1d8882ac4923141 } from '../../../admin/Nav/ActionMenu'
 import { A11yPatch as A11yPatch_f47d732b0bfe7e156f459bc74057afca } from '../../../admin/A11yPatch/A11yPatch'
@@ -91,6 +91,7 @@ import { UploadFileView as UploadFileView_b874b44d70a837a4c4c39977426847f4 } fro
 import { ReplaceFileView as ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2 } from '../../../admin/SchoolPlane/ReplaceFileView'
 import { FileLibraryView as FileLibraryView_abd7db7d83f01cafd93c729291562fd6 } from '../../../admin/Resources/FileLibraryView'
 import { AdministrationView as AdministrationView_a0448b3b47a77d118f8649eeff020dfe } from '../../../admin/Administration/AdministrationView'
+import { SiteSettingsView as SiteSettingsView_d0236b042494faf0cd4f73b9d4dc37fb } from '../../../admin/SiteSettings/SiteSettingsView'
 import { ChooseSiteView as ChooseSiteView_a0746f25962cc2a28e612f8a3cbd6688 } from '../../../admin/SiteRecords/ChooseSiteView'
 import { TranslationsView as TranslationsView_41df9f0624f2151b29cf4e8e0f13afea } from '../../../admin/Translations/TranslationsView'
 import { ApprovalsView as ApprovalsView_24670674c7de4661a804a1c4ad51ba6b } from '../../../admin/Approvals/ApprovalsView'
@@ -152,6 +153,7 @@ export const importMap = {
   "/admin/SchoolLeaders/LeaderTitleField#LeaderTitleField": LeaderTitleField_9cab9cf6c3420ac1463a52ff044c3ec3,
   "/admin/SchoolPlane/DistrictMeetingsLink#DistrictMeetingsLink": DistrictMeetingsLink_7d3d01f5c0cd61e5f18b839a9281b779,
   "/admin/SchoolPlane/MeetingDateField#MeetingDateField": MeetingDateField_a5ce8b3b6960cfb0b0a0988caf41d2ab,
+  "/admin/SiteSettings/SettingPartHeader#SettingPartHeader": SettingPartHeader_f9d39560daf7b986961ebd5924d80b00,
   "/admin/Theme/BrandContrastNote#BrandContrastNote": BrandContrastNote_ec2c057553788d3993e9f2cddec59957,
   "/admin/FigureIcon/FigureIconField#FigureIconField": FigureIconField_13b11ae56e6579f4f44b48d81bb75bfc,
   "/admin/SiteForms/SelectAllForms#SelectAllForms": SelectAllForms_dc675d1cfb8d5c27048b7c6861f62c13,
@@ -172,7 +174,6 @@ export const importMap = {
   "/admin/Grants/GrantsPanel#GrantsPanel": GrantsPanel_186d64a3916edf6aa31629c5b61e084c,
   "/admin/Dashboard/DistrictDashboard#EverythingElseHeading": EverythingElseHeading_edc4519ec276aaac7e06cda8a41f999e,
   "/admin/Nav/DashboardNavLink#DashboardNavLink": DashboardNavLink_49bef2258fdd1f6d5ad626fc62acbb33,
-  "@payloadcms/plugin-multi-tenant/rsc#TenantSelector": TenantSelector_d6d5f193a167989e2ee7d14202901e62,
   "/admin/SchoolPlane/SchoolNameNav#SchoolNameNav": SchoolNameNav_b0a332a2ac8ea8004fb5781337ffc4fc,
   "/admin/Nav/ActionMenu#ActionMenu": ActionMenu_224b55218fe8b028a1d8882ac4923141,
   "/admin/A11yPatch/A11yPatch#A11yPatch": A11yPatch_f47d732b0bfe7e156f459bc74057afca,
@@ -191,6 +192,7 @@ export const importMap = {
   "/admin/SchoolPlane/ReplaceFileView#ReplaceFileView": ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2,
   "/admin/Resources/FileLibraryView#FileLibraryView": FileLibraryView_abd7db7d83f01cafd93c729291562fd6,
   "/admin/Administration/AdministrationView#AdministrationView": AdministrationView_a0448b3b47a77d118f8649eeff020dfe,
+  "/admin/SiteSettings/SiteSettingsView#SiteSettingsView": SiteSettingsView_d0236b042494faf0cd4f73b9d4dc37fb,
   "/admin/SiteRecords/ChooseSiteView#ChooseSiteView": ChooseSiteView_a0746f25962cc2a28e612f8a3cbd6688,
   "/admin/Translations/TranslationsView#TranslationsView": TranslationsView_41df9f0624f2151b29cf4e8e0f13afea,
   "/admin/Approvals/ApprovalsView#ApprovalsView": ApprovalsView_24670674c7de4661a804a1c4ad51ba6b,

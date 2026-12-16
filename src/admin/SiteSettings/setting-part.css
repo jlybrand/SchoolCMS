@@ -1,0 +1,29 @@
+/**
+ * One part of Site settings at a time (Jason, 2026-12-16) — see `SettingPartHeader.tsx`. GLOBAL, not a module: it
+ * hides Payload's own fields by the classes `Settings.ts` gives them (`partClass`). The names are the
+ * keys of `SETTING_PARTS`; `tests/unit/admin/site-settings-screen.test.ts` holds the two together.
+ * Logical properties only (rule 5).
+ */
+.document-fields[data-site-part='identity'] .dd2-site-part:not(.dd2-site-part--identity),
+.document-fields[data-site-part='colors'] .dd2-site-part:not(.dd2-site-part--colors),
+.document-fields[data-site-part='header'] .dd2-site-part:not(.dd2-site-part--header),
+.document-fields[data-site-part='schoolCard'] .dd2-site-part:not(.dd2-site-part--schoolCard),
+.document-fields[data-site-part='numbers'] .dd2-site-part:not(.dd2-site-part--numbers),
+.document-fields[data-site-part='social'] .dd2-site-part:not(.dd2-site-part--social),
+.document-fields[data-site-part='forms'] .dd2-site-part:not(.dd2-site-part--forms) {
+  display: none;
+}
+
+.dd2-site-part-header h2 {
+  margin-block: 0 4px;
+  font-size: 1.5rem;
+}
+
+.dd2-site-part-header p {
+  margin-block: 0 24px;
+  font-size: 16px;
+}
+
+.dd2-site-part-header [role='alert'] {
+  font-weight: 600;
+}

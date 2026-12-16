@@ -5,6 +5,7 @@ import type { ListViewServerProps } from 'payload'
 
 import { isDistrictAdmin, relationshipIdOf } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
+import { pickedSite } from '@/admin/SitePicker/server'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { boardPostsInListOrder } from '@/collections/endpoints/board-order'
 import { savedPostOrder } from '@/lib/list-order'
@@ -304,7 +305,9 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
     )
   }
 
-  // ALL POSTS: every post the viewer can see, newest change first.
+  // ALL POSTS: every post the viewer can see, newest change first; the picked site's, for the district
+  // with one picked (Jason, 2026-12-16).
+  const picked = district ? await pickedSite(tree) : null
   const all = await payload.find({
     collection: 'posts',
     user,
@@ -314,6 +317,7 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
     sort: '-updatedAt',
     limit: PER_PAGE,
     page,
+    ...(picked === null ? {} : { where: { tenant: { equals: picked } } }),
     select,
   })
   const docs = all.docs as Row[]
@@ -327,7 +331,7 @@ export const AnnouncementsView = async ({ payload, user, searchParams }: ListVie
         <section aria-labelledby="board-heading" className={styles.board}>
           <div className={styles.boardHeader}>
             <h2 className={styles.boardName} id="board-heading">
-              All Posts
+              All Posts{picked === null ? '' : ` — ${tree.find(({ id }) => id === picked)?.name}`}
             </h2>
             <Button
               buttonStyle="primary"

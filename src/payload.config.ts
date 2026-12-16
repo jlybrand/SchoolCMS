@@ -39,7 +39,7 @@ import { PostFolders } from './collections/PostFolders'
 import { Posts } from './collections/Posts'
 import { crossTenantRelationships } from './lib/cross-tenant-relationships'
 import { deferSectionValidation } from './lib/defer-section-validation'
-import { withoutGlobalViewRedirect } from './lib/global-view-redirect'
+import { withoutGlobalViewRedirect, withoutTenantSelector } from './lib/global-view-redirect'
 import { PostTags } from './collections/PostTags'
 import { Calendars } from './collections/Calendars'
 import { Events } from './collections/Events'
@@ -147,6 +147,11 @@ export default buildConfig({
         administration: {
           Component: '/admin/Administration/AdministrationView#AdministrationView',
           path: '/administration',
+        },
+        /** Everything about the picked site on one screen (Jason, 2026-12-16). */
+        siteSettings: {
+          Component: '/admin/SiteSettings/SiteSettingsView#SiteSettingsView',
+          path: '/site-settings',
         },
         /** "Which site?" for Menus, Colors and Site settings (Jason, 2026-12-09). */
         chooseSite: {
@@ -303,6 +308,12 @@ export default buildConfig({
        * is refused deletion while it has content instead (src/collections/hooks/tenant-delete.ts).
        */
       cleanupAfterTenantDelete: false,
+      /**
+       * Administration is the whole district's, whichever site is picked (Jason, 2026-12-16): filtered, Users
+       * would hide every district admin, who has no site, and Sites would list one. Access still decides.
+       */
+      useUsersTenantFilter: false,
+      useTenantsListFilter: false,
       /** Declared in src/collections/Users.ts instead, with the plugin's own builder — see there. */
       tenantsArrayField: { includeDefaultField: false },
       collections: {
@@ -366,11 +377,16 @@ export default buildConfig({
      * src/lib/global-view-redirect.ts.
      */
     withoutGlobalViewRedirect([
+      // Opened from Site settings, each by its own address (Jason, 2026-12-16).
+      'navigation',
+      'settings',
       'school-leaders',
       'report-cards',
       'contact-info',
       'meeting-contacts',
     ]),
+    /** After it too: our own site box is in the place of the plugin's. */
+    withoutTenantSelector,
   ],
 
   secret: process.env.PAYLOAD_SECRET ?? '',

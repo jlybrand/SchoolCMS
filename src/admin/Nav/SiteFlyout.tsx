@@ -41,6 +41,7 @@ type Step =
   | { level: 'calendars' }
   | { level: 'files' }
   | { level: 'folders' }
+  | { level: 'pick' }
 
 type Row = { id: unknown; name?: unknown; tenant?: unknown; folder?: unknown; parent?: unknown }
 /** Each address's rows; null when it failed. A level already read is kept, so Back is instant. */
@@ -68,6 +69,8 @@ const headingOf = (step: Step): { title: string; subtitle: string | null } => {
       return { title: 'Files', subtitle: null }
     case 'folders':
       return { title: 'Folders', subtitle: 'Choose a folder' }
+    case 'pick':
+      return { title: 'Choose a site', subtitle: 'It stays chosen until you change it' }
   }
 }
 
@@ -91,11 +94,17 @@ const firstStep = (
   atFolders: boolean,
   /** Built again beside a page just opened from it. */
   resumed: boolean,
+  /** The site the district has picked: Pages opens on its pages. */
+  picked: string | null,
 ): Step => {
+  if (kind === 'sites') return { level: 'pick' }
   if (kind === 'boards') return currentBoard ? { level: 'boards' } : { level: 'posts' }
   if (kind === 'calendars') return { level: 'calendars' }
   if (kind === 'files') return atFolders ? { level: 'folders' } : { level: 'files' }
-  const site = sites.length === 1 ? sites[0] : resumed && sites.find((s) => s.id === pagesSite)
+  const site =
+    sites.length === 1
+      ? sites[0]
+      : (resumed && sites.find((s) => s.id === pagesSite)) || sites.find((s) => s.id === picked)
   return site ? { level: 'pages', site } : { level: 'sites' }
 }
 
@@ -127,7 +136,9 @@ const firstStep = (
 export const SiteFlyout = ({
   kind,
   plane,
-  sites,
+  sites: allSites,
+  picked = null,
+  onPick,
   current,
   currentBoard,
   currentFolder = null,
@@ -144,6 +155,9 @@ export const SiteFlyout = ({
   kind: PanelKind
   plane: Plane
   sites: readonly SiteChoice[]
+  /** The picked site: only its boards, calendars and folders are listed; null lists every site's. */
+  picked?: string | null
+  onPick: (site: string | null) => void
   current: string | null
   /** The board whose posts are on the screen now, marked in the list. */
   currentBoard: string | null
@@ -176,7 +190,15 @@ export const SiteFlyout = ({
     },
   } = useConfig()
   const [step, setStep] = useState<Step>(() =>
-    firstStep(kind, sites, currentBoard, startAtFolders || currentFolder !== null, resumed),
+    firstStep(
+      kind,
+      allSites,
+      currentBoard,
+      startAtFolders || currentFolder !== null,
+      resumed,
+      // On a page's form it starts on THAT page's site, looked up below.
+      currentPage === null ? picked : null,
+    ),
   )
   const [loaded, setLoaded] = useState<Loaded>({})
   /** The imported calendar whose dialog is open. */
@@ -187,7 +209,8 @@ export const SiteFlyout = ({
     if (id) document.getElementById(`flyout-calendar-${id}`)?.focus()
   }, [feed])
   const heading = useRef<HTMLHeadingElement>(null)
-  const onOneSite = sites.length === 1
+  const onOneSite = allSites.length === 1
+  const sites = picked === null ? allSites : allSites.filter(({ id }) => id === picked)
 
   const urls: readonly string[] =
     step.level === 'pages'
@@ -248,11 +271,11 @@ export const SiteFlyout = ({
     fetch(pageSiteQuery(api, currentPage), { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then((page: { tenant?: unknown } | null) => {
-        const site = sites.find((s) => s.id === String(page?.tenant))
+        const site = allSites.find((s) => s.id === String(page?.tenant))
         if (site) setStep((now) => (now.level === 'sites' ? { level: 'pages', site } : now))
       })
       .catch(() => undefined)
-  }, [api, currentPage, kind, sites, step.level])
+  }, [allSites, api, currentPage, kind, step.level])
 
   // Another page's form opened beside the list: what changed on the last one shows.
   const seenPage = useRef(currentPage)
@@ -376,15 +399,34 @@ export const SiteFlyout = ({
         </ul>
       )
     }
-    if (step.level === 'sites') {
-      if (sites.length === 0) return <p className={styles.flyoutFor}>There are no sites yet.</p>
+    if (step.level === 'pick') {
       return (
         <ul className={styles.sites}>
-          {sites.map((site) => (
+          {[{ id: null, name: 'All sites' }, ...allSites].map((site) => (
+            <li key={site.id ?? 'all'}>
+              <button
+                aria-current={picked === site.id ? 'true' : undefined}
+                className={`${styles.site} ${styles.siteButton}`}
+                onClick={() => onPick(site.id)}
+                type="button"
+              >
+                {site.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    if (step.level === 'sites') {
+      if (allSites.length === 0) return <p className={styles.flyoutFor}>There are no sites yet.</p>
+      return (
+        <ul className={styles.sites}>
+          {allSites.map((site) => (
             <li key={site.id}>
               <button
-                aria-current={current === site.id ? 'true' : undefined}
+                aria-current={(picked ?? current) === site.id ? 'true' : undefined}
                 className={`${styles.site} ${styles.siteButton}`}
+                // Only looking: the picked site changes in its box alone (Jason, 2026-12-16).
                 onClick={() => setStep({ level: 'pages', site })}
                 type="button"
               >

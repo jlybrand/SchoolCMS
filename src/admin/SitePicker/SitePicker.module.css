@@ -1,0 +1,83 @@
+/**
+ * The picked site (Jason, 2026-12-16): the box at the top of the district's menu, and "Which site?" in a
+ * screen. Payload's theme variables (the menu's own are its dark ones); 16px and up; logical
+ * properties only (rule 5).
+ */
+
+.box {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block-end: 16px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 4px;
+  background: none;
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: start;
+}
+
+button.box {
+  cursor: pointer;
+}
+
+button.box:hover {
+  background: var(--theme-elevation-100);
+}
+
+.box:focus-visible,
+.choice:focus-visible {
+  outline: 2px solid var(--theme-text);
+  outline-offset: 2px;
+}
+
+.label {
+  display: block;
+}
+
+.name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.name svg {
+  flex: none;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding-block: 12px;
+  padding-inline: 16px;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 4px;
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.choice:hover {
+  border-color: var(--theme-elevation-800);
+}

@@ -1,7 +1,7 @@
 import type { Config } from 'payload'
 import { describe, expect, it } from 'vitest'
 
-import { withoutGlobalViewRedirect } from '@/lib/global-view-redirect'
+import { withoutGlobalViewRedirect, withoutTenantSelector } from '@/lib/global-view-redirect'
 
 /**
  * The multi-tenant plugin's redirect for one-record-per-site collections looks for the site's record
@@ -45,5 +45,22 @@ describe('withoutGlobalViewRedirect', () => {
   it('changes nothing when there is no redirect', () => {
     const bare = { admin: { components: { actions: [] } } } as unknown as Config
     expect(withoutGlobalViewRedirect(['school-leaders'])(bare)).toEqual(bare)
+  })
+})
+
+describe('withoutTenantSelector — our own site box is in its place (Jason, 2026-12-16)', () => {
+  it('takes out the plugin’s box and nothing else', () => {
+    const beforeNav = [
+      '/admin/Nav/DashboardNavLink#DashboardNavLink',
+      { path: '@payloadcms/plugin-multi-tenant/rsc#TenantSelector' },
+    ]
+    const out = withoutTenantSelector({
+      admin: { components: { beforeNav } },
+    } as unknown as Config)
+    expect(out.admin?.components?.beforeNav).toEqual([beforeNav[0]])
+  })
+
+  it('changes nothing with no menu to change', () => {
+    expect(withoutTenantSelector({} as Config)).toEqual({})
   })
 })
