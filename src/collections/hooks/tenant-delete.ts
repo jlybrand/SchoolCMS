@@ -40,6 +40,7 @@ const SETUP = [
   // The papers before the meetings they belong to.
   'meeting-papers',
   'meetings',
+  'meeting-contacts',
 ] as const
 
 const listed = (parts: string[]): string =>

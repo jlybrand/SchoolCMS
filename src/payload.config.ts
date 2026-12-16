@@ -17,11 +17,13 @@ import { GlossaryTerms } from './collections/GlossaryTerms'
 import { TranslationOverrides } from './collections/TranslationOverrides'
 import { TranslationVerifications } from './collections/TranslationVerifications'
 import { Languages } from './globals/Languages'
+import { MeetingReminders } from './globals/MeetingReminders'
 import { Navigation } from './collections/Navigation'
 import { ContactInfo } from './collections/ContactInfo'
 import { ReportCards } from './collections/ReportCards'
 import { SchoolLeaders } from './collections/SchoolLeaders'
 import { Meetings } from './collections/Meetings'
+import { MeetingContacts } from './collections/MeetingContacts'
 import { MeetingPapers } from './collections/MeetingPapers'
 import { MeetingTypes } from './collections/MeetingTypes'
 import { SCHEDULE_CRON } from './lib/schedule-step'
@@ -46,6 +48,7 @@ import { Settings } from './collections/Settings'
 import { Tenants } from './collections/Tenants'
 import { Users } from './collections/Users'
 import { districtDigestTask } from './jobs/district-digest'
+import { meetingRemindersTask } from './jobs/meeting-reminders'
 import { calendarFeedsTask } from './jobs/calendar-feeds'
 import { scheduleEndpoint, scheduleTask } from './collections/endpoints/schedule'
 import { staffSyncEndpoint, staffSyncTask } from './collections/endpoints/staff-sync'
@@ -222,6 +225,7 @@ export default buildConfig({
     Meetings,
     MeetingTypes,
     MeetingPapers,
+    MeetingContacts,
     Settings,
     Alerts,
     People,
@@ -235,8 +239,9 @@ export default buildConfig({
     TranslationVerifications,
   ],
 
-  // One record for the whole platform: the district's Languages list (Phase 7 PR 6).
-  globals: [Languages],
+  // One record each for the whole platform: the district's Languages list (Phase 7 PR 6), and when
+  // SIC meeting reminders go (Jason, 2026-12-16).
+  globals: [Languages, MeetingReminders],
 
   // Postgres, never Mongo — portability is a hard requirement (`00`, ADR-10).
   db: postgresAdapter({
@@ -336,6 +341,8 @@ export default buildConfig({
         /** A site's meetings, and each one's agenda and minutes (Jason, 2026-12-15). */
         meetings: {},
         'meeting-papers': {},
+        /** Who at a school hears about missing ones, one per site (Jason, 2026-12-16). */
+        'meeting-contacts': { isGlobal: true },
       },
     }),
     /** The site search index (Phase 6 D) — see src/collections/search-index.ts. */
@@ -356,7 +363,12 @@ export default buildConfig({
      * redirect, which misses a list still waiting for approval (Jason, 2026-12-11). See
      * src/lib/global-view-redirect.ts.
      */
-    withoutGlobalViewRedirect(['school-leaders', 'report-cards', 'contact-info']),
+    withoutGlobalViewRedirect([
+      'school-leaders',
+      'report-cards',
+      'contact-info',
+      'meeting-contacts',
+    ]),
   ],
 
   secret: process.env.PAYLOAD_SECRET ?? '',
@@ -398,9 +410,15 @@ export default buildConfig({
   jobs: {
     /**
      * The digest; the Start / Expires / Featured-until sweep; feed calendars (hourly); the CSI
-     * staff sync (nightly, `src/collections/endpoints/staff-sync.ts`).
+     * staff sync (nightly, `src/collections/endpoints/staff-sync.ts`); SIC meeting reminders.
      */
-    tasks: [districtDigestTask, scheduleTask, calendarFeedsTask, staffSyncTask],
+    tasks: [
+      districtDigestTask,
+      scheduleTask,
+      calendarFeedsTask,
+      staffSyncTask,
+      meetingRemindersTask,
+    ],
     autoRun: [{ cron: SCHEDULE_CRON, queue: 'default' }],
     access: {
       run: ({ req }) => isDistrictAdmin(req.user as AuthUser | null),

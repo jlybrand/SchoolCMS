@@ -58,7 +58,8 @@ const setForm = (
 /** Removes School A's records of a form, so each run starts with none. */
 const dropSchoolA = (
   baseURL: string | undefined,
-  collection: 'school-leaders' | 'report-cards' | 'meeting-papers' | 'meetings',
+  collection:
+    'school-leaders' | 'report-cards' | 'meeting-papers' | 'meetings' | 'meeting-contacts',
 ) =>
   asDistrict(baseURL, async (district) => {
     const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
@@ -229,6 +230,7 @@ schoolTest.describe.serial('Update meetings — a school manager', () => {
   const clear = async (baseURL: string | undefined) => {
     await dropSchoolA(baseURL, 'meeting-papers')
     await dropSchoolA(baseURL, 'meetings')
+    await dropSchoolA(baseURL, 'meeting-contacts')
   }
 
   schoolTest.afterAll(async ({ baseURL }) => {
@@ -318,6 +320,33 @@ schoolTest.describe.serial('Update meetings — a school manager', () => {
       await expect(row.getByRole('cell').nth(2)).toHaveText('Not yet')
       await expect(row).toContainText('Sent for approval')
       await expect(row.getByRole('button')).toHaveCount(0)
+    },
+  )
+
+  schoolTest(
+    '@a11y who is emailed about a missing agenda: everyone, or someone by name (2026-12-16)',
+    async ({ page, baseURL }) => {
+      await dropSchoolA(baseURL, 'meeting-contacts')
+      await setForm(baseURL, 'meetings', true)
+      await page.goto('/admin/meetings')
+      const who = page.getByRole('group', { name: 'Who should we email?' })
+      await expect(
+        who.getByRole('radio', { name: 'Everyone who manages this website' }),
+      ).toBeChecked({ timeout: 30_000 })
+      await who.getByRole('radio', { name: 'Someone else' }).check()
+      const save = page.getByRole('button', { name: 'Save', exact: true })
+      await page.getByLabel('Name', { exact: true }).fill('Pat Reed')
+      await page.getByLabel('Email', { exact: true }).fill('pat')
+      await save.click()
+      await expect(page.getByText('Enter one email address, like name@example.org.')).toBeVisible()
+      await expectNoBlockingViolations(page, '#meetings')
+      await page.getByLabel('Email', { exact: true }).fill('pat@example.org')
+      await save.click()
+      await expect(page.getByText('Saved.')).toBeVisible({ timeout: 20_000 })
+
+      await page.reload()
+      await expect(who.getByRole('radio', { name: 'Someone else' })).toBeChecked()
+      await expect(page.getByLabel('Email', { exact: true })).toHaveValue('pat@example.org')
     },
   )
 })

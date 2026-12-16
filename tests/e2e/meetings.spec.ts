@@ -107,3 +107,21 @@ test.describe('meetings on a page', () => {
     }
   })
 })
+
+test.describe('meeting reminders: the district’s setting', () => {
+  test.skip(credentials === null, 'No SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD')
+
+  test('@a11y opens with its days filled in, and refuses days that make no sense', async ({
+    page,
+  }) => {
+    await page.goto('/admin/globals/meeting-reminders')
+    const second = page.getByLabel(/^Agenda: second reminder/)
+    await expect(second).toHaveValue('2', { timeout: 30_000 })
+    await expectNoBlockingViolations(page, 'main')
+    await second.fill('9')
+    await page.locator('#action-save').click()
+    await expect(
+      page.getByText('The second reminder must be closer to the meeting than the first.').first(),
+    ).toBeVisible({ timeout: 20_000 })
+  })
+})

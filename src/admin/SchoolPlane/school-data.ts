@@ -12,6 +12,7 @@ import {
 } from '@/lib/school-forms'
 
 import type { FolderOption } from './upload-file'
+import { reminderDays } from '@/lib/meeting-reminders'
 import { hasPapers, meetingRow, SCHOOL_MEETING_TYPES, type MeetingRow } from '@/lib/meetings'
 
 /**
@@ -412,6 +413,75 @@ export const listMeetings = async (
       kind: own ?? meeting.type,
     }
   })
+}
+
+export type MeetingContact = {
+  /** Its record, once the school has saved one. */
+  id: number | string | null
+  manager: string | null
+  name: string
+  email: string
+}
+
+/** Who a school chose to be emailed about its SIC agendas and minutes (Jason, 2026-12-16), as the user. */
+export const meetingContactOf = async (
+  req: PayloadRequest,
+  site: string,
+): Promise<MeetingContact> => {
+  const { docs } = await req.payload.find({
+    collection: 'meeting-contacts',
+    where: { tenant: { equals: site } },
+    limit: 1,
+    depth: 0,
+    req,
+    user: req.user,
+    overrideAccess: false,
+  })
+  const contact = docs[0]
+  return {
+    id: contact?.id ?? null,
+    manager: relationshipIdOf(contact?.manager as never),
+    name: contact?.name ?? '',
+    email: contact?.email ?? '',
+  }
+}
+
+/**
+ * The managers of ONE OF THE USER'S OWN schools, to choose from. Read as the platform, because a
+ * manager cannot read other users: so it refuses any school not theirs, and gives a name and nothing
+ * else (an email only for someone with no name).
+ */
+export const managersOf = async (
+  req: PayloadRequest,
+  site: string,
+): Promise<{ id: string; name: string }[]> => {
+  if (!tenantIdsFor(req.user as AuthUser | null).includes(site)) return []
+  const { docs } = await req.payload.find({
+    collection: 'users',
+    where: {
+      and: [{ roles: { in: ['school-manager'] } }, { 'tenants.tenant': { equals: site } }],
+    },
+    sort: 'name',
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  return docs.map((user) => ({ id: String(user.id), name: user.name?.trim() || user.email }))
+}
+
+/** When the emails go, in words, from the district's setting — which only the district may read. */
+export const reminderWords = async (req: PayloadRequest): Promise<string> => {
+  const days = reminderDays(
+    await req.payload.findGlobal({
+      slug: 'meeting-reminders',
+      depth: 0,
+      overrideAccess: true,
+      req,
+    }),
+  )
+  const n = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`
+  return `If an SIC agenda is missing, we send a reminder ${days.agendaFirst} and ${n(days.agendaSecond)} before the meeting. If the minutes are missing, we send one ${n(days.minutesFirst)} after it.`
 }
 
 /** The district's own site — whose meetings a district admin adds (Jason, 2026-12-15). */
