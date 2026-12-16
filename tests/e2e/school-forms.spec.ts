@@ -212,6 +212,18 @@ schoolTest.describe.serial('Update contact information — a school manager', ()
       await expect(page.getByRole('dialog')).toHaveCount(0)
 
       await phone.fill('(843) 555-0188')
+      // The message is above the bar, never over the button it is about (2026-12-16).
+      const toast = page.locator('[data-sonner-toast]').first()
+      await expect(toast).toBeVisible()
+      await expect
+        .poll(async () => {
+          const [message, bar] = [
+            await toast.boundingBox(),
+            await page.locator('#save-bar').boundingBox(),
+          ]
+          return message !== null && bar !== null && message.y + message.height <= bar.y
+        })
+        .toBe(true)
       await sendForApproval(page)
       await expect(
         page.getByRole('status').filter({ hasText: /^Sent for approval on / }),

@@ -232,7 +232,14 @@ export const ActionMenuLinks = ({
   // Open (the panel focuses its own heading): Escape or a click outside shuts it.
   useEffect(() => {
     if (kind === null) return
+    // Under one of Payload's drawers (Add Section, a link …) the panel is not drawn (`Nav.module.css`), and
+    // Escape is the drawer's. Read on the way down: by the time `onKey` runs the drawer may be shut.
+    let covered = false
+    const onKeyFirst = () => {
+      covered = panel.current !== null && getComputedStyle(panel.current).visibility === 'hidden'
+    }
     const onKey = (event: KeyboardEvent) => {
+      if (covered) return
       // A dialog over the whole screen (Page settings) takes its own Escape: the panel is inert behind
       // it, or it has just closed and said so.
       if (event.defaultPrevented || panel.current?.closest('[inert]')) return
@@ -247,9 +254,11 @@ export const ActionMenuLinks = ({
       if (isDocked) return
       if (!panel.current?.contains(at) && !opener.current?.contains(at)) close(false)
     }
+    document.addEventListener('keydown', onKeyFirst, true)
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onPointer)
     return () => {
+      document.removeEventListener('keydown', onKeyFirst, true)
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onPointer)
     }

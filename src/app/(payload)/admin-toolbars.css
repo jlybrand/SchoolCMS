@@ -59,6 +59,14 @@ body:has(#post-toolbar, #page-toolbar, #save-bar) .document-fields__sidebar {
   padding-block-end: 112px;
 }
 
+/*
+ * Messages ("Use a phone number people can dial …") pop up above the bar, not over it: one covered Send for
+ * approval, so a person who had put it right could not press it (2026-12-16).
+ */
+body:has(#post-toolbar, #page-toolbar, #save-bar) [data-sonner-toaster][data-y-position='bottom'] {
+  inset-block-end: 5rem;
+}
+
 /* Payload's buttons carry a block margin made for its header; in the bars it only adds height. */
 #post-toolbar .btn,
 #page-toolbar .btn,

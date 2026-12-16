@@ -293,6 +293,16 @@ adminTest.describe('the district’s side navigation', () => {
         await expect(page.getByRole('dialog', { name: 'Page settings' })).toBeHidden()
         await expect(panel).toBeVisible()
 
+        // So does it for Payload's own drawers: it covered Add Section (Jason, 2026-12-16).
+        await page.getByRole('button', { name: 'Add Section' }).click()
+        const sections = page.locator('.drawer--is-open')
+        await expect(sections).toBeVisible({ timeout: 20_000 })
+        await expect(panel).toBeHidden()
+        expect(await blockingViolations(page)).toEqual([])
+        await page.keyboard.press('Escape')
+        await expect(sections).toHaveCount(0)
+        await expect(panel).toBeVisible()
+
         // Hidden, and brought back by the tab at its edge (Jason, 2026-12-16): straight to its site.
         await panel.getByRole('button', { name: 'Hide' }).click()
         await expect(panel).toBeHidden()

@@ -31,9 +31,8 @@
 }
 
 .title {
+  composes: title from '@/admin/Controls/controls.module.css';
   margin: 0;
-  font-size: 2rem;
-  line-height: 1.2;
 }
 
 .links {

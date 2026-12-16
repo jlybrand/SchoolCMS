@@ -46,8 +46,8 @@
 }
 
 .heading {
+  composes: heading from '@/admin/Controls/controls.module.css';
   margin-block: 0 0.5rem;
-  font-size: 1.25rem;
 }
 
 .list {

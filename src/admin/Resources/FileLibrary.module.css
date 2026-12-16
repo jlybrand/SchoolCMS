@@ -23,8 +23,8 @@
 }
 
 .title {
+  composes: title from '@/admin/Controls/controls.module.css';
   margin-block: 24px 8px;
-  font-size: 30px;
 }
 
 .muted {
@@ -57,7 +57,7 @@
 
 .columnTitle {
   margin-block: 0 8px;
-  font-size: 19px;
+  font-size: var(--admin-font-size-lg);
 }
 
 .files,
@@ -245,21 +245,13 @@
   border-inline-start: 4px solid var(--theme-success-500);
 }
 
-.button,
-.dangerButton {
-  justify-self: start;
-  padding-block: 9px;
-  padding-inline: 18px;
-  border-radius: 4px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+/** One a screen: upload, or save what is open. */
+.primary {
+  composes: primary from '@/admin/Controls/controls.module.css';
 }
 
 .button {
-  border: 0;
-  background: var(--theme-elevation-800);
-  color: var(--theme-elevation-0);
+  composes: secondary from '@/admin/Controls/controls.module.css';
 }
 
 /** The upload pop-up holds a whole form: wider, and it scrolls inside a short window. */
@@ -272,12 +264,11 @@
 
 /** Delete reads as delete by its words; the red edge repeats it, never alone (1.4.1). */
 .dangerButton {
-  border: 2px solid var(--theme-error-500);
-  background: var(--theme-elevation-0);
-  color: var(--theme-text);
+  composes: danger from '@/admin/Controls/controls.module.css';
 }
 
 .button:disabled,
+.primary:disabled,
 .dangerButton:disabled {
   cursor: progress;
   opacity: 0.75;
@@ -299,8 +290,8 @@
 }
 
 .dialogTitle {
+  composes: heading from '@/admin/Controls/controls.module.css';
   margin-block: 0 12px;
-  font-size: 20px;
 }
 
 .dialogActions {

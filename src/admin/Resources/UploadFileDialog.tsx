@@ -40,7 +40,7 @@ export const UploadFileDialog = ({
     <>
       <button
         aria-haspopup="dialog"
-        className={styles.button}
+        className={styles.primary}
         id="library-upload"
         onClick={() => {
           setOpen(true)

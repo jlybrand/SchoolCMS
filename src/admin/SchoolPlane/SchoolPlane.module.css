@@ -9,20 +9,19 @@
 
 .view {
   max-inline-size: 44rem;
-  padding-block: 2rem 4rem;
+  padding-block: 1.5rem 4rem;
   color: var(--theme-text);
   line-height: 1.5;
 }
 
 .title {
+  composes: title from '@/admin/Controls/controls.module.css';
   margin-block: 0 1.5rem;
-  font-size: 2rem;
-  line-height: 1.2;
 }
 
 .subtitle {
+  composes: heading from '@/admin/Controls/controls.module.css';
   margin-block: 2.5rem 1rem;
-  font-size: 1.25rem;
 }
 
 .back {
@@ -78,7 +77,6 @@
 }
 
 .task:focus-visible,
-.button:focus-visible,
 .input:focus-visible {
   outline: 3px solid var(--theme-text);
   outline-offset: 2px;
@@ -217,16 +215,8 @@
 }
 
 .button {
+  composes: primary from '@/admin/Controls/controls.module.css';
   justify-self: start;
-  padding-block: 0.75rem;
-  padding-inline: 1.5rem;
-  border: 0;
-  border-radius: 4px;
-  background: var(--theme-elevation-800);
-  color: var(--theme-elevation-0);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .button:disabled {

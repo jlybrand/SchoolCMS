@@ -272,7 +272,7 @@ const DetailsForm = ({ file, onSaved }: { file: LibraryFile; onSaved: () => void
             {message.text}
           </p>
         ) : null}
-        <button className={styles.button} disabled={busy} type="submit">
+        <button className={styles.primary} disabled={busy} type="submit">
           {busy ? 'Saving…' : 'Save'}
         </button>
       </form>
