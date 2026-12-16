@@ -102,36 +102,44 @@ adminTest.describe('the district’s side navigation', () => {
       'Posts',
       'Events',
       'Alerts',
-      'Users',
       'Files',
+      'Administration',
     ])
     await expect(page.locator('#nav-approvals')).toHaveAttribute('href', '/admin/approvals')
-    // Translations and Languages under Administration, in the fold (Jason, 2026-12-09).
-    const fold = page.locator('#nav-everything-else')
-    await expect(fold.locator('#nav-translation-overrides')).toHaveText('Translations')
-    await expect(fold.locator('#nav-global-languages')).toHaveText('Languages')
     // Files asks for the site first, as Pages does.
     await expect(page.locator('#nav-file-library')).toHaveAttribute('aria-controls', 'site-flyout')
     // Payload's own groups are drawn once, inside the fold, and nowhere else.
-    await expect(page.locator('#nav-tenants')).toHaveCount(1)
-    await expect(page.locator('#nav-everything-else #nav-tenants')).toHaveCount(1)
+    await expect(page.locator('#nav-people')).toHaveCount(1)
+    await expect(page.locator('#nav-everything-else #nav-people')).toHaveCount(1)
     // ...less what the menu above already opens: nothing is listed twice (Jason, 2026-12-01).
-    for (const slug of ['pages', 'posts', 'events', 'alerts', 'users', 'resources'])
+    for (const slug of [
+      'pages',
+      'posts',
+      'events',
+      'alerts',
+      'resources',
+      // Administration's (Jason, 2026-12-16).
+      'users',
+      'tenants',
+      'audit-events',
+      'translation-overrides',
+      'global-languages',
+    ])
       await expect(page.locator(`#nav-${slug}`), slug).toHaveCount(0)
 
     await setFold(page, false)
-    await expect(page.locator('#nav-tenants')).toBeHidden()
+    await expect(page.locator('#nav-people')).toBeHidden()
     await setFold(page, true)
-    await expect(page.locator('#nav-tenants')).toBeVisible()
+    await expect(page.locator('#nav-people')).toBeVisible()
 
     // Remembered: still open on the next screen.
     await page.reload()
     await showNav(page)
-    await expect(page.locator('#nav-tenants')).toBeVisible()
+    await expect(page.locator('#nav-people')).toBeVisible()
     await setFold(page, false)
     await page.reload()
     await showNav(page)
-    await expect(page.locator('#nav-tenants')).toBeHidden()
+    await expect(page.locator('#nav-people')).toBeHidden()
   })
 
   adminTest(
@@ -268,9 +276,26 @@ adminTest.describe('the district’s side navigation', () => {
         await expect(page.getByRole('dialog', { name: 'Page settings' })).toBeHidden()
         await expect(panel).toBeVisible()
 
-        // Shut, and opened again beside the page: straight to its site.
-        await panel.getByRole('button', { name: 'Close' }).click()
+        // Hidden, and brought back by the tab at its edge (Jason, 2026-12-16): straight to its site.
+        await panel.getByRole('button', { name: 'Hide' }).click()
         await expect(panel).toBeHidden()
+        const show = page.getByRole('button', { name: 'Show Pages' })
+        await expect(show).toBeFocused()
+        expect(await blockingViolations(page)).toEqual([])
+        await expect(show).toHaveCSS('font-size', '16px')
+        // At the menu's edge, in the screen's margin: it covers none of the page's form.
+        const tab = (await show.boundingBox())!
+        const menu = (await page.locator('aside.nav').boundingBox())!
+        expect(Math.abs(tab.x - (menu.x + menu.width))).toBeLessThanOrEqual(1)
+        const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+        expect(tab.x + tab.width).toBeLessThanOrEqual(heading.x)
+        await show.click()
+        await expect(panel).toBeVisible()
+        await expect(show).toHaveCount(0)
+        await expect(link).toHaveAttribute('aria-current', 'page', { timeout: 20_000 })
+        // Escape hides it too, and the menu opens it as before.
+        await page.keyboard.press('Escape')
+        await expect(show).toBeFocused()
         await page.reload()
         await showNav(page)
         await page.locator('#nav-menu-pages').click()
@@ -426,6 +451,92 @@ adminTest.describe('the district’s side navigation', () => {
     },
   )
 
+  adminTest(
+    `@a11y Administration: every district setting on one screen, each with a way back (Jason, 2026-12-16)`,
+    async ({ page }) => {
+      adminTest.setTimeout(120_000)
+      await page.goto('/admin')
+      await showNav(page)
+      const item = page.locator('#nav-menu-administration')
+      await item.click()
+      await expect(page).toHaveURL(/\/admin\/administration$/, { timeout: 20_000 })
+      const screen = page.locator('#administration')
+      await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Administration')
+      await expect(item).toHaveAttribute('aria-current', 'page')
+      await expect(screen.getByRole('heading', { level: 2 })).toHaveText([
+        'People',
+        'Sites',
+        'Languages',
+        'Meetings',
+        'Records',
+      ])
+      await expect(page.locator('#all-settings')).toHaveCount(0)
+      await expect(page).toHaveTitle(/\S/)
+      expect(await blockingViolations(page)).toEqual([])
+      expect(await smallestText(page, '#administration')).toBeGreaterThanOrEqual(16)
+
+      const trail = page.locator('.step-nav')
+      for (const [name, address] of [
+        ['Users', /\/admin\/collections\/users(\?|$)/],
+        ['Sites', /\/admin\/collections\/tenants(\?|$)/],
+        ['Languages', /\/admin\/globals\/languages$/],
+        ['Translations', /\/admin\/translations$/],
+        ['Words to keep in English', /\/admin\/collections\/glossary-terms(\?|$)/],
+        ['Meeting reminders', /\/admin\/globals\/meeting-reminders$/],
+        ['Meeting types', /\/admin\/collections\/meeting-types(\?|$)/],
+        ['Activity log', /\/admin\/collections\/audit-events(\?|$)/],
+      ] as const) {
+        await screen.getByRole('link', { name: new RegExp(`^${name}`) }).click()
+        await expect(page).toHaveURL(address, { timeout: 20_000 })
+        await expect(
+          page.getByRole('heading', { level: 1, name: new RegExp(`^${name}`) }),
+        ).toBeVisible({
+          timeout: 20_000,
+        })
+        await expect(trail).toContainText('Administration')
+        await expect(trail).toContainText(name)
+        // Back to them all, to choose the next.
+        await page.locator('#all-settings').click()
+        await expect(screen).toBeVisible({ timeout: 20_000 })
+      }
+
+      // One person: the way back is there too, and gone on a screen that is not a setting.
+      await screen.getByRole('link', { name: /^Users/ }).click()
+      await page.locator('tbody tr a').first().click()
+      await expect(page).toHaveURL(/\/admin\/collections\/users\/\d+$/, { timeout: 20_000 })
+      await expect(trail).toContainText('Administration')
+      await expect(page.locator('#all-settings')).toBeVisible()
+      await page.locator('#nav-approvals').click()
+      await expect(page).toHaveURL(/\/admin\/approvals$/, { timeout: 20_000 })
+      await expect(page.locator('#all-settings')).toHaveCount(0)
+      await expect(page.locator('.app-header')).not.toContainText('Administration')
+    },
+  )
+
+  adminTest('on a phone, the page chosen shows, not the list over it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/admin')
+    const pages = page.locator('#nav-menu-pages')
+    // The menu button a phone has is the header's.
+    await expect(async () => {
+      if (
+        !(await pages.click({ trial: true, timeout: 1_000 }).then(
+          () => true,
+          () => false,
+        ))
+      )
+        await page.locator('.app-header__mobile-nav-toggler').click({ timeout: 2_000 })
+      await pages.click({ trial: true, timeout: 1_000 })
+    }).toPass({ timeout: 20_000 })
+    await pages.click()
+    const panel = page.locator('#site-flyout')
+    await panel.getByRole('button', { name: 'School A', exact: true }).click()
+    await panel.getByRole('link', { name: /^About Our School/ }).click()
+    await expect(page).toHaveURL(/\/admin\/collections\/pages\/\d+$/, { timeout: 20_000 })
+    await expect(panel).toBeHidden()
+    await expect(page.locator('#field-title, .doc-header__title').first()).toBeVisible()
+  })
+
   adminTest(`@a11y Events opens on every calendar, by site`, async ({ page }) => {
     await page.goto('/admin')
     await showNav(page)
@@ -461,6 +572,11 @@ adminTest.describe('the district’s side navigation', () => {
 
 schoolTest.describe('a school manager’s side navigation — the same workflow', () => {
   schoolTest.skip(credentials === null, SKIP)
+
+  schoolTest('Administration is the district’s: sent home', async ({ page }) => {
+    await page.goto('/admin/administration')
+    await expect(page).toHaveURL(/\/admin\/?$/, { timeout: 20_000 })
+  })
 
   schoolTest('their menu, and nothing else', async ({ page }) => {
     await page.goto('/admin')

@@ -122,7 +122,7 @@ adminTest.describe('the district’s start screen', () => {
 
         // The district's colors: the side menu on primary, its current item in secondary.
         await page.goto('/admin/collections/users')
-        const current = page.locator('#nav-menu-users')
+        const current = page.locator('#nav-menu-administration')
         await expect(current).toHaveAttribute('aria-current', 'page', { timeout: 20_000 })
         await expect(current).toHaveCSS('color', SECONDARY)
         await expect(page.locator('.nav')).toHaveCSS('background-color', PRIMARY)

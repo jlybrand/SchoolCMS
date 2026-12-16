@@ -16,6 +16,9 @@ import { refuseDeletingSiteWithContent } from '@/collections/hooks/tenant-delete
  */
 export const Tenants: CollectionConfig = {
   slug: 'tenants',
+  // "Sites" to the people who use it (2026-12-16); the API keeps its names.
+  labels: { singular: 'Site', plural: 'Sites' },
+  graphQL: { singularName: 'Tenant', pluralName: 'Tenants' },
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'hostname', 'type', 'status'],

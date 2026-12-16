@@ -1,0 +1,129 @@
+/**
+ * The Administration screen, and the way back to it (Jason, 2026-12-16). Payload's theme variables, not DD2
+ * tokens; 16px and up; logical properties only (CLAUDE.md rule 5).
+ */
+
+.view {
+  padding-block: 1.5rem 4rem;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--theme-text);
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.intro {
+  margin-block: 0.25rem 0;
+  color: var(--theme-elevation-800);
+}
+
+.group {
+  margin-block: 2rem 0.75rem;
+  font-size: 1.25rem;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole card is the link: one target, one name made of its two lines. */
+.setting {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding-block: 1rem;
+  padding-inline: 1.25rem;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 4px;
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+  text-decoration: none;
+}
+
+.setting:hover {
+  border-color: var(--theme-elevation-800);
+}
+
+.setting:focus-visible,
+.back:focus-visible {
+  outline: 3px solid var(--theme-text);
+  outline-offset: 2px;
+}
+
+/* The icon, white on its group's color. */
+.icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 8px;
+  color: var(--admin-brand-contrast);
+}
+
+.icon[data-tone='people'] {
+  background: var(--admin-tone-people);
+}
+
+.icon[data-tone='sites'] {
+  background: var(--admin-tone-sites);
+}
+
+.icon[data-tone='languages'] {
+  background: var(--admin-tone-languages);
+}
+
+.icon[data-tone='meetings'] {
+  background: var(--admin-tone-meetings);
+}
+
+.icon[data-tone='records'] {
+  background: var(--admin-tone-records);
+}
+
+.name {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.note {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--theme-elevation-800);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--theme-text);
+}
+
+.arrow:dir(rtl) {
+  rotate: 180deg;
+}
+
+/* No room in a phone's top bar: the breadcrumb's "Administration", beside it, goes to the same place. */
+@media (max-width: 768px) {
+  :global(.app-header) .back {
+    display: none;
+  }
+}

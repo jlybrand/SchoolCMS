@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { ADMIN_SETTINGS } from '@/admin/Administration/administration'
 import {
   DISTRICT_MENU,
   SCHOOL_MENU,
@@ -23,26 +24,20 @@ describe('DISTRICT_MENU', () => {
       'Posts',
       'Events',
       'Alerts',
-      'Users',
       'Files',
+      'Administration',
     ])
   })
 
-  /**
-   * Jason, 2026-12-09: Translations and Languages belong under Administration, in "Everything
-   * else" with Users and the activity log — not in the short menu of actions.
-   */
-  it('Translations and Languages are under Administration, not in the menu', () => {
-    expect(DISTRICT_MENU.map((i) => i.label)).not.toContain('Translations')
-    expect(DISTRICT_MENU.map((i) => i.label)).not.toContain('Languages')
+  /** Jason, 2026-12-16: every district setting is in Administration, so the fold lists none of them. */
+  it('Administration covers its settings: none is listed apart', () => {
     const admin = {
       label: 'Administration',
-      entities: [
-        { slug: 'translation-overrides', label: 'Translations', type: 'collections' as const },
-        { slug: 'languages', label: 'Languages', type: 'globals' as const },
-      ],
+      entities: ADMIN_SETTINGS.map(({ slug, label }) => ({ slug, label, type: 'collections' })),
     }
-    expect(everythingElse([admin], DISTRICT_MENU)).toEqual([admin])
+    expect(everythingElse([admin], DISTRICT_MENU)).toEqual([])
+    for (const path of ['/admin/administration', '/admin/translations'])
+      expect(isCurrent(item(DISTRICT_MENU, 'Administration'), path)).toBe(true)
   })
 
   it('Pages, Posts, Events and Files open the panel beside the menu', () => {
@@ -88,7 +83,9 @@ describe('isCurrent', () => {
   })
 
   it('a document under a collection’s list', () => {
-    expect(isCurrent(item(DISTRICT_MENU, 'Users'), '/admin/collections/users/4')).toBe(true)
+    expect(isCurrent(item(DISTRICT_MENU, 'Administration'), '/admin/collections/users/4')).toBe(
+      true,
+    )
   })
 
   it('a page’s form counts as Pages', () => {
@@ -125,7 +122,6 @@ describe('everythingElse — the fold lists only what the menu does not', () => 
 
   it('drops each collection the district’s menu already opens (Jason, 2026-12-01)', () => {
     expect(slugs(everythingElse(groups, DISTRICT_MENU))).toEqual([
-      ['Administration', ['tenants', 'audit-events']],
       ['Content', ['calendars']],
       ['Site', ['navigation', 'resource-folders']],
       ['Staff directory', ['people']],

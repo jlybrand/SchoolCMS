@@ -65,6 +65,7 @@ import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from 
 import { ActionNav as ActionNav_1e94fba63d1eead46b8c957d1c778aba } from '../../../admin/Nav/ActionNav'
 import { PlatformMark as PlatformMark_8ed80ef07fae18acb67af5f931aaa4b7 } from '../../../admin/Brand/PlatformGraphics'
 import { PlatformLogo as PlatformLogo_8ed80ef07fae18acb67af5f931aaa4b7 } from '../../../admin/Brand/PlatformGraphics'
+import { AllSettings as AllSettings_468ce9e3856cd8adb2b3258703056f5c } from '../../../admin/Administration/AllSettings'
 import { GlobalViewRedirect as GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { EverythingElse as EverythingElse_d97dcc25d25e07eb77463561f152b7b8 } from '../../../admin/Nav/EverythingElse'
 import { DistrictDashboard as DistrictDashboard_edc4519ec276aaac7e06cda8a41f999e } from '../../../admin/Dashboard/DistrictDashboard'
@@ -89,6 +90,7 @@ import { NewEventView as NewEventView_2bf2c031e47ebf55ba21b803e08fdd96 } from '.
 import { UploadFileView as UploadFileView_b874b44d70a837a4c4c39977426847f4 } from '../../../admin/SchoolPlane/UploadFileView'
 import { ReplaceFileView as ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2 } from '../../../admin/SchoolPlane/ReplaceFileView'
 import { FileLibraryView as FileLibraryView_abd7db7d83f01cafd93c729291562fd6 } from '../../../admin/Resources/FileLibraryView'
+import { AdministrationView as AdministrationView_a0448b3b47a77d118f8649eeff020dfe } from '../../../admin/Administration/AdministrationView'
 import { ChooseSiteView as ChooseSiteView_a0746f25962cc2a28e612f8a3cbd6688 } from '../../../admin/SiteRecords/ChooseSiteView'
 import { TranslationsView as TranslationsView_41df9f0624f2151b29cf4e8e0f13afea } from '../../../admin/Translations/TranslationsView'
 import { ApprovalsView as ApprovalsView_24670674c7de4661a804a1c4ad51ba6b } from '../../../admin/Approvals/ApprovalsView'
@@ -163,6 +165,7 @@ export const importMap = {
   "/admin/Nav/ActionNav#ActionNav": ActionNav_1e94fba63d1eead46b8c957d1c778aba,
   "/admin/Brand/PlatformGraphics#PlatformMark": PlatformMark_8ed80ef07fae18acb67af5f931aaa4b7,
   "/admin/Brand/PlatformGraphics#PlatformLogo": PlatformLogo_8ed80ef07fae18acb67af5f931aaa4b7,
+  "/admin/Administration/AllSettings#AllSettings": AllSettings_468ce9e3856cd8adb2b3258703056f5c,
   "@payloadcms/plugin-multi-tenant/rsc#GlobalViewRedirect": GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62,
   "/admin/Nav/EverythingElse#EverythingElse": EverythingElse_d97dcc25d25e07eb77463561f152b7b8,
   "/admin/Dashboard/DistrictDashboard#DistrictDashboard": DistrictDashboard_edc4519ec276aaac7e06cda8a41f999e,
@@ -187,6 +190,7 @@ export const importMap = {
   "/admin/SchoolPlane/UploadFileView#UploadFileView": UploadFileView_b874b44d70a837a4c4c39977426847f4,
   "/admin/SchoolPlane/ReplaceFileView#ReplaceFileView": ReplaceFileView_f11d8877f95fcee9b980bc70b0de0bc2,
   "/admin/Resources/FileLibraryView#FileLibraryView": FileLibraryView_abd7db7d83f01cafd93c729291562fd6,
+  "/admin/Administration/AdministrationView#AdministrationView": AdministrationView_a0448b3b47a77d118f8649eeff020dfe,
   "/admin/SiteRecords/ChooseSiteView#ChooseSiteView": ChooseSiteView_a0746f25962cc2a28e612f8a3cbd6688,
   "/admin/Translations/TranslationsView#TranslationsView": TranslationsView_41df9f0624f2151b29cf4e8e0f13afea,
   "/admin/Approvals/ApprovalsView#ApprovalsView": ApprovalsView_24670674c7de4661a804a1c4ad51ba6b,

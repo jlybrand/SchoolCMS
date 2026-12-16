@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 
+import { AllSettings } from '@/admin/Administration/AllSettings'
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { getDocumentSentences, getSiteSentences } from '@/content/translation-screen'
@@ -65,6 +66,7 @@ export const TranslationsView = async (props: AdminViewServerProps) => {
     props,
     <Gutter>
       <div className={styles.view} id="translations">
+        <AllSettings />
         <h1 className={styles.title}>
           Translations
           <span className={styles.of}>

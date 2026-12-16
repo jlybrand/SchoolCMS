@@ -3,7 +3,7 @@
 import { useNav } from '@payloadcms/ui'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
 import { LIBRARY_PATH } from '@/admin/Resources/file-library'
@@ -20,6 +20,8 @@ import styles from './Nav.module.css'
 import { SiteFlyout, type Plane } from './SiteFlyout'
 
 const PANEL = 'site-flyout'
+/** The tab that brings a hidden panel back. */
+const SHOW = 'panel-show'
 const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
 
 /**
@@ -38,7 +40,9 @@ const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
  * are worked on. Files the same (Jason, 2026-12-07): All Files or a folder opens on the library
  * screen, the folders beside it. And Pages (Jason, 2026-12-16): a page's form, the site's pages beside
  * it. Docked, a click on the screen does not shut it (nothing is
- * covered); Escape, Close and the menu button still do, and leaving that screen does.
+ * covered); Escape, Hide and the menu button still do, and leaving that screen does. Beside its own
+ * screen the panel says HIDE, not Close, and a tab at the edge, "Show Pages", brings it back (Jason,
+ * 2026-12-16); the tab is there too when such a screen is opened with no panel.
  *
  * The panel is PORTALLED to `<body>`: inside Payload's nav it would share the nav's stacking
  * context (and its `opacity: 0` while closed) and sit under the page. It starts at the nav's
@@ -50,6 +54,9 @@ const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
 /** The Posts screen — where a chosen board's posts open, the panel docked beside them. */
 const POSTS_SCREEN = '/admin/collections/posts'
 /** Posts docks beside the Posts screen, Files beside the library, Pages beside any page's form. */
+/** Where the panel is the whole width, so it cannot sit beside anything. */
+const onPhone = (): boolean => window.matchMedia('(max-width: 768px)').matches
+
 const docksHere = (kind: PanelKind | null, pathname: string): boolean =>
   (kind === 'boards' && pathname === POSTS_SCREEN) ||
   (kind === 'files' && pathname === LIBRARY_PATH) ||
@@ -62,6 +69,10 @@ const docksHere = (kind: PanelKind | null, pathname: string): boolean =>
  * cleared whenever the panel shuts.
  */
 let carried: PanelKind | null = null
+
+const noSubscription = () => () => undefined
+const inBrowser = () => true
+const onServer = () => false
 
 export const ActionMenuLinks = ({
   plane,
@@ -90,17 +101,33 @@ export const ActionMenuLinks = ({
   const { navOpen } = useNav()
   const menu = plane === 'district' ? DISTRICT_MENU : SCHOOL_MENU
 
-  const open = useCallback((next: PanelKind, folders = false) => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setAtFolders(folders)
-    setKind(next)
-  }, [])
+  /** Beside its own screen it opens docked; anywhere else over the screen, until something is chosen. */
+  const open = useCallback(
+    (next: PanelKind, folders = false) => {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      setAtFolders(folders)
+      setKind(next)
+      setDocked(docksHere(next, pathname) && !onPhone())
+    },
+    [pathname],
+  )
   const close = useCallback((giveFocusBack: boolean) => {
     carried = null
     setKind(null)
     setDocked(false)
     if (giveFocusBack) opener.current?.focus()
   }, [])
+  /** "Hide", while docked: focus goes to the tab that brings it back. */
+  const hidden = useRef(false)
+  const hide = useCallback(() => {
+    hidden.current = true
+    close(false)
+  }, [close])
+  useEffect(() => {
+    if (kind !== null || !hidden.current) return
+    hidden.current = false
+    document.getElementById(SHOW)?.focus()
+  }, [kind])
 
   // Docked beside its screen; leaving that screen (a post's form, another menu item) shuts it.
   // Adjusted as the address changes, while rendering — React's pattern for state that follows a
@@ -114,6 +141,10 @@ export const ActionMenuLinks = ({
     }
   }
   const isDocked = docked && docksHere(kind, pathname)
+  /** The menu item whose panel belongs beside this screen. */
+  const beside = menu.find((item) => docksHere(item.panel ?? null, pathname))
+  /** `document` exists only in the browser; the first render is the server's. */
+  const mounted = useSyncExternalStore(noSubscription, inBrowser, onServer)
   // Shut, however it shut: nothing to carry to the next menu.
   useEffect(() => {
     if (kind === null) carried = null
@@ -149,7 +180,10 @@ export const ActionMenuLinks = ({
       // it, or it has just closed and said so.
       if (event.defaultPrevented || panel.current?.closest('[inert]')) return
       // An open dialog in the panel takes its own Escape; the panel stays.
-      if (event.key === 'Escape' && !panel.current?.querySelector('dialog[open]')) close(true)
+      if (event.key === 'Escape' && !panel.current?.querySelector('dialog[open]')) {
+        if (isDocked) hide()
+        else close(true)
+      }
     }
     const onPointer = (event: PointerEvent) => {
       const at = event.target as Node
@@ -162,7 +196,7 @@ export const ActionMenuLinks = ({
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onPointer)
     }
-  }, [kind, close, isDocked])
+  }, [kind, close, hide, isDocked])
 
   return (
     <>
@@ -203,6 +237,22 @@ export const ActionMenuLinks = ({
         })}
       </ul>
 
+      {/* Hidden, or not opened yet, beside a screen it belongs to: a tab at its edge brings it. */}
+      {mounted && kind === null && beside?.panel
+        ? createPortal(
+            <button
+              className={styles.show}
+              data-beside-nav={navOpen}
+              id={SHOW}
+              onClick={() => beside.panel && open(beside.panel)}
+              type="button"
+            >
+              <span className={styles.showLabel}>Show {beside.label}</span>
+            </button>,
+            document.body,
+          )
+        : null}
+
       {kind === null
         ? null
         : createPortal(
@@ -224,9 +274,12 @@ export const ActionMenuLinks = ({
                 key={`${kind}${atFolders ? '-folders' : ''}`}
                 kind={kind}
                 startAtFolders={atFolders}
-                onClose={() => close(true)}
+                docked={isDocked}
+                onClose={() => (isDocked ? hide() : close(true))}
                 onLeave={() => close(false)}
                 onStay={() => {
+                  // On a phone the panel is the whole width: staying would hide what was chosen.
+                  if (onPhone()) return close(false)
                   carried = kind
                   setDocked(true)
                 }}

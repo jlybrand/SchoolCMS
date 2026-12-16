@@ -164,7 +164,7 @@ test.describe('exit clause 3 — search returns scoped, accessible results', () 
       expect(await blockingViolations(page)).toEqual([])
 
       // Every site, from that other school: there, labelled with its site.
-      await page.getByRole('link', { name: 'Search all DD2 sites' }).click()
+      await page.getByRole('link', { name: 'Search all DDTwo sites' }).click()
       const result = page.getByRole('listitem').filter({ hasText: `Exit check ${word}` })
       await expect(result).toContainText('Page · School B Elementary')
       await expect(result.getByRole('link')).toHaveAttribute('href', /b\.localhost.*\/exit-/)

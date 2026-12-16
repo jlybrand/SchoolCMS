@@ -1,3 +1,5 @@
+import { ADMIN_SETTINGS, ADMINISTRATION_PATH } from '@/admin/Administration/administration'
+
 /**
  * The short menus of actions at the top of the side navigation (Jason, 2026-11-13; scope settled
  * 2026-11-18) — PURE. Verbs, not collections: Payload's collection list is folded under
@@ -67,6 +69,16 @@ const FILES: MenuItem = {
   collection: 'resources',
 }
 
+/** The district's settings, all on one screen (Jason, 2026-12-16); Users is one of them. */
+const ADMINISTRATION_ITEM: MenuItem = {
+  id: 'nav-menu-administration',
+  label: 'Administration',
+  href: ADMINISTRATION_PATH,
+  also: ADMIN_SETTINGS.flatMap(({ href, also }) => [href, ...(also ? [also] : [])]),
+  collection: 'users',
+  covers: ADMIN_SETTINGS.map(({ slug }) => slug),
+}
+
 export const DISTRICT_MENU: readonly MenuItem[] = [
   { id: 'nav-approvals', label: 'Approvals', href: '/admin/approvals' },
   PAGES,
@@ -78,8 +90,8 @@ export const DISTRICT_MENU: readonly MenuItem[] = [
     href: '/admin/collections/alerts',
     collection: 'alerts',
   },
-  { id: 'nav-menu-users', label: 'Users', href: '/admin/collections/users', collection: 'users' },
   FILES,
+  ADMINISTRATION_ITEM,
 ]
 
 export const SCHOOL_MENU: readonly MenuItem[] = [PAGES, ANNOUNCEMENTS, EVENTS, FILES]
