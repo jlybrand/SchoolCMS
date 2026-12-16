@@ -7,11 +7,11 @@ import {
   tenantIdsFor,
 } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
+import { sicMeetings } from '@/collections/sic-papers'
 import { alertRecipients } from '@/lib/district-digest'
 import {
   districtWaitingEmail,
   isReminderTime,
-  paperState,
   reminderDays,
   reminderEmail,
   remindersDue,
@@ -20,7 +20,6 @@ import {
 } from '@/lib/meeting-reminders'
 import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
 import type { Email } from '@/lib/review-emails'
-import { formsTurnedOn } from '@/lib/school-forms'
 
 /**
  * Emails about missing SIC agendas and minutes (Jason, 2026-12-16), as a task on Payload's jobs queue.
@@ -28,12 +27,9 @@ import { formsTurnedOn } from '@/lib/school-forms'
  * never retried — all for the reasons `src/jobs/district-digest.ts` gives. What is due is
  * `src/lib/meeting-reminders.ts`.
  *
- * Only for an active school with the Meetings form on: with it off, nobody there can add an agenda.
  * Reads as the platform; there is no user in a job.
  */
 export const MEETING_REMINDERS_TASK = 'meetingReminders'
-
-type Row = Record<string, unknown>
 
 export const runMeetingReminders = async (req: PayloadRequest, at: Date): Promise<void> => {
   if (!isReminderTime(at, DISTRICT_TIME_ZONE)) return
@@ -47,59 +43,15 @@ export const runMeetingReminders = async (req: PayloadRequest, at: Date): Promis
     req,
   })
   const days = reminderDays(rules)
-  const { from, to } = reminderWindow(at, days)
-  const { docs: meetings } = await payload.find({
-    collection: 'meetings',
-    where: {
-      and: [
-        { type: { equals: 'sic' } },
-        { date: { greater_than_equal: from } },
-        { date: { less_than_equal: to } },
-      ],
-    },
-    sort: 'date',
-    ...all,
-  })
-  if (meetings.length === 0) return
-
-  const ofMeetings = { meeting: { in: meetings.map((meeting) => meeting.id) } }
-  const [live, latest] = await Promise.all([
-    payload.find({
-      collection: 'meeting-papers',
-      where: { and: [ofMeetings, { _status: { equals: 'published' } }] },
-      ...all,
-    }),
-    payload.find({ collection: 'meeting-papers', where: ofMeetings, draft: true, ...all }),
-  ])
-  const byMeeting = (docs: readonly unknown[]) =>
-    new Map(docs.map((doc) => [relationshipIdOf((doc as Row).meeting as never), doc] as const))
-  const [liveOf, latestOf] = [byMeeting(live.docs), byMeeting(latest.docs)]
-
-  const due = meetings.flatMap((meeting) => {
-    const school = relationshipIdOf(meeting.tenant as never)
-    if (school === null) return []
-    const state = (paper: 'agenda' | 'minutes') =>
-      paperState(paper, liveOf.get(String(meeting.id)), latestOf.get(String(meeting.id)))
-    return remindersDue({
-      at,
-      date: meeting.date,
-      agenda: state('agenda'),
-      minutes: state('minutes'),
-      days,
-    }).map((reminder) => ({ ...reminder, school, meetingDate: meeting.date }))
-  })
+  const meetings = await sicMeetings(payload, { ...reminderWindow(at, days), req })
+  const due = meetings.flatMap((meeting) =>
+    remindersDue({ at, days, ...meeting }).map((reminder) => ({ ...reminder, meeting })),
+  )
   if (due.length === 0) return
 
-  const ids = [...new Set(due.map(({ school }) => school))]
-  const ofSchools = { tenant: { in: ids } }
-  const [schools, settings, contacts, managers] = await Promise.all([
-    payload.find({
-      collection: 'tenants',
-      where: { and: [{ id: { in: ids } }, { status: { equals: 'active' } }] },
-      ...all,
-    }),
-    payload.find({ collection: 'settings', where: ofSchools, ...all }),
-    payload.find({ collection: 'meeting-contacts', where: ofSchools, ...all }),
+  const ids = [...new Set(due.map(({ meeting }) => meeting.school))]
+  const [contacts, managers] = await Promise.all([
+    payload.find({ collection: 'meeting-contacts', where: { tenant: { in: ids } }, ...all }),
     payload.find({
       collection: 'users',
       where: {
@@ -108,16 +60,6 @@ export const runMeetingReminders = async (req: PayloadRequest, at: Date): Promis
       ...all,
     }),
   ])
-  const formOn = new Set(
-    settings.docs
-      .filter((row) => formsTurnedOn(row).has('meetings'))
-      .map((row) => relationshipIdOf(row.tenant as never)),
-  )
-  const names = new Map(
-    schools.docs
-      .filter(({ id }) => formOn.has(String(id)))
-      .map(({ id, name }) => [String(id), name] as const),
-  )
 
   /** Who hears for a school, today: a manager who has since left is no longer its contact. */
   const contactOf = (school: string): { to: string[]; hasAccount: boolean } => {
@@ -174,9 +116,8 @@ export const runMeetingReminders = async (req: PayloadRequest, at: Date): Promis
   const admin = `${(process.env.NEXT_PUBLIC_SERVER_URL ?? '').replace(/\/$/, '')}/admin`
   const district = due.some(({ step }) => step === 'late') ? await districtTo() : []
   const waiting: WaitingPaper[] = []
-  for (const { school, paper, step, state, meetingDate } of due) {
-    const name = names.get(school)
-    if (name === undefined) continue
+  for (const { paper, step, state, meeting } of due) {
+    const { school, schoolName: name, date: meetingDate } = meeting
     // Sent, and waiting on the district: the school has done its part.
     if (state !== 'missing') {
       waiting.push({ school: name, paper, meetingDate })

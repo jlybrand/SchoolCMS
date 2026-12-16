@@ -8,7 +8,7 @@ import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
 import { schoolTasksFor } from '@/lib/school-forms'
 
-import { formsOfSchool, listMySubmissions, schoolsOf } from './school-data'
+import { formsOfSchool, listMeetingNotes, listMySubmissions, schoolsOf } from './school-data'
 import { schoolEditPath, submissionStatus } from './school-plane'
 import styles from './SchoolPlane.module.css'
 
@@ -25,9 +25,10 @@ export const SchoolHome = async (props: DashboardViewServerProps) => {
   const { req } = props.initPageResult
   if (!sendsForApproval(req.user as AuthUser | null)) return <DefaultDashboard {...props} />
 
-  const [submissions, schools] = await Promise.all([
+  const [submissions, schools, notes] = await Promise.all([
     listMySubmissions(req),
     schoolsOf(req.payload, req.user as AuthUser | null),
+    listMeetingNotes(req),
   ])
   // A form's task only when the school's site has it on (Jason, 2026-12-10/11).
   const tasks = schoolTasksFor(await formsOfSchool(req.payload, schools[0]?.id))
@@ -37,6 +38,29 @@ export const SchoolHome = async (props: DashboardViewServerProps) => {
       <div className={styles.view} id="school-home">
         <BrandBand payload={req.payload} {...(schools[0] ? { school: schools[0] } : {})} />
         <h1 className={styles.title}>What would you like to do?</h1>
+
+        {/* An SIC agenda or minutes to add (Jason, 2026-12-16), on the days the emails go by. */}
+        {notes.length === 0 ? null : (
+          <>
+            <section aria-labelledby="home-attention" className={styles.attention}>
+              <h2 className={styles.attentionTitle} id="home-attention">
+                Needs attention
+              </h2>
+              <ul className={styles.rows}>
+                {notes.map((note) => (
+                  <li className={styles.row} key={note.id}>
+                    {/* Not prefetched: opening it makes its papers the first time. */}
+                    <Link href={`/admin/meeting-papers?meeting=${note.id}`} prefetch={false}>
+                      SIC meeting, {note.day}
+                    </Link>
+                    <span className={styles.state}>{note.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <h2 className={styles.visuallyHidden}>Tasks</h2>
+          </>
+        )}
 
         <ul className={styles.tasks}>
           {tasks.map((task) => (

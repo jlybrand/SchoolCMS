@@ -349,6 +349,49 @@ schoolTest.describe.serial('Update meetings — a school manager', () => {
       await expect(page.getByLabel('Email', { exact: true })).toHaveValue('pat@example.org')
     },
   )
+
+  schoolTest(
+    '@a11y a late agenda is on the school’s home, and on the district’s dashboard (2026-12-16)',
+    async ({ page, baseURL, browser }) => {
+      await clear(baseURL)
+      await setForm(baseURL, 'meetings', true)
+      const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10)
+      await asDistrict(baseURL, async (district) => {
+        const tenant = await tenantIdFor(district, SCHOOL_HOSTNAME)
+        const res = await district.post('/api/meetings', {
+          data: { tenant, type: 'sic', date: `${twoDaysAgo}T12:00:00.000Z` },
+        })
+        expect(res.ok(), await res.text()).toBe(true)
+      })
+      await page.goto('/admin')
+      const attention = page.getByRole('region', { name: 'Needs attention' })
+      await expect(attention).toContainText('Agenda late', { timeout: 30_000 })
+      await expectNoBlockingViolations(page, '#school-home')
+
+      const context = await browser.newContext({
+        ...(baseURL ? { baseURL } : {}),
+        storageState: ADMIN_STORAGE_STATE,
+      })
+      try {
+        const district = await context.newPage()
+        await district.goto('/admin')
+        const panel = district.locator('#meetings-panel')
+        await expect(panel).toContainText('Agenda late', { timeout: 30_000 })
+        await expectNoBlockingViolations(district, '#meetings-panel')
+        await district.goto('/admin/collections/meetings')
+        await expect(
+          district.locator('p').getByRole('link', { name: 'Meeting reminders' }),
+        ).toHaveAttribute('href', '/admin/globals/meeting-reminders')
+      } finally {
+        await context.close()
+      }
+
+      await attention.getByRole('link').click()
+      await expect(page).toHaveURL(/\/admin\/collections\/meeting-papers\/\d+$/, {
+        timeout: 30_000,
+      })
+    },
+  )
 })
 
 /** The district's own meetings (Jason, 2026-12-15): the same screen, with types only it has. */

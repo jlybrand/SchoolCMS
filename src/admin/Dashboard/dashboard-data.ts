@@ -1,6 +1,9 @@
 import type { Payload, PayloadRequest } from 'payload'
 
 import { relationshipIdOf } from '@/access/predicates'
+import { sicMeetings } from '@/collections/sic-papers'
+import { districtNote, notesWindow, reminderDays } from '@/lib/meeting-reminders'
+import { meetingDay } from '@/lib/meetings'
 import {
   CONTENT_ACTIONS,
   STALE_DAYS,
@@ -8,6 +11,7 @@ import {
   type FeedFailure,
   type KeyPage,
   UNCHECKED_SHOWN,
+  WAITING_KINDS,
 } from '@/lib/dashboard'
 import { DAY } from '@/lib/queue-age'
 
@@ -26,10 +30,10 @@ type Row = Record<string, unknown>
 
 const asUser = (user: User) => ({ user, overrideAccess: false, depth: 0 }) as const
 
-/** Everything waiting for approval, with when it was sent and which kind it is. */
+/** Everything waiting for approval, the school forms' included, with when it was sent and which kind it is. */
 export const findWaiting = async (payload: Payload, user: User) => {
   const reads = await Promise.all(
-    (['pages', 'posts'] as const).map((collection) =>
+    WAITING_KINDS.map((collection) =>
       payload.find({
         collection,
         ...asUser(user),
@@ -40,7 +44,7 @@ export const findWaiting = async (payload: Payload, user: User) => {
       }),
     ),
   )
-  return (['pages', 'posts'] as const).flatMap((collection, i) =>
+  return WAITING_KINDS.flatMap((collection, i) =>
     ((reads[i]?.docs ?? []) as Row[]).map((doc): Row => ({ ...doc, collection })),
   )
 }
@@ -221,4 +225,31 @@ export const findUncheckedDocuments = async (payload: Payload, user: User) => {
     select: { title: true, tenant: true, createdAt: true },
   })
   return { docs: docs as Row[], total: totalDocs }
+}
+
+/** How many the panel lists; the rest are counted. */
+export const LATE_MEETINGS_SHOWN = 10
+
+/**
+ * SIC meetings whose agenda or minutes are past their deadline this school year (Jason, 2026-12-16),
+ * oldest first: the ones the district was emailed about.
+ */
+export const findLateMeetings = async (payload: Payload, user: User, at = new Date()) => {
+  const days = reminderDays(
+    await payload.findGlobal({ slug: 'meeting-reminders', ...asUser(user) }),
+  )
+  const meetings = await sicMeetings(payload, { ...notesWindow(at, days), user })
+  return meetings.flatMap((meeting) => {
+    const note = districtNote({ at, days, ...meeting })
+    return note === null
+      ? []
+      : [
+          {
+            id: meeting.id,
+            school: meeting.schoolName,
+            day: meetingDay(meeting.date) ?? '',
+            ...note,
+          },
+        ]
+  })
 }

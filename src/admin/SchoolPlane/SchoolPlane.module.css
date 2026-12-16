@@ -42,6 +42,25 @@
   list-style: none;
 }
 
+/* An SIC agenda or minutes to add, over the tasks (Jason, 2026-12-16). Words say it; the edge is for the eye. */
+.attention {
+  margin-block-end: 1.5rem;
+  padding-block: 1rem 0.25rem;
+  padding-inline: 1.25rem;
+  border: 1px solid var(--theme-elevation-400);
+  border-inline-start: 4px solid var(--theme-warning-500);
+  border-radius: 4px;
+}
+
+.attention .row:last-child {
+  border-block-end: 0;
+}
+
+.attentionTitle {
+  margin-block: 0 0.25rem;
+  font-size: 1.25rem;
+}
+
 /** A whole card is the link: one target, one accessible name made of its two lines. */
 .task {
   display: block;

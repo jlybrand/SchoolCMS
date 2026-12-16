@@ -126,6 +126,23 @@ describe('findWaiting and findRecentActivity', () => {
     expect(waiting.find((w) => w.id === f.draftPageA)?.collection).toBe('pages')
   })
 
+  it('finds a school form’s, which the queue holds too (2026-12-16)', async () => {
+    const sent = await payload.create({
+      collection: 'school-leaders',
+      data: {
+        tenant: f.tenantA,
+        leaders: [{ name: 'New principal', title: 'principal' }],
+        reviewState: 'submitted',
+      } as never,
+      draft: true,
+      user: f.managerA,
+      overrideAccess: false,
+    })
+    const waiting = await findWaiting(payload, f.districtAdmin)
+    const form = waiting.find((w) => w.collection === 'school-leaders' && w.id === sent.id)
+    expect(form?.submittedAt).toEqual(expect.any(String))
+  })
+
   it('reads content actions only — the submit above, and no sign-ins', async () => {
     const events = await findRecentActivity(payload, f.districtAdmin, 50)
     expect(events.length).toBeGreaterThan(0)

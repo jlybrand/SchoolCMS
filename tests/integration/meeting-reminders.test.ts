@@ -1,6 +1,8 @@
 import { createLocalReq, type Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { findLateMeetings } from '@/admin/Dashboard/dashboard-data'
+import { listMeetingNotes } from '@/admin/SchoolPlane/school-data'
 import { runMeetingReminders } from '@/jobs/meeting-reminders'
 
 import { getTestPayload, isDenied, SEED_PASSWORD, seed, type Fixtures } from '../helpers/payload'
@@ -265,6 +267,53 @@ describe('who is emailed', () => {
     expect(send.mock.calls.map(([m]) => m.subject)).toContain(
       'Reminder: the SIC agenda for January 13, 2026',
     )
+  })
+})
+
+describe('the notes on both home screens (Jason, 2026-12-16)', () => {
+  const notes = async (user: unknown, at: Date) =>
+    (await listMeetingNotes(await createLocalReq({ user: user as never }, payload), at)).map(
+      ({ day, text }) => `${day}: ${text}`,
+    )
+
+  it('a school sees its own only; the district sees every school’s, once late', async () => {
+    await addMeeting(f.tenantA)
+    await addMeeting(f.tenantB)
+    expect(await notes(f.managerA, FIRST)).toEqual(['January 15, 2030: Agenda missing'])
+    expect(await findLateMeetings(payload, f.districtAdmin, FIRST)).toEqual([])
+    expect(await notes(f.managerA, AGENDA_LATE)).toEqual(['January 15, 2030: Agenda late'])
+    const late = await findLateMeetings(payload, f.districtAdmin, AGENDA_LATE)
+    expect(late.map((row) => `${row.school}: ${row.text}`).sort()).toEqual([
+      'School A: Agenda late',
+      'School B: Agenda late',
+    ])
+  })
+
+  it('nobody else sees one, and the district’s read refuses a school', async () => {
+    await addMeeting(f.tenantA)
+    for (const user of [undefined, f.managerB, f.noTenantManager])
+      expect(await notes(user, AGENDA_LATE).catch(() => [])).toEqual([])
+    expect(await isDenied(() => findLateMeetings(payload, f.managerA, AGENDA_LATE))).toBe(true)
+  })
+
+  it('goes once it is sent, and waits on the district’s instead', async () => {
+    const meeting = await addMeeting(f.tenantA)
+    await payload.create({
+      collection: 'meeting-papers',
+      data: {
+        tenant: f.tenantA,
+        meeting,
+        agenda: words('Budget'),
+        reviewState: 'submitted',
+      } as never,
+      draft: true,
+      user: f.managerA,
+      overrideAccess: false,
+    })
+    expect(await notes(f.managerA, AGENDA_LATE)).toEqual([])
+    expect(await findLateMeetings(payload, f.districtAdmin, AGENDA_LATE)).toMatchObject([
+      { text: 'Agenda waiting for your approval', waiting: true },
+    ])
   })
 })
 
