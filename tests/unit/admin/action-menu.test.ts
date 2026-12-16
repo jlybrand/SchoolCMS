@@ -25,6 +25,7 @@ describe('DISTRICT_MENU', () => {
       'Events',
       'Alerts',
       'Files',
+      'Site settings',
       'Administration',
     ])
   })
@@ -123,7 +124,7 @@ describe('everythingElse — the fold lists only what the menu does not', () => 
   it('drops each collection the district’s menu already opens (Jason, 2026-12-01)', () => {
     expect(slugs(everythingElse(groups, DISTRICT_MENU))).toEqual([
       ['Content', ['calendars']],
-      ['Site', ['navigation', 'resource-folders']],
+      ['Site', ['resource-folders']],
       ['Staff directory', ['people']],
     ])
   })

@@ -5,6 +5,7 @@ import type { AuthUser } from '@/access/types'
 import { schoolsOf } from '@/admin/SchoolPlane/school-data'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { siteChoices } from '@/admin/SitePages/site-pages'
+import { pickedSite } from '@/admin/SitePicker/server'
 
 import { ActionMenuLinks } from './ActionMenuLinks'
 
@@ -35,7 +36,8 @@ export const ActionMenu = async ({
       pagination: false,
       select: { name: true, type: true },
     })
-    return <ActionMenuLinks plane="district" sites={siteChoices(tenants.docs)} />
+    const sites = siteChoices(tenants.docs)
+    return <ActionMenuLinks picked={await pickedSite(sites)} plane="district" sites={sites} />
   }
   if (sendsForApproval(me)) {
     const schools = await schoolsOf(payload, me)

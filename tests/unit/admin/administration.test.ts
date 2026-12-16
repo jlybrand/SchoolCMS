@@ -36,7 +36,7 @@ describe('colors and icons (Jason, 2026-12-16)', () => {
   const token = (name: string) => new RegExp(`--admin-${name}: (#[0-9a-f]{6})`).exec(tokens)?.[1]
 
   it('a color for each group, all different, that its white icon reads on', () => {
-    const colors = ADMINISTRATION.map(({ id }) => token(`tone-${id}`))
+    const colors = ADMINISTRATION.map(({ tone }) => token(`tone-${tone}`))
     expect(new Set(colors).size).toBe(ADMINISTRATION.length)
     for (const color of colors)
       expect(contrastRatio(color!, token('brand-contrast')!)).toBeGreaterThanOrEqual(4.5)

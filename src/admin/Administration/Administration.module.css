@@ -16,6 +16,30 @@
   line-height: 1.2;
 }
 
+/* A site's settings: its name, and the way to another's. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+}
+
+.change {
+  padding-block: 6px;
+  padding-inline: 14px;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 4px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.change:hover {
+  background: var(--theme-elevation-100);
+}
+
 .intro {
   margin-block: 0.25rem 0;
   color: var(--theme-elevation-800);
@@ -56,6 +80,7 @@
 }
 
 .setting:focus-visible,
+.change:focus-visible,
 .back:focus-visible {
   outline: 3px solid var(--theme-text);
   outline-offset: 2px;
@@ -73,24 +98,24 @@
   color: var(--admin-brand-contrast);
 }
 
-.icon[data-tone='people'] {
-  background: var(--admin-tone-people);
+.icon[data-tone='blue'] {
+  background: var(--admin-tone-blue);
 }
 
-.icon[data-tone='sites'] {
-  background: var(--admin-tone-sites);
+.icon[data-tone='green'] {
+  background: var(--admin-tone-green);
 }
 
-.icon[data-tone='languages'] {
-  background: var(--admin-tone-languages);
+.icon[data-tone='purple'] {
+  background: var(--admin-tone-purple);
 }
 
-.icon[data-tone='meetings'] {
-  background: var(--admin-tone-meetings);
+.icon[data-tone='brown'] {
+  background: var(--admin-tone-brown);
 }
 
-.icon[data-tone='records'] {
-  background: var(--admin-tone-records);
+.icon[data-tone='gray'] {
+  background: var(--admin-tone-gray);
 }
 
 .name {

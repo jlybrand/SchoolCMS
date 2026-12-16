@@ -1,16 +1,26 @@
 import {
+  Award,
   BellRing,
   CalendarCog,
+  ChartColumn,
+  ClipboardList,
   History,
+  IdCard,
+  Image,
   Languages,
+  Menu,
+  Palette,
+  PanelTop,
+  Phone,
   Quote,
   School,
+  Share2,
   SpellCheck,
   Users,
   type LucideIcon,
 } from 'lucide-react'
 
-import type { AdminGroup, SettingIconName } from './administration'
+import type { SettingIconName, SettingTone } from './administration'
 import styles from './Administration.module.css'
 
 const ICONS: Record<SettingIconName, LucideIcon> = {
@@ -22,6 +32,16 @@ const ICONS: Record<SettingIconName, LucideIcon> = {
   'bell-ring': BellRing,
   'calendar-cog': CalendarCog,
   history: History,
+  image: Image,
+  palette: Palette,
+  'panel-top': PanelTop,
+  phone: Phone,
+  'id-card': IdCard,
+  'chart-column': ChartColumn,
+  'share-2': Share2,
+  award: Award,
+  menu: Menu,
+  'clipboard-list': ClipboardList,
 }
 
 /** A setting's icon on its group's color (Jason, 2026-12-16). For the eye: its name is beside it. */
@@ -30,7 +50,7 @@ export const SettingIcon = ({
   tone,
 }: {
   readonly icon: SettingIconName
-  readonly tone: AdminGroup['id']
+  readonly tone: SettingTone
 }) => {
   const Icon = ICONS[icon]
   return (

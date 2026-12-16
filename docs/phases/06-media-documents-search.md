@@ -1056,6 +1056,40 @@ place of Users: every district-wide setting on one screen, grouped, each with wh
 - The `tenants` collection is labelled "Sites"; its API names are unchanged.
 - Anyone but the district is sent home.
 
+**The picked site** (Jason, 2026-12-16) — the box at the top of the district's menu (`#picked-site`), in place of the
+tenant plugin's "Filter by Tenant" (`withoutTenantSelector`). Picked once, it stays until changed, or
+until the dashboard icon, which goes back to every site (`DashboardNavLink`).
+
+- Kept in our own cookie, `dd2-site` (`src/admin/SitePicker/picked-site.ts`, pure; read by `server.ts`). The
+  plugin has one too, which its lists filter by, but it moves to the site of whatever page or post is
+  opened. `ActionMenuLinks` puts it back to the pick on leaving a record.
+- **The box always shows the pick, and only the box changes it** (and the dashboard icon). Looking at another site's pages in the
+  Pages drawer, or opening one, does not. Whose page is open is said on its own form (`SiteNameField`).
+- `usePickSite` picks: both cookies, then the screen read again, without the address's old board, folder
+  or calendar. From the box ("All sites" first), "Change site" or "Which site?"; on one
+  of a site's settings it goes back to Site settings.
+- **Narrowed by it:** All Posts, All Files, Payload's lists of site-owned things (Events, Calendars,
+  Meetings…), and what the drawers list. A link straight to a file or a board opens it whatever is picked.
+- **Not narrowed:** the dashboard, Approvals, and Administration (`useUsersTenantFilter` and
+  `useTenantsListFilter` off).
+- It secures nothing: access decides what anyone may read. A school manager has one school and no box.
+
+**Site settings** — `/admin/site-settings` (`SiteSettingsView`; Jason, 2026-12-16): everything about the picked
+site, as Administration is for the district (`SITE_SETTINGS`, `src/admin/SiteSettings/site-settings.ts`, pure).
+With none picked it asks "Which site?".
+
+- Menus, Contact information and State report card (schools only) open that site's own record.
+- The rest are **parts** of the one settings record. A card opens its form at `?part=`, and only that
+  part's fields show (`SettingPartHeader`, `setting-part.css`, `partClass` in `Settings.ts`). The form is
+  whole underneath, so a save keeps the other parts. A save refused for a field in another part shows
+  every part. A test fails if a new field is in no part.
+- "All site settings" in the top bar and "Site settings" first in the breadcrumb lead back (`AllSettings`).
+- `/admin/collections/settings` and the old Colors address end here. "Which site?" (`ChooseSiteView`) is
+  still asked for the others, and opens the picked site's record at once when there is one.
+
+Tests: `tests/unit/admin/picked-site.test.ts`, `site-settings-screen.test.ts`, `global-view-redirect.test.ts`;
+`tests/e2e/site-picker.spec.ts`, `site-chooser.spec.ts`.
+
 **A site's pages** — `PagesPanel` (Jason, 2026-12-16, as Finalsite's Pages panel), in place of the
 `/admin/site-pages` screen, whose address now goes to `/admin/collections/pages`.
 
@@ -1280,8 +1314,8 @@ Internally the noun is `'post'` (was `'announcement'`). File and component names
   `publishedDate`; no published version), not live, not approved for later. The access rule reads
   the main row; the hook reads the versions (an approval for later and a publish under a newer
   draft live only there).
-- Payload's "Filter by Tenant" box is left as it was; our screens ignore it. Hiding it waits for a
-  "Which site?" chooser for Menus, Colors and Site settings, which read it.
+- Payload's "Filter by Tenant" box was left as it was then; since 2026-12-16 the picked site is in its place
+  (§14).
 
 ### Tests
 
@@ -1600,6 +1634,8 @@ send with no page refused on `linkTarget`, the address and the sitemap); `tests/
 
 ## 27. The dashboard icon resets "Filter by Tenant" (Jason, 2026-12-08)
 
+**Reworked 2026-12-16** for the picked site (§14): the icon clears our own cookie as it is clicked.
+
 `src/admin/Nav/DashboardNavLink.tsx`: on click, the multi-tenant plugin's
 `useTenantSelection().setTenant({ id: undefined, refresh: current })` — the plugin's own reset,
 which deletes its `payload-tenant` cookie, so the dashboard and every screen after it list all
@@ -1612,6 +1648,8 @@ from the dashboard itself, chosen in the select, and from an open page and post 
 site and the cookie is gone; school: their site stays chosen).
 
 ## 28. Menus, Colors, Site settings ask "Which site?" (Jason, 2026-12-09)
+
+**Changed 2026-12-16** by Site settings and the picked site (§14): asked only when no site is picked.
 
 Each is one record per site (plugin `isGlobal`). Opened from "Everything else → Site" or the
 Dashboard, the plugin reloaded onto whichever site the tenant box held — or the first site. Now

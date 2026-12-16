@@ -8,6 +8,7 @@ import { isDistrictAdmin, isSchoolManager } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { inPayloadFrame } from '@/admin/frame'
 import { OpenPanelButton } from '@/admin/Nav/OpenPanelButton'
+import { pickedSite } from '@/admin/SitePicker/server'
 import { fileSizeLabel, fileTypeLabel } from '@/content/document-item'
 import { usesSummary } from '@/lib/file-uses'
 
@@ -46,7 +47,11 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
   if (!isDistrictAdmin(user) && !isSchoolManager(user)) redirect('/admin')
 
   const params = libraryParams((searchParams ?? {}) as Record<string, string | string[]>)
-  const { sites, site: asked, district } = await librarySites(req, params.site)
+  const { sites, site: named, district } = await librarySites(req, params.site)
+  // The address's site, or the one the district has picked (Jason, 2026-12-16) — but a link straight to a
+  // file, as the dashboard's are, opens it whichever site it is on.
+  const picked = district && named === null && params.file === null ? await pickedSite(sites) : null
+  const asked = named ?? sites.find(({ id }) => id === picked) ?? null
   const deleted = searchParams?.done === 'deleted'
 
   // A school manager has one school (Jason, 2026-11-18); without it there is nothing to show.

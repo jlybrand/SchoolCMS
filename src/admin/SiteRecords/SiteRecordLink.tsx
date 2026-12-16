@@ -4,11 +4,14 @@ import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { pickedCookie } from '@/admin/SitePicker/picked-site'
+import { pluginSite } from '@/admin/SitePicker/use-pick-site'
+
 /**
  * One site on the "Which site?" screen (Jason, 2026-12-09). The multi-tenant plugin opens a site's
  * Menus, Colors or Site settings only for the site in its tenant box — any other it sends back. So
  * the box is set to this site FIRST, quietly (no refresh), and the link then opens the record in
- * place: no reload, no landing on another school.
+ * place: no reload, no landing on another school. Choosing it picks it everywhere (Jason, 2026-12-16).
  */
 export const SiteRecordLink = ({
   siteId,
@@ -23,11 +26,10 @@ export const SiteRecordLink = ({
   return (
     <Link
       href={href}
-      // The plugin matches ids with ===, and its ids are numbers on Postgres: a string would not
-      // match, and it would fall back to the FIRST site — the very thing this screen prevents.
-      onClick={() =>
-        setTenant({ id: /^\d+$/.test(siteId) ? Number(siteId) : siteId, refresh: false })
-      }
+      onClick={() => {
+        document.cookie = pickedCookie(siteId)
+        setTenant({ id: pluginSite(siteId), refresh: false })
+      }}
     >
       {children}
     </Link>

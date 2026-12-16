@@ -1,4 +1,5 @@
 import { ADMIN_SETTINGS, ADMINISTRATION_PATH } from '@/admin/Administration/administration'
+import { SITE_SETTING_COLLECTIONS, SITE_SETTINGS_PATH } from '@/admin/SiteSettings/site-settings'
 
 /**
  * The short menus of actions at the top of the side navigation (Jason, 2026-11-13; scope settled
@@ -11,8 +12,8 @@ import { ADMIN_SETTINGS, ADMINISTRATION_PATH } from '@/admin/Administration/admi
  * ones Approvals and the file library already had, so links to them keep working.
  */
 
-/** What the panel beside the menu lists: a site's pages, every board, calendar or folder. */
-export type PanelKind = 'pages' | 'boards' | 'calendars' | 'files'
+/** What the panel beside the menu lists: a site's pages, every board, calendar or folder, the sites. */
+export type PanelKind = 'pages' | 'boards' | 'calendars' | 'files' | 'sites'
 
 export type MenuItem = {
   id: string
@@ -69,6 +70,16 @@ const FILES: MenuItem = {
   collection: 'resources',
 }
 
+/** The picked site's settings, all on one screen (Jason, 2026-12-16). */
+const SITE_SETTINGS_ITEM: MenuItem = {
+  id: 'nav-menu-site-settings',
+  label: 'Site settings',
+  href: SITE_SETTINGS_PATH,
+  also: Object.keys(SITE_SETTING_COLLECTIONS).map((slug) => `/admin/collections/${slug}`),
+  collection: 'settings',
+  covers: Object.keys(SITE_SETTING_COLLECTIONS),
+}
+
 /** The district's settings, all on one screen (Jason, 2026-12-16); Users is one of them. */
 const ADMINISTRATION_ITEM: MenuItem = {
   id: 'nav-menu-administration',
@@ -91,6 +102,7 @@ export const DISTRICT_MENU: readonly MenuItem[] = [
     collection: 'alerts',
   },
   FILES,
+  SITE_SETTINGS_ITEM,
   ADMINISTRATION_ITEM,
 ]
 

@@ -1,9 +1,11 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field } from 'payload'
 
 import { districtOnly } from '@/access/tenant-scoped'
 import { linkFields } from '@/collections/fields/link'
+import { partClass, type SettingPart } from '@/admin/SiteSettings/site-settings'
 import { libraryImageField } from '@/collections/fields/library-image'
 import { normalizeSiteColors, siteColorFields } from '@/collections/fields/site-colors'
+import { siteNameField } from '@/collections/fields/site-name'
 import { revalidateOwnSite } from '@/collections/hooks/revalidate-on-publish'
 import { SOCIAL_PLATFORMS } from '@/content/site-settings'
 import { FIGURE_ICON_OPTIONS } from '@/lib/figure-icons'
@@ -34,6 +36,10 @@ const optional =
     return toHref(value) === null ? message : true
   }
 
+/** A field shown with its part of Site settings (`src/admin/SiteSettings/site-settings.ts`). */
+const inPart = (part: SettingPart, field: Field): Field =>
+  ({ ...field, admin: { ...field.admin, className: partClass(part) } }) as Field
+
 export const Settings: CollectionConfig = {
   slug: 'settings',
   labels: { singular: 'Site settings', plural: 'Site settings' },
@@ -53,7 +59,15 @@ export const Settings: CollectionConfig = {
   },
 
   fields: [
+    // Whose settings these are: the menu's box shows the picked site, not this one (2026-12-16).
+    siteNameField(),
     {
+      /** Which part is open, over the fields (`?part=`). */
+      name: 'settingPart',
+      type: 'ui',
+      admin: { components: { Field: '/admin/SiteSettings/SettingPartHeader#SettingPartHeader' } },
+    },
+    inPart('identity', {
       name: 'siteTitle',
       type: 'text',
       label: 'Site name',
@@ -62,7 +76,7 @@ export const Settings: CollectionConfig = {
         description:
           'Shown in the header, the footer and the browser tab. Leave empty to use the name the site was set up with.',
       },
-    },
+    }),
     /**
      * The site's logo, from its own library (Jason, 2026-11-18). The DISTRICT site's logo also
      * heads the admin's start screens (`src/admin/Brand/`). An upload, so its alt text is the
@@ -73,50 +87,62 @@ export const Settings: CollectionConfig = {
      * alt text is the library's (rule 7). `logo` keeps the name it was added under; it is the
      * PRIMARY logo. The secondary logo and thumbnail are stored for uses not built yet.
      */
-    libraryImageField({
-      name: 'logo',
-      label: 'Primary logo',
-      required: false,
-      description:
-        'Shown at the top of every page. The district site’s also appears at the top of the admin’s start screens. From this site’s library.',
-    }),
-    libraryImageField({
-      name: 'secondaryLogo',
-      label: 'Secondary logo',
-      required: false,
-      description:
-        'Another version of the logo, for places the primary one doesn’t suit. From this site’s library.',
-    }),
-    libraryImageField({
-      name: 'primaryThumbnail',
-      label: 'Primary thumbnail',
-      required: false,
-      description:
-        'The picture shown beside a link to this site when it’s shared — in a text, an email or on social media. From this site’s library.',
-    }),
-    libraryImageField({
-      name: 'secondaryThumbnail',
-      label: 'Secondary thumbnail',
-      required: false,
-      description:
-        'Another picture for the site, for places the primary one doesn’t suit. From this site’s library.',
-    }),
+    inPart(
+      'identity',
+      libraryImageField({
+        name: 'logo',
+        label: 'Primary logo',
+        required: false,
+        description:
+          'Shown at the top of every page. The district site’s also appears at the top of the admin’s start screens. From this site’s library.',
+      }),
+    ),
+    inPart(
+      'identity',
+      libraryImageField({
+        name: 'secondaryLogo',
+        label: 'Secondary logo',
+        required: false,
+        description:
+          'Another version of the logo, for places the primary one doesn’t suit. From this site’s library.',
+      }),
+    ),
+    inPart(
+      'identity',
+      libraryImageField({
+        name: 'primaryThumbnail',
+        label: 'Primary thumbnail',
+        required: false,
+        description:
+          'The picture shown beside a link to this site when it’s shared — in a text, an email or on social media. From this site’s library.',
+      }),
+    ),
+    inPart(
+      'identity',
+      libraryImageField({
+        name: 'secondaryThumbnail',
+        label: 'Secondary thumbnail',
+        required: false,
+        description:
+          'Another picture for the site, for places the primary one doesn’t suit. From this site’s library.',
+      }),
+    ),
     /**
      * The site's two colors (Jason, 2026-12-10: moved here from their own Colors screen, so a
      * site's settings are in one place; the old screen's `theme` collection retired 2026-12-14).
      * Top-level fields, read by `toTheme`.
      */
-    {
+    inPart('colors', {
       type: 'collapsible',
       label: 'Colors',
       admin: { initCollapsed: false },
       fields: siteColorFields,
-    },
+    }),
     /**
      * What the header says beyond the site's name (Jason, 2026-12-10): an optional smaller line
      * under it, which may link to the district's site. Empty: the name stands on one line.
      */
-    {
+    inPart('header', {
       name: 'header',
       type: 'group',
       label: 'Header',
@@ -138,12 +164,12 @@ export const Settings: CollectionConfig = {
           defaultValue: false,
         },
       ],
-    },
+    }),
     /**
      * The School card (Jason, 2026-12-15) — what every School card on the site's pages shows
      * (`toSchoolCardLinks`). The address and phone are not on it: the footer has them.
      */
-    {
+    inPart('schoolCard', {
       name: 'schoolCard',
       type: 'group',
       label: 'School card',
@@ -169,9 +195,9 @@ export const Settings: CollectionConfig = {
           }),
         })),
       ],
-    },
+    }),
     /** "By the numbers" (Jason, 2026-12-15) — what every Numbers band on the site shows. */
-    {
+    inPart('numbers', {
       name: 'figures',
       type: 'array',
       label: 'Numbers',
@@ -209,8 +235,8 @@ export const Settings: CollectionConfig = {
           admin: { components: { Field: '/admin/FigureIcon/FigureIconField#FigureIconField' } },
         },
       ],
-    },
-    {
+    }),
+    inPart('social', {
       name: 'socialLinks',
       type: 'array',
       label: 'Social media',
@@ -238,8 +264,8 @@ export const Settings: CollectionConfig = {
               : true,
         },
       ],
-    },
-    {
+    }),
+    inPart('identity', {
       name: 'defaultDescription',
       type: 'textarea',
       label: 'Site description',
@@ -249,8 +275,8 @@ export const Settings: CollectionConfig = {
         description:
           'One or two sentences about the school, for search results and link previews. Used only for a page that has no description and no text of its own.',
       },
-    },
-    {
+    }),
+    inPart('forms', {
       /**
        * THE SCHOOL FORMS this site's managers use (Jason, 2026-12-10/11): one box per form, plus
        * "Select all". A manager sees a form's task only when it is ticked, so a site moves to the
@@ -276,7 +302,7 @@ export const Settings: CollectionConfig = {
           admin: { components: { Field: '/admin/SiteForms/SelectAllForms#SelectAllForms' } },
         },
       ],
-    },
+    }),
     {
       /**
        * NO LONGER A PER-SITE SETTING (Jason, 2026-11-18: languages "should be handled

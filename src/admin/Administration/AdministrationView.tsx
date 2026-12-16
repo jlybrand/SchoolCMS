@@ -1,5 +1,4 @@
 import { Gutter } from '@payloadcms/ui'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 
@@ -9,7 +8,7 @@ import { inPayloadFrame } from '@/admin/frame'
 
 import { ADMINISTRATION } from './administration'
 import { AllSettings } from './AllSettings'
-import { SettingIcon } from './SettingIcon'
+import { SettingCards } from './SettingCards'
 import styles from './Administration.module.css'
 
 /**
@@ -28,24 +27,13 @@ export const AdministrationView = async (props: AdminViewServerProps) => {
         <h1 className={styles.title}>Administration</h1>
         <p className={styles.intro}>Settings for the whole district.</p>
         {ADMINISTRATION.map((group) => (
-          <section aria-labelledby={`administration-${group.id}`} key={group.id}>
-            <h2 className={styles.group} id={`administration-${group.id}`}>
-              {group.label}
-            </h2>
-            <ul className={styles.settings}>
-              {group.settings.map((setting) => (
-                <li key={setting.id}>
-                  <Link className={styles.setting} href={setting.href}>
-                    <SettingIcon icon={setting.icon} tone={group.id} />
-                    <span>
-                      <span className={styles.name}>{setting.label}</span>
-                      <span className={styles.note}>{setting.note}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <SettingCards
+            cards={group.settings}
+            id={group.id}
+            key={group.id}
+            label={group.label}
+            tone={group.tone}
+          />
         ))}
       </div>
     </Gutter>,
