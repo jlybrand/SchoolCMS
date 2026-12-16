@@ -70,30 +70,10 @@ const showNav = async (page: Page) => {
   }).toPass({ timeout: 20_000 })
 }
 
-/** "Everything else" open or closed, as asked — Payload keeps the choice for the next visit. */
-const setFold = async (page: Page, open: boolean) => {
-  const fold = page.locator('#nav-everything-else')
-  const isOpen = await fold.evaluate((el) => (el as HTMLDetailsElement).open)
-  if (isOpen !== open) {
-    // The preference is saved over REST; wait for THIS save (opening Payload's side menu saves to
-    // the same `nav` key), so a reload sees it.
-    const saved = page.waitForResponse(
-      (r) =>
-        r.request().method() === 'POST' &&
-        r.url().includes('/api/payload-preferences/nav') &&
-        (r.request().postData() ?? '').includes(`"Everything else":{"open":${open}}`),
-    )
-    await fold.locator('summary').click()
-    await saved
-  }
-  if (open) await expect(fold).toHaveAttribute('open', '')
-  else await expect(fold).not.toHaveAttribute('open')
-}
-
 adminTest.describe('the district’s side navigation', () => {
   adminTest.skip(credentials === null, SKIP)
 
-  adminTest('a short menu of actions, then everything else folded away', async ({ page }) => {
+  adminTest('a short menu, and nothing left over (Jason, 2026-12-16)', async ({ page }) => {
     await page.goto('/admin')
     await showNav(page)
     await expect(page.locator('#action-menu > li')).toHaveText([
@@ -101,47 +81,83 @@ adminTest.describe('the district’s side navigation', () => {
       'Pages',
       'Posts',
       'Events',
-      'Alerts',
       'Files',
+      'Alerts',
+      'Meetings',
+      'Staff',
       'Site settings',
       'Administration',
     ])
     await expect(page.locator('#nav-approvals')).toHaveAttribute('href', '/admin/approvals')
-    // Files asks for the site first, as Pages does.
     await expect(page.locator('#nav-file-library')).toHaveAttribute('aria-controls', 'site-flyout')
-    // Payload's own groups are drawn once, inside the fold, and nowhere else.
-    await expect(page.locator('#nav-people')).toHaveCount(1)
-    await expect(page.locator('#nav-everything-else #nav-people')).toHaveCount(1)
-    // ...less what the menu above already opens: nothing is listed twice (Jason, 2026-12-01).
-    for (const slug of [
-      'pages',
-      'posts',
-      'events',
-      'alerts',
-      'resources',
-      // Administration's (Jason, 2026-12-16).
-      'users',
-      'tenants',
-      'audit-events',
-      'translation-overrides',
-      'global-languages',
-    ])
-      await expect(page.locator(`#nav-${slug}`), slug).toHaveCount(0)
-
-    await setFold(page, false)
-    await expect(page.locator('#nav-people')).toBeHidden()
-    await setFold(page, true)
-    await expect(page.locator('#nav-people')).toBeVisible()
-
-    // Remembered: still open on the next screen.
-    await page.reload()
-    await showNav(page)
-    await expect(page.locator('#nav-people')).toBeVisible()
-    await setFold(page, false)
-    await page.reload()
-    await showNav(page)
-    await expect(page.locator('#nav-people')).toBeHidden()
+    // Every list has its place in the menu, so there is no "Everything else", nor Payload's groups.
+    await expect(page.locator('#nav-everything-else')).toHaveCount(0)
+    await expect(page.locator('aside.nav .nav-group')).toHaveCount(0)
+    expect(await blockingViolations(page)).toEqual([])
   })
+
+  adminTest(
+    '@a11y Staff and Meetings: what the menu’s old lists held, each with a way back',
+    async ({ page }) => {
+      adminTest.setTimeout(120_000)
+      const trail = page.locator('.step-nav')
+      await page.goto('/admin')
+      await showNav(page)
+      await page.locator('#nav-menu-staff').click()
+      const staff = page.locator('#staff')
+      await expect(staff.getByRole('heading', { level: 1 })).toHaveText('Staff', {
+        timeout: 20_000,
+      })
+      await expect(page).toHaveTitle(/\S/)
+      expect(await blockingViolations(page)).toEqual([])
+      for (const [card, address] of [
+        ['Staff members', /\/collections\/people(\?|$)/],
+        ['Staff groups', /\/collections\/staff-groups(\?|$)/],
+      ] as const) {
+        await staff.getByRole('link', { name: new RegExp(`^${card}`) }).click()
+        await expect(page).toHaveURL(address, { timeout: 20_000 })
+        await expect(trail).toContainText(card, { timeout: 20_000 })
+        await page.locator('#all-settings').click()
+        await expect(staff).toBeVisible({ timeout: 20_000 })
+      }
+      // School leaders are one list a site: it asks whose.
+      await staff.getByRole('link', { name: /^School leaders/ }).click()
+      await expect(page).toHaveURL(/choose-site\?for=leaders$/, { timeout: 20_000 })
+
+      // Meetings: a school's, with where its agenda stands; the old list's address comes here.
+      const tenant = await tenantIdFor(page.request, 'b.localhost')
+      const yesterday = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)
+      const made = await page.request.post('/api/meetings?depth=0', {
+        data: { tenant, type: 'pta', date: `${yesterday}T12:00:00.000Z` },
+      })
+      expect(made.ok(), await made.text()).toBe(true)
+      const { id } = ((await made.json()) as { doc: { id: number } }).doc
+      let papers: string | null = null
+      try {
+        await page.goto('/admin/collections/meetings')
+        await expect(page).toHaveURL(/\/admin\/all-meetings$/, { timeout: 20_000 })
+        const screen = page.locator('#all-meetings')
+        const day = new Intl.DateTimeFormat('en-US', {
+          dateStyle: 'long',
+          timeZone: 'America/New_York',
+        }).format(new Date(`${yesterday}T12:00:00.000Z`))
+        const row = screen.getByRole('row', { name: new RegExp(`${day}.*School B.*PTA`) })
+        await expect(row.getByRole('cell').nth(2)).toHaveText('Not yet')
+        await expect(page).toHaveTitle(/\S/)
+        expect(await blockingViolations(page)).toEqual([])
+        expect(await smallestText(page, '#all-meetings')).toBeGreaterThanOrEqual(16)
+        await row.getByRole('link').click()
+        await expect(page).toHaveURL(/\/collections\/meeting-papers\/\d+$/, { timeout: 30_000 })
+        papers = page.url().match(/(\d+)$/)![1]!
+        await expect(page.locator('#all-settings')).toHaveText('All meetings')
+        await page.locator('#all-settings').click()
+        await expect(screen).toBeVisible({ timeout: 20_000 })
+      } finally {
+        if (papers) await page.request.delete(`/api/meeting-papers/${papers}?overrideLock=true`)
+        await page.request.delete(`/api/meetings/${id}?overrideLock=true`)
+      }
+    },
+  )
 
   adminTest(
     `@a11y Pages → choose a site → its pages, collapsed; add, move and find one there`,
@@ -468,6 +484,7 @@ adminTest.describe('the district’s side navigation', () => {
         'People',
         'Sites',
         'Languages',
+        'Posts',
         'Meetings',
         'Records',
       ])
@@ -483,6 +500,7 @@ adminTest.describe('the district’s side navigation', () => {
         ['Languages', /\/admin\/globals\/languages$/],
         ['Translations', /\/admin\/translations$/],
         ['Words to keep in English', /\/admin\/collections\/glossary-terms(\?|$)/],
+        ['Post tags', /\/admin\/collections\/post-tags(\?|$)/],
         ['Meeting reminders', /\/admin\/globals\/meeting-reminders$/],
         ['Meeting types', /\/admin\/collections\/meeting-types(\?|$)/],
         ['Activity log', /\/admin\/collections\/audit-events(\?|$)/],
@@ -551,6 +569,10 @@ adminTest.describe('the district’s side navigation', () => {
     await expect(panel.getByRole('link', { name: 'Add an event' })).toHaveAttribute(
       'href',
       '/admin/collections/events/create',
+    )
+    await expect(panel.getByRole('link', { name: 'Manage calendars' })).toHaveAttribute(
+      'href',
+      '/admin/collections/calendars',
     )
     // Each site's main calendar is named after it.
     const main = panel

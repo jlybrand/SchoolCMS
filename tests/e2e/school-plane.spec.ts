@@ -277,11 +277,8 @@ adminTest.describe('school plane — the district is unchanged', () => {
       await expect(page.locator('#list-task')).toHaveCount(0)
       await expect(page.locator('#nav-school')).toHaveCount(0)
       const nav = page.locator('aside.nav')
-      // Sites, Users and the rest are in Administration (2026-12-16), so not in the fold too.
-      const fold = nav.locator('#nav-everything-else')
-      await expect(fold).toHaveCount(1)
-      for (const slug of ['tenants', 'users'])
-        await expect(fold.locator(`#nav-${slug}`), slug).toHaveCount(0)
+      // Every list has its place in the menu (2026-12-16).
+      await expect(nav.locator('#nav-everything-else')).toHaveCount(0)
       await expect(nav.locator('#nav-menu-administration')).toHaveCount(1)
     },
   )

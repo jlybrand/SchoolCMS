@@ -153,6 +153,13 @@ export default buildConfig({
           Component: '/admin/SiteSettings/SiteSettingsView#SiteSettingsView',
           path: '/site-settings',
         },
+        /** The lists of people (Jason, 2026-12-16). */
+        staff: { Component: '/admin/Staff/StaffView#StaffView', path: '/staff' },
+        /** Every site's meetings (Jason, 2026-12-16); `/admin/meetings` is one site's own. */
+        allMeetings: {
+          Component: '/admin/Meetings/AllMeetingsView#AllMeetingsView',
+          path: '/all-meetings',
+        },
         /** "Which site?" for Menus, Colors and Site settings (Jason, 2026-12-09). */
         chooseSite: {
           Component: '/admin/SiteRecords/ChooseSiteView#ChooseSiteView',

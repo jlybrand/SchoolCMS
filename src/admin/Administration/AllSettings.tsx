@@ -8,14 +8,13 @@ import { useEffect } from 'react'
 
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
-import { SITE_SETTINGS_PATH, siteSettingAt } from '@/admin/SiteSettings/site-settings'
 
-import { ADMINISTRATION_PATH, adminSettingAt, settingTrail } from './administration'
+import { hubAt, settingTrail } from './administration'
 import styles from './Administration.module.css'
 
 /**
- * The way back (Jason, 2026-12-16) to Administration, or to the site's settings, on every setting's screen: "All
- * settings" in the top bar (`admin.components.actions`), and where it goes first in the breadcrumb.
+ * The way back (Jason, 2026-12-16) to the screen this one is opened from — Administration, Site settings, Staff
+ * or Meetings (`HUBS`): "All settings" in the top bar (`admin.components.actions`), and where it goes first in the breadcrumb.
  * Nothing anywhere else. The district's.
  *
  * The screens are Payload's own, which set their own breadcrumb; this puts Administration before it, again
@@ -36,18 +35,12 @@ export const AllSettings = () => {
   // Leaving for a screen of our own, which sets no breadcrumb: the last screen's must not stay on it.
   useEffect(() => (district ? () => setStepNav([]) : undefined), [district, setStepNav])
 
-  const back = !district
-    ? null
-    : adminSettingAt(pathname) !== null
-      ? { href: ADMINISTRATION_PATH, label: 'All settings' }
-      : siteSettingAt(pathname, part) !== null
-        ? { href: SITE_SETTINGS_PATH, label: 'All site settings' }
-        : null
-  if (back === null) return null
+  const hub = district ? hubAt(pathname, part) : null
+  if (hub === null) return null
   return (
-    <Link className={styles.back} href={back.href} id="all-settings">
+    <Link className={styles.back} href={hub.path} id="all-settings">
       <ArrowLeft aria-hidden="true" className={styles.arrow} size={18} />
-      {back.label}
+      {hub.back}
     </Link>
   )
 }

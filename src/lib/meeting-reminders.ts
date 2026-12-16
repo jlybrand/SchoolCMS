@@ -160,6 +160,12 @@ const standing = ({ at, date, agenda, minutes, days }: MeetingToday) => {
   }
 }
 
+/** The papers past their deadline and not sent, of a meeting this school year. */
+export const latePapers = (meeting: MeetingToday): Paper[] => {
+  const { from } = notesWindow(meeting.at, meeting.days)
+  return typeof meeting.date === 'string' && meeting.date >= from ? standing(meeting).late : []
+}
+
 /**
  * What a school's home screen says about a meeting (Jason, 2026-12-16): missing from the day of the first
  * reminder, late from the deadline, and nothing once it is sent. Null for nothing to say.

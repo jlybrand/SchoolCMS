@@ -4,11 +4,13 @@ import {
   CalendarCog,
   ChartColumn,
   ClipboardList,
+  Contact,
   History,
   IdCard,
   Image,
   Languages,
   Menu,
+  Network,
   Palette,
   PanelTop,
   Phone,
@@ -16,6 +18,7 @@ import {
   School,
   Share2,
   SpellCheck,
+  Tags,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -42,6 +45,9 @@ const ICONS: Record<SettingIconName, LucideIcon> = {
   award: Award,
   menu: Menu,
   'clipboard-list': ClipboardList,
+  network: Network,
+  contact: Contact,
+  tags: Tags,
 }
 
 /** A setting's icon on its group's color (Jason, 2026-12-16). For the eye: its name is beside it. */

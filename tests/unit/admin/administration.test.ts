@@ -6,6 +6,7 @@ import {
   ADMIN_SETTINGS,
   ADMINISTRATION,
   adminSettingAt,
+  hubAt,
   settingTrail,
 } from '@/admin/Administration/administration'
 import { contrastRatio } from '@/lib/contrast'
@@ -17,6 +18,7 @@ describe('ADMINISTRATION', () => {
       ['People', ['Users']],
       ['Sites', ['Sites']],
       ['Languages', ['Languages', 'Translations', 'Words to keep in English']],
+      ['Posts', ['Post tags']],
       ['Meetings', ['Meeting reminders', 'Meeting types']],
       ['Records', ['Activity log']],
     ])
@@ -87,6 +89,19 @@ describe('settingTrail — the breadcrumb, with the way back first', () => {
     const translations = [ROOT, { label: 'Translations' }]
     expect(settingTrail('/admin/translations', [ROOT, USERS])).toEqual(translations)
     expect(settingTrail('/admin/translations', translations)).toBeNull()
+  })
+
+  it('leads back to Staff and to Meetings as it does to Administration', () => {
+    const people = [{ label: 'Staff members', url: '/admin/collections/people' }]
+    expect(settingTrail('/admin/collections/people/3', people)).toEqual([
+      { label: 'Staff', url: '/admin/staff' },
+      ...people,
+    ])
+    expect(hubAt('/admin/collections/meeting-papers/4')?.back).toBe('All meetings')
+    expect(hubAt('/admin/meetings')?.path).toBe('/admin/all-meetings')
+    expect(settingTrail('/admin/staff', [])).toEqual([{ label: 'Staff' }])
+    for (const path of ['/admin/all-meetings', '/admin/staff', '/admin/administration'])
+      expect(hubAt(path)).toBeNull()
   })
 
   it('leaves every other screen alone, but for one left over from a setting', () => {

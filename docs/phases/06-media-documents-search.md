@@ -1093,6 +1093,21 @@ With none picked it asks "Which site?".
 Tests: `tests/unit/admin/picked-site.test.ts`, `site-settings-screen.test.ts`, `global-view-redirect.test.ts`;
 `tests/e2e/site-picker.spec.ts`, `site-chooser.spec.ts`.
 
+**Nothing left over** (Jason, 2026-12-16): Approvals · Pages · Posts · Events · Files · Alerts · Meetings · Staff ·
+Site settings · Administration. Every list has its place, so "Everything else" is not drawn. It would be
+for a collection no menu item `covers`: a new one shows there rather than nowhere. The dashboard's own
+"Everything else" cards stay (Jason).
+
+- **Meetings** — `/admin/all-meetings` (`AllMeetingsView`, `src/admin/Meetings/all-meetings.ts`): the picked site's
+  or every site's, newest first, each with where its agenda and minutes stand. Late is as the reminder
+  emails have it (`latePapers`). A meeting opens its papers. The lists of meetings and of papers
+  redirect here; a school manager is sent to their own screen.
+- **Staff** — `/admin/staff` (`StaffView`, `staff.ts`): Staff members, Staff groups, School leaders ("Add
+  manually" before).
+- **Calendars:** "Manage calendars" in the Events drawer. **Folders:** the Files drawer. **Post tags:**
+  Administration.
+- Each screen opened from a hub leads back to it (`HUBS`, `hubAt`, in `administration.ts`).
+
 **A site's pages** — `PagesPanel` (Jason, 2026-12-16, as Finalsite's Pages panel), in place of the
 `/admin/site-pages` screen, whose address now goes to `/admin/collections/pages`.
 

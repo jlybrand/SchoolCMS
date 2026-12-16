@@ -1,5 +1,7 @@
 import { ADMIN_SETTINGS, ADMINISTRATION_PATH } from '@/admin/Administration/administration'
+import { ALL_MEETINGS_PATH, MEETING_COLLECTIONS } from '@/admin/Meetings/all-meetings'
 import { SITE_SETTING_COLLECTIONS, SITE_SETTINGS_PATH } from '@/admin/SiteSettings/site-settings'
+import { STAFF_LISTS, STAFF_PATH } from '@/admin/Staff/staff'
 
 /**
  * The short menus of actions at the top of the side navigation (Jason, 2026-11-13; scope settled
@@ -60,6 +62,8 @@ const EVENTS: MenuItem = {
   also: ['/admin/new-event', '/admin/collections/calendars'],
   panel: 'calendars',
   collection: 'events',
+  // Managed from the drawer, which lists them (Jason, 2026-12-16).
+  covers: ['calendars'],
 }
 const FILES: MenuItem = {
   id: 'nav-file-library',
@@ -68,6 +72,28 @@ const FILES: MenuItem = {
   also: ['/admin/collections/resources', '/admin/upload-file', '/admin/replace-file'],
   panel: 'files',
   collection: 'resources',
+  // Added, renamed and deleted in the drawer.
+  covers: ['resource-folders'],
+}
+
+/** Every site's meetings, with their agendas and minutes, on one screen (Jason, 2026-12-16). */
+const MEETINGS: MenuItem = {
+  id: 'nav-menu-meetings',
+  label: 'Meetings',
+  href: ALL_MEETINGS_PATH,
+  also: ['/admin/meetings', ...MEETING_COLLECTIONS.map((slug) => `/admin/collections/${slug}`)],
+  collection: 'meetings',
+  covers: MEETING_COLLECTIONS,
+}
+
+/** The lists of people (Jason, 2026-12-16). */
+const STAFF: MenuItem = {
+  id: 'nav-menu-staff',
+  label: 'Staff',
+  href: STAFF_PATH,
+  also: STAFF_LISTS.map(({ href }) => href),
+  collection: 'people',
+  covers: STAFF_LISTS.map(({ slug }) => slug),
 }
 
 /** The picked site's settings, all on one screen (Jason, 2026-12-16). */
@@ -95,13 +121,15 @@ export const DISTRICT_MENU: readonly MenuItem[] = [
   PAGES,
   ANNOUNCEMENTS,
   EVENTS,
+  FILES,
   {
     id: 'nav-menu-alerts',
     label: 'Alerts',
     href: '/admin/collections/alerts',
     collection: 'alerts',
   },
-  FILES,
+  MEETINGS,
+  STAFF,
   SITE_SETTINGS_ITEM,
   ADMINISTRATION_ITEM,
 ]

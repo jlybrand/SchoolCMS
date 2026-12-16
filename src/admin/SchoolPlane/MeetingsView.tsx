@@ -66,7 +66,11 @@ export const MeetingsView = async ({ initPageResult }: AdminViewServerProps) => 
     <Gutter>
       <div className={styles.view} id="meetings">
         <p className={styles.back}>
-          <Link href="/admin">Back to start</Link>
+          {district ? (
+            <Link href="/admin/all-meetings">All meetings</Link>
+          ) : (
+            <Link href="/admin">Back to start</Link>
+          )}
         </p>
         <h1 className={styles.title}>{district ? 'The district’s meetings' : 'Meetings'}</h1>
         {types.length === 0 ? (

@@ -29,7 +29,7 @@ const fromCsi = { create: syncOnlyField, update: syncOnlyField }
 
 export const People: CollectionConfig = {
   slug: 'people',
-  labels: { singular: 'Staff member', plural: 'Staff' },
+  labels: { singular: 'Staff member', plural: 'Staff members' },
   admin: {
     group: 'Staff directory',
     useAsTitle: 'name',

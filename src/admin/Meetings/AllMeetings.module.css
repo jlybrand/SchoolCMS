@@ -1,0 +1,87 @@
+/**
+ * Every site's meetings (Jason, 2026-12-16). Payload's theme variables; 16px and up; logical properties only
+ * (CLAUDE.md rule 5).
+ */
+
+.view {
+  padding-block: 1.5rem 4rem;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--theme-text);
+}
+
+/* Not the button, which is a link with a color of its own. */
+.links a,
+.table a,
+.pages a {
+  color: var(--theme-text);
+}
+
+.view a:focus-visible {
+  outline: 3px solid var(--theme-text);
+  outline-offset: 2px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-block: 1rem 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.intro,
+.empty {
+  margin-block: 0 0.75rem;
+  color: var(--theme-elevation-800);
+}
+
+/* Both axes, so it has no direction; with no set height it only ever scrolls across. */
+.scroll {
+  overflow: auto;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding-block: 0.75rem;
+  padding-inline: 0 1.5rem;
+  border-block-end: 1px solid var(--theme-elevation-150);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+/* Said in words; the weight is for the eye. */
+.late {
+  font-weight: 700;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-block-start: 1rem;
+}
