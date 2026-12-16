@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   deriveSlugFromTitle,
+  pageCannotSitUnderItself,
   rootPageCannotBeParent,
   uniqueSlugWithinParent,
 } from '@/collections/hooks/page-slug'
@@ -247,5 +248,48 @@ describe('rootPageCannotBeParent', () => {
      */
     const { args } = withParent('gone', null)
     await expect(rootPageCannotBeParent(args)).resolves.toBeDefined()
+  })
+})
+
+/** Moving a page (2026-12-16): never into a loop, and checked where it lands. */
+describe('pageCannotSitUnderItself', () => {
+  // 1 › 2 › 3, and 4 beside them.
+  const parents: Record<string, string | null> = { 1: null, 2: '1', 3: '2', 4: null }
+  const move = (id: string | undefined, parent: unknown) => {
+    const findByID = vi.fn(async ({ id: asked }: { id: string }) => ({ parent: parents[asked] }))
+    return pageCannotSitUnderItself({
+      data: parent === undefined ? { title: 'x' } : { parent },
+      originalDoc: id === undefined ? undefined : { id, parent: parents[id] },
+      req: { payload: { findByID } },
+    } as never)
+  }
+
+  it.each([
+    ['itself', '1'],
+    ['a child page', '2'],
+    ['a page under that', '3'],
+  ])('refuses a page under %s', async (_name, parent) => {
+    expect(await fieldErrorFrom(Promise.resolve(move('1', parent)))).toMatch(/under itself/)
+  })
+
+  it('allows any other, the top level, a new page, and a write that moves nothing', async () => {
+    await expect(move('1', '4')).resolves.toBeDefined()
+    await expect(move('3', null)).resolves.toBeDefined()
+    await expect(move('3', '1')).resolves.toBeDefined()
+    await expect(move(undefined, '1')).resolves.toBeDefined()
+    await expect(move('1', undefined)).resolves.toBeDefined()
+  })
+})
+
+describe('uniqueSlugWithinParent, for a page moved to the top level', () => {
+  it('looks at the top level, not where the page was', async () => {
+    const find = vi.fn(async (_args: FindArgs) => ({ docs: [] }))
+    await uniqueSlugWithinParent({
+      data: { slug: 'about', parent: null },
+      originalDoc: { id: '3', tenant: 'A', parent: '2' },
+      req: { payload: { find } },
+      operation: 'update',
+    } as never)
+    expect(JSON.stringify(find.mock.calls[0]![0].where)).toContain('"parent":{"exists":false}')
   })
 })

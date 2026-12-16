@@ -143,11 +143,6 @@ export default buildConfig({
           Component: '/admin/Resources/FileLibraryView#FileLibraryView',
           path: '/file-library',
         },
-        /** A site's pages, as a tree — the district's way in to pages (Jason, 2026-11-18). */
-        sitePages: {
-          Component: '/admin/SitePages/SitePagesView#SitePagesView',
-          path: '/site-pages',
-        },
         /** "Which site?" for Menus, Colors and Site settings (Jason, 2026-12-09). */
         chooseSite: {
           Component: '/admin/SiteRecords/ChooseSiteView#ChooseSiteView',

@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ancestorsOf,
+  moveChoices,
+  moveRequest,
+  pageOnScreen,
+  pageSettingsHref,
   pageStatusLabels,
   pageTree,
-  sitePagesHref,
   siteChoices,
-  sitePagesParams,
+  type PageNode,
   type PageRow,
 } from '@/admin/SitePages/site-pages'
 
 /**
- * A site's pages, as the district sees them (Jason, 2026-11-18) — PURE. The screen
- * (`/admin/site-pages`) is rendered from its address; these say what an address means, how the
- * pages nest, and what each row says about itself.
+ * A site's pages, as the Pages panel lists them (Jason, 2026-11-18; 2026-12-16) — PURE: how the pages
+ * nest, what each row says about itself, and where a page may move.
  */
 
 const row = (
@@ -24,42 +27,6 @@ const row = (
 
 const shape = (nodes: ReturnType<typeof pageTree>): unknown =>
   nodes.map((n) => (n.children.length ? [n.title, shape(n.children)] : n.title))
-
-describe('sitePagesParams — what an address means', () => {
-  it('nothing asked', () => {
-    expect(sitePagesParams({})).toEqual({ site: null, new: null })
-  })
-
-  it('a site, and a new page under another', () => {
-    expect(sitePagesParams({ site: '3', new: '41' })).toEqual({ site: '3', new: '41' })
-  })
-
-  it('a new top-level page', () => {
-    expect(sitePagesParams({ site: '3', new: 'top' })).toEqual({ site: '3', new: 'top' })
-  })
-
-  it('ignores what is not an id', () => {
-    expect(sitePagesParams({ site: 'x', new: '1; drop' })).toEqual({ site: null, new: null })
-  })
-
-  it('takes the first of a repeated value', () => {
-    expect(sitePagesParams({ site: ['4', '5'] })).toEqual({ site: '4', new: null })
-  })
-})
-
-describe('sitePagesHref', () => {
-  it('a site', () => {
-    expect(sitePagesHref({ site: '3' })).toBe('/admin/site-pages?site=3')
-  })
-
-  it('a new page, anchored at the form', () => {
-    expect(sitePagesHref({ site: '3', new: '41' })).toBe('/admin/site-pages?site=3&new=41#new-page')
-  })
-
-  it('no site', () => {
-    expect(sitePagesHref({})).toBe('/admin/site-pages')
-  })
-})
 
 describe('pageTree — how the pages nest', () => {
   it('nests children under their parent, A–Z at every level', () => {
@@ -140,6 +107,92 @@ describe('pageStatusLabels — what a row says about itself', () => {
       'Not live yet',
       'Needs changes',
     ])
+  })
+})
+
+describe('a live page with changes not published', () => {
+  it('is live: the list is of newest versions, so what is on the site is told apart (2026-12-16)', () => {
+    expect(pageStatusLabels({ _status: 'draft' }, true)).toEqual(['Live', 'Changes not published'])
+    expect(pageStatusLabels({ _status: 'draft', reviewState: 'submitted' }, true)).toEqual([
+      'Live',
+      'Sent for approval',
+    ])
+    const [edited, never] = pageTree(
+      [row(1, 'About', null, { _status: 'draft' }), row(2, 'Bus', null, { _status: 'draft' })],
+      new Set(['1']),
+    )
+    expect([edited?.live, edited?.changed]).toEqual([true, true])
+    expect([never?.live, never?.changed]).toEqual([false, true])
+  })
+})
+
+const SITE = pageTree([
+  row(1, 'Welcome', null, { slug: 'home' }),
+  row(2, 'Families'),
+  row(3, 'Enrollment', 2),
+  row(4, 'New students', 3),
+  row(5, 'About'),
+])
+const node = (id: string, nodes: readonly PageNode[] = SITE): PageNode =>
+  nodes
+    .flatMap((n) => (n.id === id ? [n] : n.children.length ? [node(id, n.children)] : []))
+    .filter(Boolean)[0] as PageNode
+
+describe('ancestorsOf — what opens so the page on screen can be seen', () => {
+  it('its parents, not itself; none for a top page or one not here', () => {
+    expect([...ancestorsOf(SITE, '4')].sort()).toEqual(['2', '3'])
+    expect([...ancestorsOf(SITE, '5')]).toEqual([])
+    expect([...ancestorsOf(SITE, null)]).toEqual([])
+    expect([...ancestorsOf(SITE, '99')]).toEqual([])
+  })
+})
+
+describe('moveChoices — where a page may go', () => {
+  it('anywhere but under itself, its own child pages, the front page, or where it is', () => {
+    expect(moveChoices(SITE, '3')).toEqual([
+      { id: '', label: 'Top level' },
+      { id: '5', label: 'About' },
+    ])
+    expect(moveChoices(SITE, '5').map((c) => c.label)).toEqual([
+      'Families',
+      'Families › Enrollment',
+      'Families › Enrollment › New students',
+    ])
+  })
+})
+
+describe('moveRequest — a move never publishes, or hides, anything else', () => {
+  const at = (over: Partial<PageNode>) => ({ ...node('3'), ...over })
+
+  it('a live page with nothing waiting moves on the site at once', () => {
+    expect(moveRequest(at({ live: true, changed: false }), '5')).toEqual({
+      query: 'depth=0',
+      data: { parent: 5, _status: 'published' },
+    })
+  })
+
+  it('one with unpublished changes, or not live, moves in its draft', () => {
+    for (const live of [true, false])
+      expect(moveRequest(at({ live, changed: true }), '')).toEqual({
+        query: 'draft=true&depth=0',
+        data: { parent: null },
+      })
+  })
+})
+
+describe('addresses', () => {
+  it('the page whose form is on the screen', () => {
+    expect(pageOnScreen('/admin/collections/pages/41')).toBe('41')
+    for (const path of [
+      '/admin/collections/pages',
+      '/admin/collections/pages/41/versions',
+      '/admin',
+    ])
+      expect(pageOnScreen(path)).toBeNull()
+  })
+
+  it('a page’s settings open from its address', () => {
+    expect(pageSettingsHref('41')).toBe('/admin/collections/pages/41?settings=open')
   })
 })
 

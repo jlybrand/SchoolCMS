@@ -12,6 +12,16 @@ import { ROOT_SLUG, nextFreeSlug, slugify } from '@/lib/slug'
  */
 
 /**
+ * A page's parent once this write is saved. An EMPTIED one is the top level, not the parent it had:
+ * a page moved there is checked against the pages there (2026-12-16).
+ */
+const parentAfter = (
+  data: { parent?: unknown } | undefined,
+  originalDoc: { parent?: unknown } | undefined,
+): string | null =>
+  relationshipIdOf((data?.parent === undefined ? originalDoc?.parent : data.parent) as never)
+
+/**
  * Fills the slug in from the title so an editor never has to know what a slug is — the
  * usability bar in CLAUDE.md is a school manager who attended no training.
  *
@@ -63,7 +73,7 @@ export const uniqueSlugWithinParent: CollectionBeforeValidateHook = async ({
   if (slug === '') return data
 
   const tenant = relationshipIdOf((data?.tenant ?? originalDoc?.tenant) as never)
-  const parent = relationshipIdOf((data?.parent ?? originalDoc?.parent) as never)
+  const parent = parentAfter(data, originalDoc)
 
   /**
    * `exists: false` rather than omitting the clause. Dropping it would compare against
@@ -124,7 +134,7 @@ export const rootPageCannotBeParent: CollectionBeforeValidateHook = async ({
   originalDoc,
   req,
 }) => {
-  const parent = relationshipIdOf((data?.parent ?? originalDoc?.parent) as never)
+  const parent = parentAfter(data, originalDoc)
   if (parent === null) return data
 
   /**
@@ -152,6 +162,47 @@ export const rootPageCannotBeParent: CollectionBeforeValidateHook = async ({
       },
     ],
   })
+}
+
+/** Deeper than any real site, and enough to stop on a loop already stored. */
+const MAX_DEPTH = 50
+
+/**
+ * Refuses a page under itself, or under one of its own child pages (2026-12-16: the Pages panel can
+ * move one). Every page in such a loop would lose its address. Reads the newest versions, as the
+ * panel shows them.
+ */
+export const pageCannotSitUnderItself: CollectionBeforeValidateHook = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  const self = originalDoc?.id === undefined ? null : String(originalDoc.id)
+  // A new page has nothing under it; an unchanged parent was checked when it was set.
+  if (self === null || data?.parent === undefined) return data
+  let above = parentAfter(data, originalDoc)
+  for (let depth = 0; above !== null && depth < MAX_DEPTH; depth++) {
+    if (above === self)
+      throw new ValidationError({
+        errors: [
+          {
+            path: 'parent',
+            message: 'A page cannot go under itself or one of its own child pages.',
+          },
+        ],
+      })
+    const doc = (await req.payload.findByID({
+      collection: 'pages',
+      id: above,
+      depth: 0,
+      draft: true,
+      overrideAccess: true,
+      disableErrors: true,
+      req,
+    })) as { parent?: unknown } | null
+    above = relationshipIdOf(doc?.parent as never)
+  }
+  return data
 }
 
 /**

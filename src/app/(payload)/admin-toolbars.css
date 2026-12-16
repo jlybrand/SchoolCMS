@@ -35,6 +35,24 @@
   }
 }
 
+/*
+ * The Pages panel docked beside the form (Jason, 2026-12-16; `Nav.module.css`): start at the panel's
+ * edge, or it covers the bar's first buttons.
+ */
+@media (min-width: 769px) {
+  html[data-dd2-panel-docked='true'] :is(#post-toolbar, #page-toolbar, #save-bar) {
+    inset-inline-start: min(360px, 40vw);
+  }
+}
+
+@media (min-width: 1025px) {
+  html[data-dd2-panel-docked='true']
+    .template-default--nav-open
+    :is(#post-toolbar, #page-toolbar, #save-bar) {
+    inset-inline-start: calc(var(--nav-width, 275px) + min(360px, 40vw));
+  }
+}
+
 /* Room for the bar under the form's last field, in both columns. */
 body:has(#post-toolbar, #page-toolbar, #save-bar) .document-fields__main,
 body:has(#post-toolbar, #page-toolbar, #save-bar) .document-fields__sidebar {

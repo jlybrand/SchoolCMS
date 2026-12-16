@@ -110,6 +110,14 @@
   inline-size: min(360px, calc(100vw - var(--nav-width)));
 }
 
+/*
+ * Page settings open over everything (2026-12-16). Not by `z-index`: the dialog is inside the admin's own
+ * layer, which this panel, on <body>, is always above. So the panel steps aside, and is back after.
+ */
+:global(html:has(.document-fields[data-page-settings='open'])) .flyout {
+  visibility: hidden;
+}
+
 @media (min-width: 769px) {
   :global(html[data-dd2-panel-docked='true']) .flyout {
     inline-size: min(360px, 40vw);

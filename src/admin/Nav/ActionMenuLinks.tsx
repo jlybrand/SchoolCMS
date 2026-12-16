@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { LIBRARY_PATH } from '@/admin/Resources/file-library'
-import type { SiteChoice } from '@/admin/SitePages/site-pages'
+import { pageOnScreen, type SiteChoice } from '@/admin/SitePages/site-pages'
 
 import {
   DISTRICT_MENU,
@@ -36,7 +36,8 @@ const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
  * STAYS, beside the screen rather than over it — the screen moves over by the panel's width
  * (`html[data-dd2-panel-docked]`, Nav.module.css) — so the boards stay in view while the posts
  * are worked on. Files the same (Jason, 2026-12-07): All Files or a folder opens on the library
- * screen, the folders beside it. Docked, a click on the screen does not shut it (nothing is
+ * screen, the folders beside it. And Pages (Jason, 2026-12-16): a page's form, the site's pages beside
+ * it. Docked, a click on the screen does not shut it (nothing is
  * covered); Escape, Close and the menu button still do, and leaving that screen does.
  *
  * The panel is PORTALLED to `<body>`: inside Payload's nav it would share the nav's stacking
@@ -48,13 +49,11 @@ const KINDS: readonly PanelKind[] = ['pages', 'boards', 'calendars', 'files']
  */
 /** The Posts screen — where a chosen board's posts open, the panel docked beside them. */
 const POSTS_SCREEN = '/admin/collections/posts'
-/** The screen each panel docks beside: Posts beside the Posts screen, Files beside the library. */
-const DOCKS_BESIDE: Partial<Record<PanelKind, string>> = {
-  boards: POSTS_SCREEN,
-  files: LIBRARY_PATH,
-}
+/** Posts docks beside the Posts screen, Files beside the library, Pages beside any page's form. */
 const docksHere = (kind: PanelKind | null, pathname: string): boolean =>
-  kind !== null && DOCKS_BESIDE[kind] === pathname
+  (kind === 'boards' && pathname === POSTS_SCREEN) ||
+  (kind === 'files' && pathname === LIBRARY_PATH) ||
+  (kind === 'pages' && pageOnScreen(pathname) !== null)
 
 /**
  * The docked panel, carried across a remount: Payload builds a new menu when the screen's template
@@ -146,6 +145,9 @@ export const ActionMenuLinks = ({
   useEffect(() => {
     if (kind === null) return
     const onKey = (event: KeyboardEvent) => {
+      // A dialog over the whole screen (Page settings) takes its own Escape: the panel is inert behind
+      // it, or it has just closed and said so.
+      if (event.defaultPrevented || panel.current?.closest('[inert]')) return
       // An open dialog in the panel takes its own Escape; the panel stays.
       if (event.key === 'Escape' && !panel.current?.querySelector('dialog[open]')) close(true)
     }
@@ -216,6 +218,7 @@ export const ActionMenuLinks = ({
                 current={current}
                 currentBoard={currentBoard}
                 currentFolder={currentFolder}
+                currentPage={pageOnScreen(pathname)}
                 onLibraryScreen={onLibraryScreen}
                 onPostsScreen={onPostsScreen}
                 key={`${kind}${atFolders ? '-folders' : ''}`}

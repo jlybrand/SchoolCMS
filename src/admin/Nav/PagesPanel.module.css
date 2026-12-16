@@ -1,0 +1,69 @@
+/**
+ * A site's pages in the panel (Jason, 2026-12-16): the arrow that shows a page's child pages, before
+ * the page's own link. The row and its ⋯ are the Boards panel's. Payload's theme variables; logical
+ * properties only (rule 5).
+ */
+
+/* The Boards row gives its room to its first child; here that is the arrow, so the link takes it. */
+.row > :first-child {
+  flex: none;
+}
+
+.row > .page {
+  flex: 1;
+  min-inline-size: 0;
+  border-block-end: 0;
+  overflow-wrap: anywhere;
+}
+
+.arrow,
+.noArrow {
+  flex: none;
+  inline-size: 28px;
+  block-size: 36px;
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--theme-text);
+  cursor: pointer;
+}
+
+.arrow:hover {
+  border-color: var(--theme-elevation-400);
+  background: var(--theme-elevation-50);
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--theme-text);
+  outline-offset: 0;
+}
+
+/* Points to where the child pages are: along the line while shut, down while open. */
+.arrow:dir(rtl) svg {
+  rotate: 180deg;
+}
+
+.arrow[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
+/* The title is the link's underlined part; what is said about the page is not. */
+.row > .page {
+  text-decoration: none;
+}
+
+.title {
+  text-decoration: underline;
+}
+
+/* What is not simply live, under the title. */
+.note {
+  display: block;
+}

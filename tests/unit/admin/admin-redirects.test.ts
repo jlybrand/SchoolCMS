@@ -14,6 +14,13 @@ describe('ADMIN_REDIRECTS', () => {
     expect(ADMIN_REDIRECTS).toEqual(expect.arrayContaining(SITE_RECORD_REDIRECTS))
   })
 
+  it('the old page tree screen goes to the pages (Jason, 2026-12-16)', () => {
+    expect(ADMIN_REDIRECTS).toContainEqual({
+      source: '/admin/site-pages',
+      destination: '/admin/collections/pages',
+    })
+  })
+
   it('"Translations" under Administration — its list and any record — opens the Translations screen', () => {
     expect(ADMIN_REDIRECTS).toEqual(
       expect.arrayContaining([

@@ -994,10 +994,9 @@ school managers too the same day (Jason: "school should get a similar workflow")
 - Its **levels replace one another in place** (`SiteFlyout`), except a board, which opens on the
   Posts screen with the panel docked beside it. Drilling in is a button; leaving is
   a link; the heading names the level and takes focus on each change.
-  - **Pages:** sites → "Pages — <site>": the site's pages nested (`pageTree`), each with its
-    status, each opening its form. The district's "Add or move pages" opens
-    `/admin/site-pages?site=`. A school manager **starts on their school's pages** (one school, no
-    "All sites"), with "Add a page" → `/admin/new-page` (where a page sits is the district's).
+  - **Pages:** sites → "Pages — <site>": the site's pages (`PagesPanel`, below), each
+    opening its form with the panel docked beside it. A school manager **starts on their school's
+    pages** (one school, no "All sites"), with "Add a page" → `/admin/new-page`.
   - **Posts:** every board, site → folder → board (`boardsBySite` over `boardTree`, the sites'
     order, a site or folder with no boards left out; Jason: "a drawer with all boards"), under
     "New post" and the district's "New board". A board is a **link** to its posts on the Posts
@@ -1040,37 +1039,40 @@ school managers too the same day (Jason: "school should get a similar workflow")
   back as Payload's unexported `getNavPrefs` reads it.
 - `ApprovalsNavLink` and `FileLibraryNavLink` are gone — both are in the menus now.
 
-**A site's pages** — `/admin/site-pages` (`src/admin/SitePages/SitePagesView.tsx`), district
-only (anyone else is redirected to `/admin`), in Payload's frame (`inPayloadFrame`,
-`src/admin/frame.tsx`, now shared with the file library).
+**A site's pages** — `PagesPanel` (Jason, 2026-12-16, as Finalsite's Pages panel), in place of the
+`/admin/site-pages` screen, whose address now goes to `/admin/collections/pages`.
 
-- Rendered from the address: `?site=<id>&new=<pageId|top>` (`sitePagesParams`, `sitePagesHref`,
-  pure in `site-pages.ts`; ids are digits or ignored).
-- No site: a "Choose a site" button. A site: `h1` "Pages — <site>", "Change site" (both open the
-  list beside the menu), then the tree.
-- Reads as the user: the tenant by id, then the site's pages with `draft: true`, selecting title,
-  slug, parent, `_status`, `reviewState`.
-- `pageTree` nests them, A–Z per level with the front page first and marked; a page whose parent
-  is not listed (or is in a cycle) sits at the top, marked, never dropped. `pageStatusLabels`:
-  Live / Not live yet, then any `submissionStatus` (Sent for approval, Needs changes, …), as
-  Payload `Pill`s.
-- Each title opens the page's form. **"Add a page here"** (not on the front page, which takes no
-  children) links to `?new=<id>#new-page`; "+ New top-level page" to `?new=top`. With `new` set,
-  `NewPageForm` opens in place with the site as its only school, the `parent`, and
-  `focusOnOpen`. It POSTs a draft as the user, so access and the slug/parent hooks decide, then
-  opens the new page's form.
+- **Collapsed.** A page with child pages has an arrow (`aria-expanded`). The pages above the one on the
+  screen are open (`ancestorsOf`); what is opened or shut by hand is kept for the page load.
+- **Stays beside the form** (`docksHere`, `pageOnScreen`), the open page `aria-current`. Opened on a
+  page's form, it starts on that page's site (`pageSiteQuery`).
+- **⋯ on each page, the district's:** Add a child page · Move · Clone · Page settings · Unpublish ·
+  Delete. The front page has Clone and Page settings only. "Add a page" over the list adds at the top.
+  **A school manager's** ⋯ has Add a child page only, and none on the front page.
+- **Move** (`moveChoices`, `moveRequest`): a live page with nothing unpublished moves on the site at
+  once; any other moves in its draft. Refused in the dialog while it is in the approval process, and
+  on every route under itself or its own child pages (`pageCannotSitUnderItself`). An emptied parent
+  is checked against the top level's addresses (`parentAfter`).
+- **Delete** is refused in the dialog while a page has child pages.
+- **Page settings** opens the form at `?settings=open` (`pageSettingsHref`); `PageToolbar` opens its
+  dialog and puts the address back.
+- **Statuses:** `pagesQuery` reads each page's newest version, so `livePagesQuery` says which are on the
+  site: a live page being edited reads "Changes not published", not "Not live yet". Simply live says
+  nothing.
+- `pageTree` nests them, A–Z per level with the front page first; a page whose parent is not listed
+  (or is in a cycle) sits at the top, marked, never dropped.
 
 **Layout:** Payload's theme variables; nothing under 16px (px), the
 menu and the site list included. Logical properties only.
 
-**Tests.** `tests/unit/admin/site-pages.test.ts` (address, tree, statuses, site order) and
+**Tests.** `tests/unit/admin/site-pages.test.ts` (tree, statuses, moves, site order),
+`tests/integration/page-move.test.ts` (a move changes nothing else) and
 `tests/unit/admin/action-menu.test.ts` (both planes' items, order, panels, current). Then
 `tests/e2e/side-nav.spec.ts`: the district's menu items; the fold closed, opened, remembered across a
 reload; Pages → the list (expanded, focused, Escape returns focus, a click outside shuts it) →
-School A → that site's pages in the panel (back a level and in again) → a page opens its form →
-"Add or move pages" → the tree; add a page under a fixture, checked over REST for
-its title, parent and site; the 16px minimum; axe in both themes with the list open, on the
-tree and on the open form; `/admin/site-pages` sending a school manager home. `admin-planes-axe.spec.ts` audits the screen in both themes, and opens the fold before its
+School A → that site's pages in the panel (back a level and in again) → a page opens its form,
+the panel beside it; a child page added from its ⋯, the arrow, Delete refused, Move, Page settings, and
+the panel opened again on the page's site; the 16px minimum; axe throughout. `admin-planes-axe.spec.ts` opens the fold before its
 open-sidebar contrast check. `file-library.spec.ts` and `file-folders.spec.ts` drive the Files panel (§25); `side-nav.spec.ts` checks
 Files opens on All Files and Folders, the folders by site, and Announcements on every board (opening one), with axe
 and the 16px minimum; and a school manager's menu, their Pages opening straight on their

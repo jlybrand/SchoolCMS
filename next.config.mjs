@@ -31,6 +31,8 @@ const nextConfig = {
         source: `/admin/collections/${collection}`,
         destination: `/admin/choose-site?for=${kind}`,
       })),
+      // The page tree screen, now the Pages panel (Jason, 2026-12-16).
+      { source: '/admin/site-pages', destination: '/admin/collections/pages' },
       { source: '/admin/collections/translation-overrides', destination: '/admin/translations' },
       {
         source: '/admin/collections/translation-overrides/:path*',

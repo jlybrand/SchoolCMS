@@ -425,21 +425,6 @@ adminTest.describe('district plane — whole screens', () => {
       '.dashboard-breadcrumb-select input[aria-label="Choose a view"]',
     )
   })
-  adminTest(`@a11y a site's pages`, async ({ page }) => {
-    await page.goto('/admin/site-pages')
-    // Retried: a click before the page has hydrated opens nothing (e2e-flake pattern).
-    const schoolA = page
-      .locator('#site-flyout')
-      .getByRole('button', { name: 'School A', exact: true })
-    await expect(async () => {
-      if (!(await schoolA.isVisible())) await page.locator('#site-pages-change').click()
-      await expect(schoolA).toBeVisible({ timeout: 2_000 })
-    }).toPass({ timeout: 20_000 })
-    await schoolA.click()
-    await page.locator('#site-flyout').getByRole('link', { name: 'Add or move pages' }).click()
-    await expect(page).toHaveURL(/\/admin\/site-pages\?site=\d+$/)
-    await auditScreen(page, '#site-pages li', '#action-menu')
-  })
   adminTest(`@a11y pages list`, async ({ page }) => {
     await page.goto('/admin/collections/pages')
     await auditScreen(page, ...LIST_REPAIRED, '.clickable-arrow--right[aria-label="Next page"]')
