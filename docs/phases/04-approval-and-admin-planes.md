@@ -981,7 +981,15 @@ district is the person chosen, or, with nobody chosen or that person no longer a
 `alertRecipients`. A contact with no account
 is asked to give the agenda to the school's website manager, not sent to a sign-in page.
 
-Not built: the same on screen, for the manager's home and the district dashboard.
+**On screen**, from the same days and the same read (`sicMeetings`, `src/collections/sic-papers.ts`), for
+this school year's meetings:
+
+- A school's home: "Needs attention", over the tasks (`listMeetingNotes`, `schoolNote`). Missing from the
+  day of the first reminder, late from the deadline, gone once it is sent. Each opens its meeting.
+- The district's dashboard: "SIC agendas and minutes" (`findLateMeetings`, `districtNote`). Only what is past
+  its deadline, with a link to the queue when it waits there. Links to Meeting reminders, as the Meetings
+  list does.
 
 Tests: `tests/unit/lib/meeting-reminders.test.ts`, `tests/integration/meeting-reminders.test.ts`,
-`tests/e2e/school-forms.spec.ts`, `tests/e2e/meetings.spec.ts`.
+`tests/e2e/school-forms.spec.ts`, `tests/e2e/meetings.spec.ts`,
+`tests/e2e/district-dashboard.spec.ts`.

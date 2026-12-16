@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   checkReminderDays,
   contactProblem,
+  districtNote,
   districtWaitingEmail,
   isReminderTime,
+  notesWindow,
   paperState,
+  schoolNote,
   REMINDER_DEFAULTS,
   reminderDays,
   reminderEmail,
@@ -226,5 +229,55 @@ describe('the emails', () => {
     expect(email.text).toContain('- Elm: minutes for January 12, 2027')
     expect(email.text).toContain('/admin/approvals')
     expect(districtWaitingEmail([], 'x')).toBeNull()
+  })
+})
+
+describe('the notes on screen', () => {
+  const on = (day: number, agenda: PaperState, minutes: PaperState) => ({
+    at: morning(day),
+    date: MEETING,
+    agenda,
+    minutes,
+    days: REMINDER_DEFAULTS,
+  })
+
+  it.each([
+    [4, 'missing', 'missing', null],
+    [5, 'missing', 'missing', 'Agenda missing'],
+    [12, 'missing', 'missing', 'Agenda missing'],
+    [13, 'missing', 'missing', 'Agenda late'],
+    [14, 'missing', 'missing', 'Agenda late, minutes missing'],
+    [14, 'posted', 'missing', 'Minutes missing'],
+    [16, 'missing', 'missing', 'Agenda and minutes late'],
+    [30, 'posted', 'missing', 'Minutes late'],
+    [30, 'sent', 'sent', null],
+    [30, 'posted', 'posted', null],
+  ] as const)('a school on January %i, agenda %s, minutes %s: %s', (day, a, m, expected) => {
+    expect(schoolNote(on(day, a, m))).toBe(expected)
+  })
+
+  it.each([
+    [12, 'missing', 'missing', null],
+    [13, 'missing', 'missing', 'Agenda late'],
+    [15, 'missing', 'missing', 'Agenda late'],
+    [16, 'missing', 'missing', 'Agenda and minutes late'],
+    [12, 'sent', 'missing', null],
+    [16, 'sent', 'missing', 'Minutes late, agenda waiting for your approval'],
+    [16, 'posted', 'sent', 'Minutes waiting for your approval'],
+    [16, 'posted', 'posted', null],
+  ] as const)('the district on January %i, agenda %s, minutes %s: %s', (day, a, m, expected) => {
+    expect(districtNote(on(day, a, m))?.text ?? null).toBe(expected)
+  })
+
+  it('says which the district can act on itself', () => {
+    expect(districtNote(on(16, 'posted', 'sent'))?.waiting).toBe(true)
+    expect(districtNote(on(16, 'posted', 'missing'))?.waiting).toBe(false)
+  })
+
+  it('looks at this school year only, from July 1', () => {
+    expect(notesWindow(morning(12), REMINDER_DEFAULTS).from).toBe('2026-07-01T00:00:00.000Z')
+    expect(notesWindow(new Date('2027-07-02T12:00:00Z'), REMINDER_DEFAULTS).from).toBe(
+      '2027-07-01T00:00:00.000Z',
+    )
   })
 })

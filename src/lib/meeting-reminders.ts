@@ -1,7 +1,8 @@
 import { toEmailHref } from './contact'
 import { DIGEST_HOUR, localTime } from './district-digest'
-import { hasWords, meetingDay } from './meetings'
+import { hasWords, meetingDay, schoolYearStart } from './meetings'
 import { DAY, DISTRICT_TIME_ZONE, localDay } from './queue-age'
+import { localDateOf } from './recurrence'
 import { emailDocument, escapeHtml, oneLine, SIGN_OFF, type Email } from './review-emails'
 
 /**
@@ -92,25 +93,26 @@ export const paperState = (paper: Paper, live: unknown, latest: unknown): PaperS
 
 export type DueReminder = { paper: Paper; step: ReminderStep; state: PaperState }
 
-/** What is due TODAY for one meeting. `late` is due for a paper still waiting on the district, too. */
-export const remindersDue = ({
-  at,
-  date,
-  agenda,
-  minutes,
-  days,
-}: {
+/** One meeting, as it stands on a day. */
+export type MeetingToday = {
   at: Date
   date: unknown
   agenda: PaperState
   minutes: PaperState
   days: ReminderDays
-}): DueReminder[] => {
+}
+
+/** Days since the meeting, on the district's calendar; negative before it. Null for no date. */
+const daysSince = (at: Date, date: unknown): number | null => {
   const meeting = typeof date === 'string' ? new Date(date) : null
-  if (meeting === null || Number.isNaN(meeting.getTime())) return []
-  const since = Math.round(
-    (localDay(at, DISTRICT_TIME_ZONE) - localDay(meeting, DISTRICT_TIME_ZONE)) / DAY,
-  )
+  return meeting === null || Number.isNaN(meeting.getTime())
+    ? null
+    : Math.round((localDay(at, DISTRICT_TIME_ZONE) - localDay(meeting, DISTRICT_TIME_ZONE)) / DAY)
+}
+
+/** What is due TODAY for one meeting. `late` is due for a paper still waiting on the district, too. */
+export const remindersDue = ({ at, date, agenda, minutes, days }: MeetingToday): DueReminder[] => {
+  const since = daysSince(at, date)
   const schedule: [Paper, ReminderStep, PaperState, number][] = [
     ['agenda', 'first', agenda, -days.agendaFirst],
     ['agenda', 'second', agenda, -days.agendaSecond],
@@ -132,6 +134,52 @@ export const reminderWindow = (at: Date, days: ReminderDays): { from: string; to
     at.getTime() - (Math.max(days.agendaLate, days.minutesLate) + 1) * DAY,
   ).toISOString(),
   to: new Date(at.getTime() + (days.agendaFirst + 1) * DAY).toISOString(),
+})
+
+/** "Agenda", "Agenda and minutes": the papers of one kind, or nothing. */
+const named = (papers: Paper[], what: string): string[] =>
+  papers.length === 0 ? [] : [`${papers.join(' and ')} ${what}`]
+
+const sentence = (parts: string[]): string | null => {
+  const words = parts.join(', ')
+  return words === '' ? null : words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+const standing = ({ at, date, agenda, minutes, days }: MeetingToday) => {
+  const since = daysSince(at, date)
+  const papers: { paper: Paper; state: PaperState; from: number; lateFrom: number }[] = [
+    { paper: 'agenda', state: agenda, from: -days.agendaFirst, lateFrom: days.agendaLate },
+    { paper: 'minutes', state: minutes, from: days.minutesFirst, lateFrom: days.minutesLate },
+  ]
+  const which = (test: (p: (typeof papers)[number], since: number) => boolean): Paper[] =>
+    since === null ? [] : papers.filter((p) => test(p, since)).map(({ paper }) => paper)
+  return {
+    late: which((p, n) => p.state === 'missing' && n >= p.lateFrom),
+    missing: which((p, n) => p.state === 'missing' && n >= p.from && n < p.lateFrom),
+    waiting: which((p, n) => p.state === 'sent' && n >= p.lateFrom),
+  }
+}
+
+/**
+ * What a school's home screen says about a meeting (Jason, 2026-12-16): missing from the day of the first
+ * reminder, late from the deadline, and nothing once it is sent. Null for nothing to say.
+ */
+export const schoolNote = (meeting: MeetingToday): string | null => {
+  const { late, missing } = standing(meeting)
+  return sentence([...named(late, 'late'), ...named(missing, 'missing')])
+}
+
+/** The district's: only what is past its deadline, as its emails are. `waiting`: some on its queue. */
+export const districtNote = (meeting: MeetingToday): { text: string; waiting: boolean } | null => {
+  const { late, waiting } = standing(meeting)
+  const text = sentence([...named(late, 'late'), ...named(waiting, 'waiting for your approval')])
+  return text === null ? null : { text, waiting: waiting.length > 0 }
+}
+
+/** The meetings the notes look at: this school year's, as far ahead as the first reminder. */
+export const notesWindow = (at: Date, days: ReminderDays): { from: string; to: string } => ({
+  from: `${schoolYearStart(localDateOf(at.toISOString(), DISTRICT_TIME_ZONE))}T00:00:00.000Z`,
+  to: reminderWindow(at, days).to,
 })
 
 const typed = (value: unknown) => (typeof value === 'string' ? value.trim() : '')

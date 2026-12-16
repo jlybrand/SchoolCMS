@@ -21,10 +21,12 @@ import {
   findFeedFailures,
   findKeyPages,
   findLastPublished,
+  findLateMeetings,
   findRecentActivity,
   findSites,
   findUncheckedDocuments,
   findWaiting,
+  LATE_MEETINGS_SHOWN,
 } from './dashboard-data'
 import styles from './Dashboard.module.css'
 import { BrandBand } from '@/admin/Brand/BrandBand'
@@ -49,12 +51,14 @@ export const DistrictDashboard = async ({
 
   const now = new Date()
   const tz = DISTRICT_TIME_ZONE
-  const [waiting, sites, activity, unchecked] = await Promise.all([
+  const [waiting, sites, activity, unchecked, lateMeetings] = await Promise.all([
     findWaiting(payload, user),
     findSites(payload, user),
     findRecentActivity(payload, user),
     findUncheckedDocuments(payload, user),
+    findLateMeetings(payload, user),
   ])
+  const late = lateMeetings.slice(0, LATE_MEETINGS_SHOWN)
   const names = new Map(sites.map((s) => [s.id, s.name]))
   const [last, keyPages, feedFailures] = await Promise.all([
     findLastPublished(
@@ -245,6 +249,61 @@ export const DistrictDashboard = async ({
                 ) : null}
               </>
             )}
+          </section>
+
+          {/* Past the deadline the district set (Jason, 2026-12-16): what its emails say, kept here. */}
+          <section aria-labelledby="meetings-heading" className={styles.panel} id="meetings-panel">
+            <h2 className={styles.heading} id="meetings-heading">
+              SIC agendas and minutes
+            </h2>
+            {late.length === 0 ? (
+              <p className={styles.muted}>None are late this school year.</p>
+            ) : (
+              <>
+                <p className={styles.lead}>
+                  {lateMeetings.length === 1
+                    ? '1 meeting is past its deadline.'
+                    : `${lateMeetings.length} meetings are past their deadline.`}
+                  {lateMeetings.length > late.length
+                    ? ` The ${late.length} oldest are here.`
+                    : ' Oldest first.'}
+                </p>
+                <div className={styles.table}>
+                  <Table
+                    appearance="condensed"
+                    columns={[
+                      column(
+                        'school',
+                        'School',
+                        late.map((row) => row.school),
+                      ),
+                      column(
+                        'meeting',
+                        'Meeting',
+                        late.map((row) => row.day),
+                      ),
+                      column(
+                        'status',
+                        'Status',
+                        late.map((row) =>
+                          row.waiting ? (
+                            <Link href="/admin/approvals" key={row.id}>
+                              {row.text}
+                            </Link>
+                          ) : (
+                            row.text
+                          ),
+                        ),
+                      ),
+                    ]}
+                    data={late}
+                  />
+                </div>
+              </>
+            )}
+            <p className={styles.action}>
+              <Link href="/admin/globals/meeting-reminders">Change the meeting reminders</Link>
+            </p>
           </section>
         </div>
 

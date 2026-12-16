@@ -377,6 +377,20 @@ describe('approvalCards — one card per kind, each opening the queue at that ki
       ['No posts waiting', 'Open the posts part of the approval queue'],
     ])
   })
+
+  it('a school form has a card only while one waits, after pages and posts (2026-12-16)', () => {
+    const cards = approvalCards([
+      { collection: 'meeting-papers' },
+      { collection: 'school-leaders' },
+      { collection: 'meeting-papers' },
+    ])
+    expect(cards.map((c) => [c.title, c.href])).toEqual([
+      ['No pages waiting', '/admin/approvals?kind=pages'],
+      ['No posts waiting', '/admin/approvals?kind=posts'],
+      ['1 list of administrators waiting', '/admin/approvals?kind=school-leaders'],
+      ['2 meetings waiting', '/admin/approvals?kind=meeting-papers'],
+    ])
+  })
 })
 
 /**

@@ -2,6 +2,7 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { isDistrictAdmin, relationshipIdOf, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
+import { sicMeetings } from '@/collections/sic-papers'
 import { feedNote } from '@/lib/feed-source'
 import {
   SCHOOL_FORMS,
@@ -12,8 +13,14 @@ import {
 } from '@/lib/school-forms'
 
 import type { FolderOption } from './upload-file'
-import { reminderDays } from '@/lib/meeting-reminders'
-import { hasPapers, meetingRow, SCHOOL_MEETING_TYPES, type MeetingRow } from '@/lib/meetings'
+import { notesWindow, reminderDays, schoolNote } from '@/lib/meeting-reminders'
+import {
+  hasPapers,
+  meetingDay,
+  meetingRow,
+  SCHOOL_MEETING_TYPES,
+  type MeetingRow,
+} from '@/lib/meetings'
 
 /**
  * Server-side reads for the school plane's views.
@@ -470,16 +477,31 @@ export const managersOf = async (
   return docs.map((user) => ({ id: String(user.id), name: user.name?.trim() || user.email }))
 }
 
+/** The district's reminder days, read as the platform: only the district may read the setting. */
+const districtDays = async (payload: Payload) =>
+  reminderDays(
+    await payload.findGlobal({ slug: 'meeting-reminders', depth: 0, overrideAccess: true }),
+  )
+
+export type MeetingNote = { id: number; day: string; text: string }
+
+/** The user's own SIC meetings with an agenda or minutes to add (Jason, 2026-12-16), soonest first. */
+export const listMeetingNotes = async (
+  req: PayloadRequest,
+  at = new Date(),
+): Promise<MeetingNote[]> => {
+  if (!req.user) return []
+  const days = await districtDays(req.payload)
+  const meetings = await sicMeetings(req.payload, { ...notesWindow(at, days), user: req.user })
+  return meetings.flatMap((meeting) => {
+    const text = schoolNote({ at, days, ...meeting })
+    return text === null ? [] : [{ id: meeting.id, day: meetingDay(meeting.date) ?? '', text }]
+  })
+}
+
 /** When the emails go, in words, from the district's setting — which only the district may read. */
 export const reminderWords = async (req: PayloadRequest): Promise<string> => {
-  const days = reminderDays(
-    await req.payload.findGlobal({
-      slug: 'meeting-reminders',
-      depth: 0,
-      overrideAccess: true,
-      req,
-    }),
-  )
+  const days = await districtDays(req.payload)
   const n = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`
   return `If an SIC agenda is missing, we send a reminder ${days.agendaFirst} and ${n(days.agendaSecond)} before the meeting. If the minutes are missing, we send one ${n(days.minutesFirst)} after it.`
 }

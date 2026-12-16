@@ -1,5 +1,6 @@
 import { relationshipIdOf } from '@/access/predicates'
 import { kindWords, type QueueKind } from '@/admin/Approvals/queue-filter'
+import { SCHOOL_FORMS } from '@/lib/school-forms'
 import { DAY, describeWait, localDay, OVERDUE_BUSINESS_DAYS } from '@/lib/queue-age'
 
 /**
@@ -97,18 +98,26 @@ export const approvalSummary = (
   return { count, text, overdue }
 }
 
+/** Everything the approval queue holds: pages, posts, then the school task forms (2026-12-16). */
+export const WAITING_KINDS: readonly QueueKind[] = [
+  'pages',
+  'posts',
+  ...SCHOOL_FORMS.map((form) => form.collection),
+]
+
 export type ApprovalCard = { id: string; title: string; href: string; label: string }
 
 /**
  * One card per kind (Payload's `Card`, Jason 2026-11-12), each opening the queue at that kind
- * (`src/admin/Approvals/queue-filter.ts`). Both kinds always, so the cards do not appear and
- * vanish as the queue empties. `label` names the card's link — Payload's Card puts its link over
+ * (`src/admin/Approvals/queue-filter.ts`). Pages and posts always, so those cards do not appear and
+ * vanish as the queue empties; a school form's only while one waits, or four would sit empty. `label` names the card's link — Payload's Card puts its link over
  * the whole card with no text of its own.
  */
 export const approvalCards = (waiting: readonly { collection?: unknown }[]): ApprovalCard[] =>
-  (['pages', 'posts'] as const satisfies readonly QueueKind[]).map((kind) => {
+  WAITING_KINDS.flatMap((kind) => {
     const { one, many } = kindWords(kind)
     const count = waiting.filter((w) => w.collection === kind).length
+    if (count === 0 && kind !== 'pages' && kind !== 'posts') return []
     return {
       id: `approval-card-${kind}`,
       title: count === 0 ? `No ${many} waiting` : `${count} ${count === 1 ? one : many} waiting`,

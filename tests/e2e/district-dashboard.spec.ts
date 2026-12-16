@@ -47,6 +47,7 @@ adminTest.describe('the district dashboard', () => {
       'Approvals',
       'Needs freshening',
       'Documents to check',
+      'SIC agendas and minutes',
       'Recent activity',
       'Auto-approval grants',
       'Everything else',
