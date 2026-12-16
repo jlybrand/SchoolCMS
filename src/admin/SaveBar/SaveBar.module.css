@@ -24,9 +24,9 @@
 }
 
 .button {
-  composes: secondary from '@/admin/Controls/controls.module.css';
+  composes: secondary from '../Controls/controls.module.css';
 }
 
 .primary {
-  composes: primary from '@/admin/Controls/controls.module.css';
+  composes: primary from '../Controls/controls.module.css';
 }

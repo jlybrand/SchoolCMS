@@ -70,4 +70,10 @@ describe('the admin’s shared look', () => {
         .map(({ where }) => where),
     ).toEqual([])
   })
+
+  it('by a relative path: Storybook cannot follow "@/" in a stylesheet, and draws nothing', () => {
+    expect(
+      rules.filter(({ body }) => /composes:[^;]*from '@\//.test(body)).map(({ where }) => where),
+    ).toEqual([])
+  })
 })

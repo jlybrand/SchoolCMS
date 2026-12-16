@@ -11,7 +11,7 @@
 }
 
 .title {
-  composes: title from '@/admin/Controls/controls.module.css';
+  composes: title from '../Controls/controls.module.css';
   margin: 0;
 }
 

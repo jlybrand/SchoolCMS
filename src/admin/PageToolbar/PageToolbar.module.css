@@ -14,7 +14,7 @@
 }
 
 .button {
-  composes: secondary from '@/admin/Controls/controls.module.css';
+  composes: secondary from '../Controls/controls.module.css';
 }
 
 .button:disabled {
@@ -46,7 +46,7 @@
 }
 
 .dialogTitle {
-  composes: heading from '@/admin/Controls/controls.module.css';
+  composes: heading from '../Controls/controls.module.css';
   margin: 0;
   color: var(--theme-elevation-800);
 }

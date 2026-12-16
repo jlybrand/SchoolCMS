@@ -15,12 +15,12 @@
 }
 
 .title {
-  composes: title from '@/admin/Controls/controls.module.css';
+  composes: title from '../Controls/controls.module.css';
   margin-block: 0 1.5rem;
 }
 
 .subtitle {
-  composes: heading from '@/admin/Controls/controls.module.css';
+  composes: heading from '../Controls/controls.module.css';
   margin-block: 2.5rem 1rem;
 }
 
@@ -215,7 +215,7 @@
 }
 
 .button {
-  composes: primary from '@/admin/Controls/controls.module.css';
+  composes: primary from '../Controls/controls.module.css';
   justify-self: start;
 }
 

@@ -23,7 +23,7 @@
 }
 
 .title {
-  composes: title from '@/admin/Controls/controls.module.css';
+  composes: title from '../Controls/controls.module.css';
   margin-block: 24px 8px;
 }
 
@@ -247,11 +247,11 @@
 
 /** One a screen: upload, or save what is open. */
 .primary {
-  composes: primary from '@/admin/Controls/controls.module.css';
+  composes: primary from '../Controls/controls.module.css';
 }
 
 .button {
-  composes: secondary from '@/admin/Controls/controls.module.css';
+  composes: secondary from '../Controls/controls.module.css';
 }
 
 /** The upload pop-up holds a whole form: wider, and it scrolls inside a short window. */
@@ -264,7 +264,7 @@
 
 /** Delete reads as delete by its words; the red edge repeats it, never alone (1.4.1). */
 .dangerButton {
-  composes: danger from '@/admin/Controls/controls.module.css';
+  composes: danger from '../Controls/controls.module.css';
 }
 
 .button:disabled,
@@ -290,7 +290,7 @@
 }
 
 .dialogTitle {
-  composes: heading from '@/admin/Controls/controls.module.css';
+  composes: heading from '../Controls/controls.module.css';
   margin-block: 0 12px;
 }
 

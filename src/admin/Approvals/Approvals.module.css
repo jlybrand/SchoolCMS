@@ -14,7 +14,7 @@
 }
 
 .title {
-  composes: title from '@/admin/Controls/controls.module.css';
+  composes: title from '../Controls/controls.module.css';
   margin-block: 0 0.5rem;
 }
 
@@ -189,11 +189,11 @@
 }
 
 .primary {
-  composes: primary from '@/admin/Controls/controls.module.css';
+  composes: primary from '../Controls/controls.module.css';
 }
 
 .secondary {
-  composes: secondary from '@/admin/Controls/controls.module.css';
+  composes: secondary from '../Controls/controls.module.css';
 }
 
 .open {

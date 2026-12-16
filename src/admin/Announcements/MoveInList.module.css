@@ -8,7 +8,7 @@
 }
 
 .button {
-  composes: secondary from '@/admin/Controls/controls.module.css';
+  composes: secondary from '../Controls/controls.module.css';
 }
 
 .button[aria-disabled='true']:hover {

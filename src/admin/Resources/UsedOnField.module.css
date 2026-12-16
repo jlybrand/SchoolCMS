@@ -17,7 +17,7 @@
 }
 
 .heading {
-  composes: heading from '@/admin/Controls/controls.module.css';
+  composes: heading from '../Controls/controls.module.css';
   margin: 0 0 0.5rem;
 }
 

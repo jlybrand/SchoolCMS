@@ -4,7 +4,7 @@
  * (WCAG 1.4.1). Logical properties only (rule 5).
  */
 .button {
-  composes: secondary from '@/admin/Controls/controls.module.css';
+  composes: secondary from '../Controls/controls.module.css';
 }
 
 /* At the foot of a post's form, apart from the fields above it. */

@@ -471,7 +471,7 @@
 }
 
 .dialogTitle {
-  composes: heading from '@/admin/Controls/controls.module.css';
+  composes: heading from '../Controls/controls.module.css';
   margin-block: 0 12px;
 }
 
