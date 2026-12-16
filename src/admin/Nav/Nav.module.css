@@ -124,6 +124,59 @@
   }
 }
 
+/*
+ * "Show Pages" (Jason, 2026-12-16): the hidden panel's tab, on the edge it slides out from. In the screen's
+ * own margin, so it covers nothing; read along the edge. Not on a phone, whose margin is too thin and
+ * whose menu is the way back, and not over Page settings.
+ */
+.show {
+  position: fixed;
+  inset-block-start: 180px;
+  inset-inline-start: 0;
+  z-index: 10;
+  min-inline-size: 32px;
+  padding-block: 12px;
+  padding-inline: 4px;
+  border: 1px solid var(--theme-elevation-400);
+  border-inline-start: 0;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* The words only: on the button itself it would turn its edges too, and the tab would sit at the top. */
+.showLabel {
+  display: block;
+  writing-mode: vertical-rl;
+}
+
+.show[data-beside-nav='true'] {
+  inset-inline-start: var(--nav-width);
+}
+
+.show:hover {
+  background: var(--theme-elevation-100);
+}
+
+.show:focus-visible {
+  outline: 2px solid var(--theme-text);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .show {
+    display: none;
+  }
+}
+
+:global(html:has(.document-fields[data-page-settings='open'])) .show {
+  visibility: hidden;
+}
+
 @keyframes slide-out {
   from {
     opacity: 0;

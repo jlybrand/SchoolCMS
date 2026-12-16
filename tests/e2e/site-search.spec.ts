@@ -154,10 +154,10 @@ test.describe('site search', () => {
       expect(await blockingViolations(page)).toEqual([])
 
       // Every site: School A's page too, labelled with its site.
-      await page.getByRole('link', { name: 'Search all DD2 sites' }).click()
+      await page.getByRole('link', { name: 'Search all DDTwo sites' }).click()
       await expect(page).toHaveURL(/scope=all/)
       await expect(
-        page.getByText(`3 results for “${fixture.word}” across all DD2 sites.`),
+        page.getByText(`3 results for “${fixture.word}” across all DDTwo sites.`),
       ).toBeVisible()
       const theirs = page.getByRole('listitem').filter({ hasText: 'School A’s page' })
       await expect(theirs).toContainText('Page · School A')
@@ -178,7 +178,7 @@ test.describe('site search', () => {
     await expect(
       page.getByText('No results for “zzzznothingmatchesthis” on School B Elementary.'),
     ).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Search all DD2 sites' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Search all DDTwo sites' })).toBeVisible()
     expect(await blockingViolations(page)).toEqual([])
 
     await page.goto(siteUrl(baseURL, 'b.localhost', '/search'))

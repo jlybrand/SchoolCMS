@@ -268,7 +268,7 @@ adminTest.describe('school plane — the district is unchanged', () => {
   })
 
   adminTest(
-    'the district keeps Tenants, Users and Payload’s Create New, with no task button',
+    'the district keeps its settings and Payload’s Create New, with no task button',
     async ({ page }) => {
       await page.goto('/admin/collections/pages')
       await expect(
@@ -277,15 +277,12 @@ adminTest.describe('school plane — the district is unchanged', () => {
       await expect(page.locator('#list-task')).toHaveCount(0)
       await expect(page.locator('#nav-school')).toHaveCount(0)
       const nav = page.locator('aside.nav')
-      // Payload's own links, folded under "Everything else" (2026-11-18) and found by id, open or
-      // shut; Users is in the menu, so not in the fold too (2026-12-01).
+      // Sites, Users and the rest are in Administration (2026-12-16), so not in the fold too.
       const fold = nav.locator('#nav-everything-else')
-      await expect(fold.locator('#nav-tenants')).toHaveCount(1)
-      await expect(fold.locator('#nav-users')).toHaveCount(0)
-      await expect(nav.locator('#nav-menu-users')).toHaveAttribute(
-        'href',
-        '/admin/collections/users',
-      )
+      await expect(fold).toHaveCount(1)
+      for (const slug of ['tenants', 'users'])
+        await expect(fold.locator(`#nav-${slug}`), slug).toHaveCount(0)
+      await expect(nav.locator('#nav-menu-administration')).toHaveCount(1)
     },
   )
 

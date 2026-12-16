@@ -22,6 +22,17 @@
   --admin-brand-contrast: #ffffff;
   --admin-error: #8a1420;
 
+  /*
+   * One for each group of settings on Administration (Jason, 2026-12-16), behind a white icon: each 4.5:1 or
+   * better with --admin-brand-contrast (`tests/unit/admin/administration.test.ts`). A sign for the eye
+   * only; the group's heading says the same in words.
+   */
+  --admin-tone-people: #1d5fbf;
+  --admin-tone-sites: #0b6e5f;
+  --admin-tone-languages: #6b3fa0;
+  --admin-tone-meetings: #9a4b00;
+  --admin-tone-records: #4a5568;
+
   --admin-focus-ring-color: #0b57d0;
   --admin-focus-ring-width: 3px;
   --admin-focus-ring-offset: 2px;

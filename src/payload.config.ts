@@ -143,6 +143,11 @@ export default buildConfig({
           Component: '/admin/Resources/FileLibraryView#FileLibraryView',
           path: '/file-library',
         },
+        /** Every district-wide setting on one screen (Jason, 2026-12-16). */
+        administration: {
+          Component: '/admin/Administration/AdministrationView#AdministrationView',
+          path: '/administration',
+        },
         /** "Which site?" for Menus, Colors and Site settings (Jason, 2026-12-09). */
         chooseSite: {
           Component: '/admin/SiteRecords/ChooseSiteView#ChooseSiteView',
@@ -186,6 +191,8 @@ export default buildConfig({
        * The platform's own logo and mark, fixed files in `public/brand/` (Jason, 2026-11-18:
        * white-label the platform, not per school), in place of Payload's.
        */
+      /** "All settings", on a setting's screen: back to Administration (Jason, 2026-12-16). */
+      actions: ['/admin/Administration/AllSettings#AllSettings'],
       graphics: {
         Logo: '/admin/Brand/PlatformGraphics#PlatformLogo',
         Icon: '/admin/Brand/PlatformGraphics#PlatformMark',

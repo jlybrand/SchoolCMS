@@ -1025,6 +1025,10 @@ school managers too the same day (Jason: "school should get a similar workflow")
     under each site's name (no clicking through a site) — `foldersBySite`: the sites' order, each
     nested by `folderTree`, a site with none left out — each a link to its files on the library
     screen, the panel docked beside it, with a ⋯ (`FilesPanel`).
+  - Docked, its button says **Hide**, and a tab at the edge ("Show Pages", `#panel-show`) brings it back
+    (Jason, 2026-12-16); the tab is there whenever such a screen has no panel open. Opened beside its own
+    screen, the panel docks at once.
+  - On a phone, where the panel is the whole width, it shuts once something is chosen, and has no tab.
   - "All sites" / "All folders" go back a level. Each level is read over REST as the user when it
     opens (`pagesQuery`, `boardFoldersQuery` + `boardsQuery`, `calendarsQuery`, `allFoldersQuery`
     in `site-flyout.ts`, pure), with "Loading…" in a status until it arrives and an alert if it
@@ -1038,6 +1042,19 @@ school managers too the same day (Jason: "school should get a similar workflow")
   (`setPreference`, merged) in the same `nav` preference Payload keeps its own groups in, and read
   back as Payload's unexported `getNavPrefs` reads it.
 - `ApprovalsNavLink` and `FileLibraryNavLink` are gone — both are in the menus now.
+
+**Administration** — `/admin/administration` (`AdministrationView`; Jason, 2026-12-16), in the district's menu in
+place of Users: every district-wide setting on one screen, grouped, each with what it is for
+(`ADMINISTRATION`, `src/admin/Administration/administration.ts`, pure).
+
+- A setting opens at the address it always had. On each, one record of a list included, `AllSettings`
+  puts **"All settings"** in the top bar (`admin.components.actions`) and Administration first in the
+  breadcrumb (`settingTrail`). `TranslationsView`, our own screen, draws it itself.
+- **A color for each group and an icon for each setting** (`SettingIcon`, Lucide; `--admin-tone-*` in
+  `admin-tokens.css`, each 4.5:1 or better behind a white icon). The headings say the same in words.
+- The menu item `covers` them, so the fold's Administration group is gone.
+- The `tenants` collection is labelled "Sites"; its API names are unchanged.
+- Anyone but the district is sent home.
 
 **A site's pages** — `PagesPanel` (Jason, 2026-12-16, as Finalsite's Pages panel), in place of the
 `/admin/site-pages` screen, whose address now goes to `/admin/collections/pages`.

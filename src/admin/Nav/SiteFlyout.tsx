@@ -138,6 +138,7 @@ export const SiteFlyout = ({
   onLeave,
   onStay,
   resumed = false,
+  docked = false,
   onClose,
 }: {
   kind: PanelKind
@@ -165,6 +166,8 @@ export const SiteFlyout = ({
   resumed?: boolean
   /** A link inside was followed: shut the panel as the address changes. */
   onLeave: () => void
+  /** Beside its own screen: its button says Hide, and a tab brings it back. */
+  docked?: boolean
   onClose: () => void
 }) => {
   const {
@@ -505,7 +508,7 @@ export const SiteFlyout = ({
         </h2>
         {subtitle ? <p className={styles.flyoutFor}>{subtitle}</p> : null}
         <button className={styles.flyoutClose} onClick={onClose} type="button">
-          Close
+          {docked ? 'Hide' : 'Close'}
         </button>
       </div>
       {back}
