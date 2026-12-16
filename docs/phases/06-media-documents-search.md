@@ -1813,7 +1813,7 @@ Tests: `tests/unit/blocks.test.ts`, `tests/unit/admin/layout-diff.test.ts`,
 ## 37. The meeting sections (Jason, 2026-12-15)
 
 Two sections for an SIC, PTA or committee page. The DISTRICT's: neither is in `SCHOOL_BLOCKS`. What they
-show, a site keeps through its Meetings form (`04`, school task forms — meetings).
+show, a site keeps through its Meetings form (`04`, site task forms — meetings).
 
 - **Meeting dates** (`meetingDates`) — the dates to come of one type, soonest first. None → no section.
 - **Meetings** (`meetings`) — a panel a meeting, in calendar order, opening to Agenda and Minutes tabs; one

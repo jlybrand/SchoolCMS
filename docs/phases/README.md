@@ -19,3 +19,6 @@ in `starterDocs/` and `CLAUDE.md`; it is deliberately not repeated here.
 | `07-localization.md`              | Phase 7 — localization pipeline         | the translation engine and store (PR 1), translated pages + the language drop-down (PR 2a), the site's own words and menus (PR 2b), announcements/events/documents + news and search (PR 2c), words kept in English (PR 2d), the district's corrections (PR 3), the review hold (PR 4), alerts (PR 5), switching languages on (PR 6a) |
 
 A phase's document is written or updated as part of that phase's PR.
+
+Not a phase: `docs/site-task-forms.md` is the plain-language overview of **structured content editing
+with site task forms** — what the forms are, where each one's information shows, and what needs approval.

@@ -799,9 +799,10 @@ Jason, 2026-10-27.
 
 ---
 
-## 20. School task forms — slice 1A: a school's administrators (2026-12-11)
+## 20. Site task forms — slice 1A: a school's administrators (2026-12-11)
 
-The first SCHOOL TASK FORM (Jason, 2026-12-10/11): structured records a manager changes through a
+The first SITE TASK FORM (Jason, 2026-12-10/11; named 2026-12-16 — the overview and the terms are
+`docs/site-task-forms.md`): structured records a manager changes through a
 form, shown on the site by a section, through the same approval as pages. This part is the record,
 its access and its approval; the manager's form (1B) and the public section (1C) follow.
 
@@ -872,7 +873,7 @@ seconds. Tests: `tests/unit/content/school-leaders.test.ts`, `tests/unit/blocks.
 `listSchoolLeaders` case in `tests/integration/content-layer.test.ts`, and the
 `Blocks/SchoolLeaders` stories under the component axe gate.
 
-## 21. School task forms — the State Report Card (Jason, 2026-12-15)
+## 21. Site task forms — the State Report Card (Jason, 2026-12-15)
 
 The second form: "Update state report card". A school gives the address of its page on the state's
 site; the district can open any school's ("Site" → State report cards → "Which school's?").
@@ -896,7 +897,7 @@ Tests: `tests/unit/lib/report-card.test.ts`, `tests/unit/admin/school-form-targe
 `school-forms`, `site-records`, `page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts`
 (every invariant), `content-layer.test.ts` (approved only, this site only); `tests/e2e/school-forms.spec.ts`.
 
-## 22. School task forms — contact information (Jason, 2026-12-15)
+## 22. Site task forms — contact information (Jason, 2026-12-15)
 
 The third form: "Update contact information" — phone, fax, email, address, office hours. One record a
 site, the district's own too ("Site" → Contact information → "Which site's?"). These were in Site
@@ -919,7 +920,7 @@ Tests: `tests/unit/lib/contact-info.test.ts`, `defer-section-validation`, `schoo
 `page-diff`, `send-for-approval`; `tests/integration/tenant-isolation.test.ts` (every invariant),
 `content-layer.test.ts` (draft, approved, this site only); `tests/e2e/school-forms.spec.ts`.
 
-## 23. School task forms — meetings, the form (Jason, 2026-12-15)
+## 23. Site task forms — meetings, the form (Jason, 2026-12-15)
 
 The fourth form: "Update meetings". **Dates need no approval; agendas and minutes do** (Jason), so
 they are TWO records, and neither can carry the other. The page section that shows them, and the
