@@ -199,6 +199,8 @@ describe('getPageByPath', () => {
       slug: 'not-in-results',
       hideFromSearchEngines: true,
     })
+    // Full width (Jason, 2026-12-17).
+    await mkPage({ tenant: district.id, title: 'Wide page', slug: 'wide-page', pageWidth: 'full' })
     // Hidden from the site's own search (Jason, 2026-11-11) — which Phase 6 builds.
     await mkPage({
       tenant: district.id,
@@ -426,6 +428,11 @@ describe('getPageByPath', () => {
     it('says which pages are hidden from search engines', async () => {
       expect((await getPageByPath(ctx, '/not-in-results'))?.hideFromSearchEngines).toBe(true)
       expect((await getPageByPath(ctx, '/about'))?.hideFromSearchEngines).toBe(false)
+    })
+
+    it('says how wide the page is: contained unless chosen (Jason, 2026-12-17)', async () => {
+      expect((await getPageByPath(ctx, '/wide-page'))?.width).toBe('full')
+      expect((await getPageByPath(ctx, '/about'))?.width).toBe('contained')
     })
 
     it("says which pages are hidden from the site's own search", async () => {

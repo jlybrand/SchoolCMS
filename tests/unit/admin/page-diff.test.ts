@@ -60,6 +60,21 @@ describe('diffPage — typed fields', () => {
     ])
   })
 
+  it('names the page width in words (Jason, 2026-12-17)', () => {
+    expect(diffPage(live, { ...live, pageWidth: 'full' }).fields).toEqual([
+      { field: 'pageWidth', label: 'Page width', before: 'Contained', after: 'Full width' },
+    ])
+    // A new page mentions it only when it is full width.
+    expect(diffPage(null, { ...live, pageWidth: 'full' }).fields).toContainEqual({
+      field: 'pageWidth',
+      label: 'Page width',
+      before: null,
+      after: 'Full width',
+    })
+    // A page saved before the choice existed is contained: nothing changed.
+    expect(diffPage(live, { ...live, pageWidth: 'contained' }).fields).toEqual([])
+  })
+
   it('shows the address as the path it will have', () => {
     const diff = diffPage(live, { ...live, slug: 'buses' })
     expect(diff.fields).toEqual([

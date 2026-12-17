@@ -226,5 +226,11 @@ export const RichText = ({ content, baseLevel = 2 }: RichTextProps) => {
    * cannot hang into the next section. Otherwise no wrapper, as before.
    */
   const floats = content.some((block) => block.kind === 'image' && block.position !== 'block')
-  return floats ? <div className={styles.flow}>{blocks}</div> : <>{blocks}</>
+  return floats ? (
+    <div className={styles.flow} data-flow>
+      {blocks}
+    </div>
+  ) : (
+    <>{blocks}</>
+  )
 }

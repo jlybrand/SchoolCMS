@@ -220,7 +220,7 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
           />
         </div>
       ) : null}
-      <Container>
+      <Container width={page.width === 'full' ? 'full' : 'prose'}>
         <Stack space="lg">
           {notice ? (
             <TranslationNotice
@@ -248,11 +248,14 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
                 components. `BlockList` renders nothing for an empty layout, and the mapper already
                 dropped sections that would have rendered empty.
               */}
-              <BlockList
-                blocks={split ? split.rest : blocks}
-                childPages={shown.children}
-                menuTilesId={menuTilesId}
-              />
+              {/* The page's own sections, which a full-width page's text width is measured on. */}
+              <div data-page-sections>
+                <BlockList
+                  blocks={split ? split.rest : blocks}
+                  childPages={shown.children}
+                  menuTilesId={menuTilesId}
+                />
+              </div>
             </Stack>
           </div>
         </Stack>
