@@ -237,6 +237,8 @@ export type Page = {
    * title changes does not keep describing itself by the old one.
    */
   seo: PageSeo
+  /** The reading column, or across the screen inside its margins (Jason, 2026-12-17). */
+  width: 'contained' | 'full'
   /** `noindex` and out of the sitemap (Jason, 2026-10-29). Its links are still followed. */
   hideFromSearchEngines: boolean
   /**

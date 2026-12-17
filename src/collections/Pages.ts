@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { WIDTH_LABELS } from '@/lib/section-look'
 import { textFilesAreThisSites } from '@/collections/hooks/text-images'
 
 import {
@@ -289,6 +290,27 @@ export const Pages: CollectionConfig = {
       // A clone says it is one (the page toolbar's Clone, Jason 2026-10-29).
       hooks: {
         beforeDuplicate: [({ value }) => (typeof value === 'string' ? `${value} (copy)` : value)],
+      },
+    },
+    {
+      /**
+       * PAGE WIDTH (Jason, 2026-12-17): the reading column, or across the screen inside its margins. Schools choose
+       * too, and send it like any change. On a full-width page, Text keeps a reading width (`Container`).
+       * A radio, not a select: Payload's select fails axe.
+       */
+      name: 'pageWidth',
+      type: 'radio',
+      label: 'Page width',
+      defaultValue: 'contained',
+      options: [
+        { label: WIDTH_LABELS.contained, value: 'contained' },
+        { label: WIDTH_LABELS.full, value: 'full' },
+      ],
+      admin: {
+        className: settingClass('page'),
+        layout: 'horizontal',
+        description:
+          'Full width spreads cards, columns and lists across the screen. Text keeps a comfortable reading width.',
       },
     },
     {

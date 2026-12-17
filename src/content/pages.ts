@@ -40,6 +40,7 @@ type PayloadPage = {
   requiresTranslationReview?: boolean | null
   hideFromNavigation?: boolean | null
   hideFromSearchEngines?: boolean | null
+  pageWidth?: string | null
   hideFromSiteSearch?: boolean | null
   linkMode?: 'none' | 'redirect' | 'reuse' | null
   linkTo?: 'site' | 'district' | null
@@ -119,6 +120,8 @@ const toDomain = (
       title: textOrNull(content.meta?.title),
       description: textOrNull(content.meta?.description),
     },
+    // The page's own, also when it shows a district page's content.
+    width: doc.pageWidth === 'full' ? 'full' : 'contained',
     hideFromSearchEngines: doc.hideFromSearchEngines === true,
     hideFromSiteSearch: doc.hideFromSiteSearch === true,
     redirect: link?.kind === 'redirect' ? link.target : null,

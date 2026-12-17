@@ -25,3 +25,17 @@ export const Prose: Story = {
 export const Wide: Story = {
   args: { width: 'wide', children: <p>{paragraph}</p> },
 }
+
+/** A full-width page (Jason, 2026-12-17): the box spreads; a Text section's paragraph takes 80% of it. */
+export const Full: Story = {
+  args: {
+    width: 'full',
+    children: (
+      <div data-page-sections>
+        <div>
+          <p>{paragraph}</p>
+        </div>
+      </div>
+    ),
+  },
+}

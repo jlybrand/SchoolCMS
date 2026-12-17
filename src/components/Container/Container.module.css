@@ -16,3 +16,26 @@
 .container[data-width='wide'] {
   max-inline-size: var(--measure-wide);
 }
+
+/*
+ * A full-width page (Jason, 2026-12-17): across the screen inside the page's margins.
+ */
+.container[data-width='full'] {
+  max-inline-size: none;
+  padding-inline: var(--page-gutter);
+}
+
+/*
+ * Its Text sections at 80% of the page's width (Jason, 2026-12-17), at the start of the line — the page's own
+ * sections only (`data-page-sections`), never text inside a card or a column, which their box holds. Only Text's
+ * own lists, which have no class: a section's list is its layout. `:where` leaves any section its own say.
+ */
+.container[data-width='full']
+  :where(
+    [data-page-sections]
+      > *
+      > :is(p, blockquote, h2, h3, h4, h5, h6, ul:not([class]), ol:not([class])),
+    [data-page-sections] > * > [data-flow] > *
+  ) {
+  max-inline-size: 80%;
+}

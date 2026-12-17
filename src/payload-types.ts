@@ -289,6 +289,10 @@ export interface Page {
    */
   title: string;
   /**
+   * Full width spreads cards, columns and lists across the screen. Text keeps a comfortable reading width.
+   */
+  pageWidth?: ('contained' | 'full') | null;
+  /**
    * The page's address, filled in from the title. Links chosen as pages, menus and the permanent link follow a change; addresses typed by hand and links from other websites do not.
    */
   slug: string;
@@ -2549,6 +2553,7 @@ export interface PagesSelect<T extends boolean = true> {
   tenant?: T;
   changeComment?: T;
   title?: T;
+  pageWidth?: T;
   slug?: T;
   parent?: T;
   visibility?: T;

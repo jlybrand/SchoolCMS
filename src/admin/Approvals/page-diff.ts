@@ -1,4 +1,5 @@
 import { COLUMN_LAYOUTS, isColumns } from '@/lib/column-layouts'
+import { WIDTH_LABELS } from '@/lib/section-look'
 import { toRichText } from '@/content/rich-text'
 import { sameComponent } from '@/access/school-layout'
 import { postPath } from '@/lib/post-url'
@@ -82,6 +83,8 @@ type FieldSpec = {
   show?: (doc: Doc) => string | null
   /** Listed on a new page even when empty. */
   always?: boolean
+  /** What a new page lists, when not the shown value: null leaves it out. */
+  onNew?: (doc: Doc) => string | null
 }
 
 const FIELDS: FieldSpec[] = [
@@ -99,6 +102,15 @@ const FIELDS: FieldSpec[] = [
     key: (d) => textOf(d.visibility),
     show: (d) => VISIBILITY[String(d.visibility)] ?? textOf(d.visibility),
     always: true,
+  },
+  {
+    field: 'pageWidth',
+    label: 'Page width',
+    // Contained unless chosen: a page saved before the choice reads as contained.
+    key: (d) => (d.pageWidth === 'full' ? 'full' : 'contained'),
+    show: (d) => (d.pageWidth === 'full' ? WIDTH_LABELS.full : WIDTH_LABELS.contained),
+    // A new page says so only when it is full width: contained is every page's.
+    onNew: (d) => (d.pageWidth === 'full' ? WIDTH_LABELS.full : null),
   },
   {
     field: 'parent',
@@ -278,7 +290,7 @@ const diffFields = (specs: FieldSpec[], live: Doc | null, proposed: Doc): PageDi
   for (const spec of specs) {
     const show = spec.show ?? spec.key
     if (live === null) {
-      const after = show(proposed)
+      const after = (spec.onNew ?? show)(proposed)
       if (after !== null || spec.always)
         fields.push({ field: spec.field, label: spec.label, before: null, after })
       continue
