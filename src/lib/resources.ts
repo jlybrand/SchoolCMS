@@ -6,12 +6,18 @@
  * - DOCUMENT: its accessibility attestation (`07` §5). The platform records it; it does not
  *   remediate. `not-attested` documents are the district's work queue.
  *
- * Nothing else: no video (YouTube only — Jason) and no SVG (it can carry script).
+ * Nothing else: no video (YouTube only — Jason). An SVG is an image, but only the district's (Jason,
+ * 2026-12-11): it is code, and could carry script. Payload refuses one that does, and every one is served
+ * sandboxed (`svg-headers.ts`).
  */
 
 export type ResourceKind = 'image' | 'document'
 
-const IMAGES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const
+const RASTER = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const
+
+export const SVG = 'image/svg+xml'
+
+const IMAGES = [...RASTER, SVG] as const
 
 const DOCUMENTS = [
   'application/pdf',
@@ -26,9 +32,28 @@ const DOCUMENTS = [
 /** What an upload may be — Payload refuses anything else before it is stored. */
 export const ACCEPTED_MIME_TYPES: readonly string[] = [...IMAGES, ...DOCUMENTS]
 
-/** The types a file of this kind may be replaced with (Jason, 2026-11-16). */
-export const mimeTypesFor = (kind: ResourceKind): readonly string[] =>
-  kind === 'image' ? IMAGES : DOCUMENTS
+export type Problem = { path: string; message: string }
+
+/** The types a file of this kind may be replaced with (Jason, 2026-11-16); an SVG, for the district. */
+export const mimeTypesFor = (kind: ResourceKind, { svg }: { svg: boolean }): readonly string[] =>
+  kind === 'image' ? (svg ? IMAGES : RASTER) : DOCUMENTS
+
+/** A NEW file that is an SVG, from someone who is not the district (Jason, 2026-12-11). */
+export const svgUploadProblems = ({
+  mimeType,
+  mayUploadSvg,
+}: {
+  mimeType: string | null | undefined
+  mayUploadSvg: boolean
+}): Problem[] =>
+  mimeType === SVG && !mayUploadSvg
+    ? [
+        {
+          path: 'file',
+          message: 'Only the district can upload an SVG. Upload a PNG or JPEG of it instead.',
+        },
+      ]
+    : []
 
 export const kindOf = (mimeType: string | null | undefined): ResourceKind | null => {
   if (!mimeType) return null
@@ -42,8 +67,6 @@ export const kindOf = (mimeType: string | null | undefined): ResourceKind | null
  * to print is a document like any other, and is listed for checking until someone checks it.
  */
 export const REMEDIATION_STATUSES = ['attested', 'not-attested'] as const
-
-export type Problem = { path: string; message: string }
 
 /**
  * Replacing a file (Jason, 2026-11-16): an image for an image, a document for a document, so

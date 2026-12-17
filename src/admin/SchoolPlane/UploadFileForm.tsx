@@ -1,6 +1,8 @@
 'use client'
 
-import { useConfig } from '@payloadcms/ui'
+import { useAuth, useConfig } from '@payloadcms/ui'
+import { isDistrictAdmin } from '@/access/predicates'
+import type { AuthUser } from '@/access/types'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
@@ -28,8 +30,9 @@ const FIELD_ORDER: readonly UploadField[] = [
   'remediationStatus',
 ]
 
-/** The library's accepted types, for the file picker — images and documents only. */
+/** The library's accepted types, for the file picker — images and documents only; an SVG, the district's. */
 const ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx'
+const ACCEPT_WITH_SVG = `${ACCEPT},image/svg+xml,.svg`
 
 /**
  * The upload (Jason, 2026-11-13; the district's too since 2026-12-07). THE FOLDER FIRST (Jason,
@@ -58,6 +61,8 @@ export const UploadFileForm = ({
   /** A file went in (the library's pop-up refreshes the list behind it). */
   onUploaded?: () => void
 }) => {
+  // An SVG is the district's alone (Jason, 2026-12-11); the server says so too.
+  const district = isDistrictAdmin(useAuth().user as AuthUser | null)
   const {
     config: {
       routes: { api },
@@ -307,11 +312,12 @@ export const UploadFileForm = ({
           The file
         </label>
         <p className={styles.hint} id={hintId('file')}>
-          An image (JPEG, PNG, GIF, WebP) or a document (PDF, Word, Excel, PowerPoint), up to 25 MB.
+          An image (JPEG, PNG, GIF, WebP{district ? ', SVG' : ''}) or a document (PDF, Word, Excel,
+          PowerPoint), up to 25 MB.
         </p>
         {error('file')}
         <input
-          accept={ACCEPT}
+          accept={district ? ACCEPT_WITH_SVG : ACCEPT}
           className={styles.input}
           id={fieldId('file')}
           name="file"

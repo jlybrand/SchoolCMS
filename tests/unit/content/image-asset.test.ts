@@ -56,4 +56,22 @@ describe('toImageAsset', () => {
     expect(toImageAsset({ ...doc, url: null })).toBeNull()
     expect(toImageAsset(null)).toBeNull()
   })
+
+  it('an SVG (Jason, 2026-12-17): no sizes are made of one, so the file itself, at its own size', () => {
+    const logo = {
+      kind: 'image',
+      url: '/api/resources/file/logo.svg',
+      width: 120,
+      height: 40,
+      alt: 'District logo',
+      sizes: { thumbnail: { url: null, width: null }, card: {}, hero: {} },
+    }
+    expect(toImageAsset(logo)).toEqual({
+      src: '/api/resources/file/logo.svg',
+      width: 120,
+      height: 40,
+      alt: 'District logo',
+      srcSet: '/api/resources/file/logo.svg 120w',
+    })
+  })
 })

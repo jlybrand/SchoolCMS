@@ -73,14 +73,19 @@
 }
 
 /* Held to the header's height, its width following (Jason, 2026-11-18). */
+/*
+ * A set height, the width following the logo's own shape (Jason, 2026-12-17): an SVG with only a `viewBox` has no
+ * width of its own, and `auto` on both sides drew it 0px wide. A wide one stops at the most and is fitted, not
+ * stretched. About 35% larger than it was (Jason, 2026-12-17).
+ */
 .logo {
   display: block;
   grid-column: 1;
   margin-inline-end: var(--space-sm);
   inline-size: auto;
-  max-inline-size: 8rem;
-  block-size: auto;
-  max-block-size: 2.75rem;
+  max-inline-size: 10.75rem;
+  block-size: 3.75rem;
+  object-fit: contain;
 }
 
 .name {
@@ -250,8 +255,8 @@
   }
 
   .logo {
-    max-block-size: 3.5rem;
-    max-inline-size: 10rem;
+    block-size: 4.75rem;
+    max-inline-size: 13.5rem;
   }
 
   .phoneControls,
