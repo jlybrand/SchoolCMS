@@ -10,6 +10,7 @@ import { embedProblem } from '@/lib/embed-url'
 import { linkFields } from '@/collections/fields/link'
 import { COLUMN_LAYOUTS, type ColumnLayout } from '@/lib/column-layouts'
 import { sectionPicture } from '@/lib/section-pictures'
+import { emptyGrid, gridProblems, TABLE_STYLES } from '@/lib/table'
 import { meetingTypeFields } from '@/collections/fields/meeting-type'
 import { heightField, widthField } from '@/collections/fields/section-look'
 import { libraryImageField } from '@/collections/fields/library-image'
@@ -270,6 +271,71 @@ export const dividerBlock: Block = {
   interfaceName: 'DividerBlock',
   labels: { singular: 'Divider', plural: 'Dividers' },
   fields: [],
+}
+
+/**
+ * A table (Jason, 2026-12-17): bell schedules, supply lists, lunch times. Its cells are one value, edited as a grid
+ * (`TableGridField`); the rules are `src/lib/table.ts`. Schools may add one.
+ */
+export const tableBlock: Block = {
+  slug: 'table',
+  interfaceName: 'TableBlockRow',
+  labels: { singular: 'Table', plural: 'Tables' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: { description: 'Optional. A title above the table.' },
+    },
+    {
+      name: 'caption',
+      type: 'text',
+      label: 'Caption',
+      admin: {
+        description:
+          'Optional. A line that says what the table shows. Screen readers announce it as the table’s name.',
+      },
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'headerRow',
+          type: 'checkbox',
+          label: 'The first row is column headings',
+          defaultValue: true,
+        },
+        {
+          name: 'headerColumn',
+          type: 'checkbox',
+          label: 'The first column is row headings',
+          defaultValue: false,
+        },
+      ],
+    },
+    {
+      name: 'style',
+      type: 'radio',
+      label: 'Style',
+      defaultValue: 'plain',
+      options: TABLE_STYLES.map(({ value, label }) => ({ value, label })),
+      admin: { layout: 'horizontal' },
+    },
+    widthField({
+      designed: 'standard',
+      description:
+        'Standard sits in the text column. Contained is wider, for a table with many columns; Full width spreads to the page’s margins. In a column, a table fits its column.',
+    }),
+    {
+      name: 'table',
+      type: 'json',
+      label: 'Table',
+      defaultValue: { cells: emptyGrid(3, 3) },
+      validate: (value: unknown) => gridProblems(value) ?? true,
+      admin: { components: { Field: '/admin/Table/TableGridField#TableGridField' } },
+    },
+  ],
 }
 
 /**
@@ -1042,6 +1108,7 @@ const columnFields: Field[] = [
       // Jason, 2026-12-16: an SIC page's meetings beside its members.
       meetingDatesBlock,
       meetingsBlock,
+      tableBlock,
     ].map(pictured),
   },
 ]
@@ -1128,6 +1195,7 @@ export const blockLibrary: Block[] = [
   meetingsBlock,
   embedBlock,
   dividerBlock,
+  tableBlock,
   ...COLUMN_LAYOUTS.map(columnLayoutBlock),
   columnsBlock,
 ].map(pictured)

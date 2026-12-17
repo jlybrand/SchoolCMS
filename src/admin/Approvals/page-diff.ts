@@ -1,5 +1,6 @@
 import { COLUMN_LAYOUTS, isColumns } from '@/lib/column-layouts'
 import { WIDTH_LABELS } from '@/lib/section-look'
+import { readGrid } from '@/lib/table'
 import { toRichText } from '@/content/rich-text'
 import { sameComponent } from '@/access/school-layout'
 import { postPath } from '@/lib/post-url'
@@ -347,6 +348,7 @@ const KINDS: Record<string, string> = {
   cardGrid: 'Cards',
   accordion: 'Accordion',
   divider: 'Divider',
+  table: 'Table',
   columns: 'Columns',
   ...Object.fromEntries(COLUMN_LAYOUTS.map(({ slug, label }) => [slug, label])),
   feed: 'News feed',
@@ -401,6 +403,14 @@ const summaryOf = (section: Section): string => {
       return shorten(textOf(section.caption) ?? '')
     case 'divider':
       return ''
+    case 'table':
+      return shorten(
+        textOf(section.heading) ??
+          (readGrid(section.table)[0] ?? [])
+            .map((cell) => cell.text)
+            .filter(Boolean)
+            .join(' · '),
+      )
     default:
       return shorten(textOf(section.heading) ?? '')
   }

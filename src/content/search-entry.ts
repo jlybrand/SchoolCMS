@@ -1,5 +1,6 @@
 import { relationshipIdOf } from '@/access/predicates'
 
+import { readGrid } from '@/lib/table'
 import { toRichText } from './rich-text'
 import type { RichText, RichTextInline, RichTextList } from './types'
 
@@ -92,6 +93,9 @@ const sectionWords = (section: Row): string[] => {
     if (heading) words.push(heading)
     words.push(...lexicalWords(item.content))
   }
+  // A table's cells (Jason, 2026-12-17).
+  for (const cells of readGrid(section.table))
+    words.push(...cells.map((cell) => cell.text.trim()).filter((w) => w !== ''))
   for (const column of rows(section.columns)) {
     const heading = str(column.heading)
     if (heading) words.push(heading)
