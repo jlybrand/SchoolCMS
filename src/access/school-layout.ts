@@ -15,6 +15,8 @@
  * Deny by default: a component this file does not know is the district's.
  */
 
+import { isColumns } from '@/lib/column-layouts'
+
 export const SCHOOL_BLOCKS: ReadonlySet<string> = new Set([
   'richText',
   'callToAction',
@@ -100,7 +102,7 @@ const levelKept = (before: unknown, after: unknown): boolean => {
     const a = lockedAfter[i]!
     if (b.id === undefined || b.id === null || b.id !== a.id) return false
     if (b.blockType !== a.blockType) return false
-    return b.blockType === 'columns' ? columnsKept(b, a) : sameComponent(b, a)
+    return isColumns(b.blockType) ? columnsKept(b, a) : sameComponent(b, a)
   })
 }
 

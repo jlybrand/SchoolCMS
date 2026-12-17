@@ -54,14 +54,13 @@ adminTest.describe('copy a section', () => {
         const paste = page.locator('[data-paste-section]')
         await expect(paste).toHaveCount(0)
 
-        await addSection(page, '#field-layout', 'Columns')
-        await page.getByRole('button', { name: 'Add Column' }).click()
+        await addSection(page, '#field-layout', 'Two columns')
         const column = '#field-layout__1__columns__0__content'
         await expect(page.locator(column)).toBeVisible({ timeout: 20_000 })
 
-        // Copied: the page and the column both offer it.
+        // Copied: the page and both columns offer it.
         await copy(page, 'layout-row-0')
-        await expect(paste).toHaveCount(2)
+        await expect(paste).toHaveCount(3)
         await expect(paste.first()).toHaveText('Paste section: Text')
         await expectNoBlockingViolations(page, '#field-layout')
         await page.locator(column).locator('[data-paste-section]').click()
@@ -87,11 +86,11 @@ adminTest.describe('copy a section', () => {
           .poll(async () => (await saved(fixture)).map(({ blockType }) => blockType), {
             timeout: 20_000,
           })
-          .toEqual(['richText', 'columns', 'richText'])
+          .toEqual(['richText', 'twoColumns', 'richText'])
 
         // Columns cannot go in a column: said in words, and nothing changes.
         await copy(page, 'layout-row-1')
-        await expect(paste.first()).toHaveText('Paste section: Columns')
+        await expect(paste.first()).toHaveText('Paste section: Two columns')
         await page.locator(column).locator('[data-paste-section]').click()
         await expect(page.getByText(/can’t go inside a column/)).toBeVisible()
         // On the page they can, with what is in them, every id new.
@@ -118,8 +117,7 @@ adminTest.describe('copy a section', () => {
       await openPage(page, fixture.id)
       await addSection(page, '#field-layout', 'Meetings')
       await expect(page.locator('#layout-row-1')).toBeVisible({ timeout: 20_000 })
-      await addSection(page, '#field-layout', 'Columns')
-      await page.getByRole('button', { name: 'Add Column' }).click()
+      await addSection(page, '#field-layout', 'Two columns')
       const column = page.locator('#field-layout__2__columns__0__content')
       await expect(column).toBeVisible({ timeout: 20_000 })
       await copy(page, 'layout-row-1')

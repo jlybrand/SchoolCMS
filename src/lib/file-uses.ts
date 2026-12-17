@@ -1,3 +1,4 @@
+import { isColumns } from '@/lib/column-layouts'
 import { relationshipIdOf } from '@/access/predicates'
 import { syndicationTargets } from '@/collections/hooks/revalidate-on-publish'
 import { pathIndex } from '@/content/page-tree'
@@ -78,7 +79,7 @@ const textOf = (value: unknown, fallback: string): string =>
 const blocksOf = (layout: unknown): Record<string, unknown>[] => {
   if (!Array.isArray(layout)) return []
   return layout.filter(isRecord).flatMap((block) => {
-    if (block.blockType !== 'columns') return [block]
+    if (!isColumns(block.blockType)) return [block]
     const columns = Array.isArray(block.columns) ? block.columns.filter(isRecord) : []
     return columns.flatMap((column) =>
       Array.isArray(column.content) ? column.content.filter(isRecord) : [],

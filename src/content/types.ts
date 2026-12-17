@@ -969,6 +969,10 @@ export type QuickTilesBlock = BlockBase & {
 export type ColumnsBlock = BlockBase & {
   kind: 'columns'
   heading: string | null
+  /** The narrow one of two: the first, or the last. */
+  narrow?: 'start' | 'end'
+  /** Wider than the text above and below it. */
+  wide?: true
   columns: { heading: string | null; blocks: PageBlock[] }[]
 }
 
@@ -976,6 +980,10 @@ export type ColumnsBlock = BlockBase & {
 export type ResolvedColumnsBlock = BlockBase & {
   kind: 'columns'
   heading: string | null
+  /** The narrow one of two: the first, or the last. */
+  narrow?: 'start' | 'end'
+  /** Wider than the text above and below it. */
+  wide?: true
   columns: { heading: string | null; blocks: ResolvedPageBlock[] }[]
 }
 

@@ -8,6 +8,8 @@
  * type one list allows to be allowed in the other). `PasteSection` reads the same copy and ADDS a section.
  */
 
+import { FIRST_COLUMNS } from '@/lib/column-layouts'
+
 /** Payload's (`ClipboardAction/clipboardUtilities`, 3.93). */
 export const CLIPBOARD_KEY = '_payloadClipboard'
 
@@ -86,6 +88,8 @@ export const pasteRefusal = (
     return here.inColumn
       ? `“${name}” can’t go inside a column. Paste it on the page itself.`
       : `“${name}” can’t go here.`
+  if (blockType === FIRST_COLUMNS && here.mayAdd !== null && !here.mayAdd.includes(blockType))
+    return '“Columns” is now “Two columns”, “Three columns” and others. Add one of those, then copy what is in each column.'
   if (here.mayAdd !== null && !here.mayAdd.includes(blockType))
     return `Only the district can add “${name}”.`
   if (site !== here.site)

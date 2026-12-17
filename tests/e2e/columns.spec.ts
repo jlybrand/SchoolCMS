@@ -6,8 +6,16 @@ import {
   type APIRequestContext,
 } from '@playwright/test'
 
-import { ADMIN_STORAGE_STATE, adminCredentials } from './support/admin-session'
-import { uniqueTitle } from './support/fixture-pages'
+import { COLUMN_LAYOUTS } from '@/lib/column-layouts'
+
+import { ADMIN_STORAGE_STATE, adminCredentials, adminTest } from './support/admin-session'
+import {
+  dropPage,
+  expectNoBlockingViolations,
+  makePage,
+  openPage,
+  uniqueTitle,
+} from './support/fixture-pages'
 import { tenantIdFor } from './support/school-session'
 import { siteUrl } from './support/site-url'
 
@@ -161,4 +169,108 @@ test.describe('columns on a page', () => {
     )
     expect(blocking.map((v) => v.id)).toEqual([])
   })
+})
+
+/** One section per layout (Jason, 2026-12-16): the list is `src/lib/column-layouts.ts`. */
+adminTest.describe('the column sections', () => {
+  adminTest.skip(credentials === null, SKIP)
+
+  adminTest('@a11y each sits as its name says, and fits a phone', async ({ page, baseURL }) => {
+    adminTest.setTimeout(90_000)
+    const admin = page.request
+    const slug = `layouts-${Date.now()}`
+    const res = await admin.post('/api/pages?depth=0', {
+      data: {
+        tenant: await tenantIdFor(admin, 'a.localhost'),
+        title: uniqueTitle('Layouts'),
+        slug,
+        visibility: 'public',
+        _status: 'published',
+        layout: COLUMN_LAYOUTS.map((layout) => ({
+          blockType: layout.slug,
+          heading: layout.label,
+          columns: Array.from({ length: layout.count }, (_, i) => ({
+            heading: `${layout.label} ${i + 1}`,
+            content: [words('Help in classrooms and on field trips.')],
+          })),
+        })),
+      },
+    })
+    expect(res.ok(), await res.text()).toBe(true)
+    const { id } = ((await res.json()) as { doc: { id: number } }).doc
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(siteUrl(baseURL, 'a.localhost', `/${slug}`))
+      await expect(page.locator('[data-column]').first()).toBeVisible({ timeout: 20_000 })
+      const widths = async () =>
+        page
+          .locator('[data-count]')
+          .evaluateAll((sets) =>
+            sets.map((set) =>
+              [...set.children].map((column) => Math.round(column.getBoundingClientRect().width)),
+            ),
+          )
+      const tops = await page
+        .locator('[data-count]')
+        .evaluateAll((sets) =>
+          sets.map(
+            (set) => new Set([...set.children].map((c) => c.getBoundingClientRect().top)).size,
+          ),
+        )
+      expect(tops, 'every set on one row').toEqual(COLUMN_LAYOUTS.map(() => 1))
+      for (const [i, columns] of (await widths()).entries()) {
+        const { count, narrow, label } = COLUMN_LAYOUTS[i]!
+        expect(columns, label).toHaveLength(count)
+        expect(Math.min(...columns), `${label}: wide enough to read`).toBeGreaterThan(200)
+        const [first, last] = [columns[0]!, columns.at(-1)!]
+        if (narrow === 'start') expect(last).toBeGreaterThan(first * 1.8)
+        else if (narrow === 'end') expect(first).toBeGreaterThan(last * 1.8)
+        else expect(Math.abs(first - last)).toBeLessThanOrEqual(1)
+      }
+      await expectNoBlockingViolations(page, 'main')
+      for (const width of [1440, 1024, 800, 320]) {
+        await page.setViewportSize({ width, height: 900 })
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+          `no sideways scroll at ${width}`,
+        ).toBeLessThanOrEqual(0)
+      }
+    } finally {
+      await admin.delete(`/api/pages/${id}?overrideLock=true`)
+    }
+  })
+
+  adminTest(
+    'is added with its columns ready; the old Columns is not offered',
+    async ({ page, baseURL }) => {
+      adminTest.setTimeout(60_000)
+      const fixture = await makePage(baseURL)
+      try {
+        await openPage(page, fixture.id)
+        await page.getByRole('button', { name: 'Add Section' }).click()
+        const picker = page.locator('.drawer--is-open')
+        for (const { label } of COLUMN_LAYOUTS)
+          await expect(picker.getByRole('button', { name: label, exact: true })).toBeVisible()
+        await expect(picker.getByRole('button', { name: 'Columns', exact: true })).toHaveCount(0)
+        await picker.getByRole('button', { name: 'Four columns', exact: true }).click()
+        await expect(page.locator('[id^="layout-1-columns-row-"]')).toHaveCount(4, {
+          timeout: 20_000,
+        })
+        await expect(page.getByRole('button', { name: 'Add Column' })).toHaveCount(0)
+        await expect
+          .poll(
+            async () => {
+              const doc = (await (
+                await fixture.admin.get(`/api/pages/${fixture.id}?draft=true&depth=0`)
+              ).json()) as { layout: { blockType: string; columns?: unknown[] }[] }
+              return [doc.layout[1]?.blockType, doc.layout[1]?.columns?.length]
+            },
+            { timeout: 20_000 },
+          )
+          .toEqual(['fourColumns', 4])
+      } finally {
+        await dropPage(fixture)
+      }
+    },
+  )
 })

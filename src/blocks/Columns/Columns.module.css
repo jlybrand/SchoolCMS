@@ -7,6 +7,17 @@
  * and 400% zoom — where WCAG 1.4.10 reflow is tested — get the single column.
  */
 
+/*
+ * Wider than the text, centered on it, as a contained section is (Jason, 2026-12-16): three columns, four, or a narrow
+ * one would be too thin to read within it.
+ */
+.set[data-wide] {
+  --width: max(100%, min(var(--measure-wide), 100vw - 2 * var(--page-gutter)));
+
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
+}
+
 .columns {
   display: grid;
   gap: var(--space-xl);
@@ -14,16 +25,30 @@
   margin-block-start: var(--space-md);
 }
 
-/* Two across from 48rem — three columns wait for 64rem, as two then one below until then. */
+/* Two across from 48rem — three and four wait for 64rem, two to a row until then. */
 @media (min-width: 48rem) {
   .columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+@media (min-width: 48rem) {
+  .columns[data-narrow='start'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .columns[data-narrow='end'] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
 @media (min-width: 64rem) {
   .columns[data-count='3'] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .columns[data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

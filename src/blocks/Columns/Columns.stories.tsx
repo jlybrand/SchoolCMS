@@ -116,3 +116,18 @@ export const OneColumnEmpty: Story = {
     }),
   ),
 }
+
+const FOUR = [
+  { heading: 'Volunteer', blocks: [words('f1', 'Help in classrooms and at the book fair.')] },
+  { heading: 'PTA', blocks: [words('f2', 'Meets on the first Tuesday.')] },
+  { heading: 'Boosters', blocks: [words('f3', 'Supports athletics and the arts.')] },
+  { heading: 'SIC', blocks: [words('f4', 'Advises the principal.')] },
+]
+
+/** Four, wider than the text: two to a row until 64rem (Jason, 2026-12-16). */
+export const FourColumns: Story = { args: page(columns({ wide: true, columns: FOUR })) }
+
+/** A narrow column first: on the left, or on the right in a right-to-left page. */
+export const NarrowLeft: Story = { args: page(columns({ wide: true, narrow: 'start' })) }
+
+export const NarrowRight: Story = { args: page(columns({ wide: true, narrow: 'end' })) }

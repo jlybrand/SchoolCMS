@@ -8,7 +8,7 @@ import { columnLevels } from './levels'
 import styles from './Columns.module.css'
 
 /**
- * Two or three columns, each holding other blocks (Jason, 2026-11-04). Side by side where there
+ * Two to four columns, each holding other blocks (Jason, 2026-11-04). Side by side where there
  * is room; stacked, contents and all, where there is not — the order on a phone is the reading
  * order, first column first.
  *
@@ -31,10 +31,10 @@ export type ColumnsProps = {
 }
 
 export const Columns = ({ block, baseLevel, renderBlocks }: ColumnsProps) => (
-  <div>
+  <div className={styles.set} data-wide={block.wide}>
     {block.heading === null ? null : <Heading level={baseLevel}>{block.heading}</Heading>}
 
-    <div className={styles.columns} data-count={block.columns.length}>
+    <div className={styles.columns} data-count={block.columns.length} data-narrow={block.narrow}>
       {block.columns.map((column, index) => {
         const levels = columnLevels(baseLevel, {
           blockHeading: block.heading !== null,

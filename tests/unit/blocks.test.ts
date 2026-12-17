@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { COLUMN_LAYOUTS } from '@/lib/column-layouts'
 import { toPageBlocks } from '@/content/blocks'
 
 /**
@@ -838,6 +839,8 @@ describe('the block library and the mapper agree', () => {
         ],
       },
     }
+
+    for (const { slug } of COLUMN_LAYOUTS) COMPLETE[slug] = COMPLETE.columns!
 
     for (const block of blockLibrary) {
       const fixture = COMPLETE[block.slug]
