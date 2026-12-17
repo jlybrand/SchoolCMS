@@ -60,13 +60,15 @@
   --color-brand-tint: var(--palette-navy-50);
   --color-brand-text: var(--palette-navy-700);
   /**
-   * A site's SECOND color (per-site override target). DECORATIVE ONLY — a rule under the header,
-   * the accent lines in a figures band — and, like --color-border, not contrast-checked for that
-   * reason: 1.4.11 does not cover decoration, which is what lets a school's gold or sky blue be
-   * used at all. Never text, never behind text, never the only boundary of a control.
-   * DDTwo lavender by default.
+   * A site's SECOND color (per-site override target): a rule under the header, the accent lines in a figures
+   * band — decoration, not contrast-checked as such (1.4.11 does not cover it), which is what lets a school's
+   * gold or sky blue be used at all. Never text itself, never the only boundary of a control. Since 2026-12-17
+   * (Jason) also a box BEHIND words, with the text on it and its light tint derived per site
+   * (`accentFillTokens`) so they read whatever the color. DDTwo lavender by default.
    */
   --color-accent: var(--palette-lavender-300);
+  --color-accent-contrast: var(--palette-ink-900);
+  --color-accent-tint: var(--palette-lavender-50);
   /**
    * The brand SEE-THROUGH, for a band over a photo (Principal's message, Jason 2026-12-14) — derived
    * per site (`brandFillTokens`): the school's color at 80%, deepened only as far as WHITE text

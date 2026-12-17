@@ -1121,6 +1121,14 @@ only the district may upload one (`svgUploadProblems`, in `checkFile`; the distr
 with `script-src 'none'`; `withSvgSandbox` (`upload.modifyResponseHeaders`, on disk and on R2) adds `sandbox`. No
 smaller copies are made of one: a page and the library show the file itself.
 
+**A box around words** (Jason, 2026-12-17) — `src/lib/box-look.ts`, `boxFields`, the `Box` component. A Text section and
+each column take a Background (None, Light gray, Light primary, Primary, Light secondary, Secondary) and a Border
+(None, Gray line, Primary or Secondary line, Primary or Secondary bar at the start), folded under "Box". Fixed
+choices in the site's colors, never a class. On a full color the words, links and focus ring turn to what reads on
+it: `brandFillTokens` for the primary, `accentFillTokens` (new) for the secondary, which until now was decoration
+only. A column takes the light backgrounds only: it can hold sections with light surfaces of their own. Schools
+choose too, a column of the district's columns included (`checkSchoolLayout` leaves its box out of the frame).
+
 **A picture for each section** (Jason, 2026-12-16) — `src/lib/section-pictures.ts` draws one for every section in "Add
 Section", in code, in place of Payload's gray one. A new section needs one; a test says so.
 

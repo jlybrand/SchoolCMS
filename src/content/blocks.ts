@@ -4,6 +4,7 @@ import { toSafeHref } from '@/lib/href'
 import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
 import { toRichText } from './rich-text'
 import { TILE_ICONS } from './types'
+import { boxOf } from '@/lib/box-look'
 import { COLUMN_LAYOUTS } from '@/lib/column-layouts'
 import { readGrid } from '@/lib/table'
 import { heightOf, widthOf } from '@/lib/section-look'
@@ -110,7 +111,7 @@ const toRichTextBlock = (row: Row, index: number, paths: PagePaths): RichTextPag
    */
   if (content.length === 0) return null
 
-  return { kind: 'richText', id: idOf(row, index), content }
+  return { kind: 'richText', id: idOf(row, index), content, ...boxOf(row) }
 }
 
 const toCallToAction = (row: Row, index: number, paths: PagePaths): CallToActionBlock | null => {
@@ -550,6 +551,7 @@ const toColumns = (row: Row, index: number, paths: PagePaths): PageBlock | null 
     : []
   const columns = rows.map((column) => ({
     heading: str(column.heading),
+    ...boxOf(column, { inColumn: true }),
     // Not `toPageBlocks` on columns-in-columns: the schema offers none, and this keeps it so.
     blocks: toPageBlocks(column.content, paths).filter((block) => block.kind !== 'columns'),
   }))
@@ -560,6 +562,7 @@ const toColumns = (row: Row, index: number, paths: PagePaths): PageBlock | null 
     heading: str(row.heading),
     ...(layout?.narrow ? { narrow: layout.narrow } : {}),
     ...(layout?.wide ? { wide: true as const } : {}),
+    ...(row.equalHeight === true ? { equalHeight: true as const } : {}),
     columns,
   }
 }

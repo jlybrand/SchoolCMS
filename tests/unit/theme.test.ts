@@ -6,6 +6,7 @@ import {
   BRAND_TEXT_PAIRS,
   DEFAULT_COLOR_TOKENS,
   THEME_FIELDS,
+  accentFillTokens,
   brandFillTokens,
   brandTextWarnings,
   checkThemeColors,
@@ -258,6 +259,45 @@ describe('brandFillTokens — everything that sits ON the brand color, derived',
   })
 })
 
+describe('accentFillTokens — the SECONDARY color as a box behind words (Jason, 2026-12-17)', () => {
+  const COLORS = [
+    '#ffcc00',
+    '#1e891e',
+    '#99a1e7',
+    '#ffffff',
+    '#000000',
+    '#7a1f2b',
+    '#0f4c81',
+    '#f28c28',
+  ]
+
+  it('text on it reads, whatever the color', () => {
+    for (const accent of COLORS) {
+      const tokens = accentFillTokens(accent)
+      expect(
+        contrastRatio(tokens['--color-accent-contrast']!, accent),
+        accent,
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('body text reads on its light tint, whatever the color', () => {
+    for (const accent of COLORS) {
+      const tint = accentFillTokens(accent)['--color-accent-tint']!
+      expect(contrastRatio('#14172e', tint), accent).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(accentFillTokens('#99a1e7')['--color-accent-tint']).toBe('#f3f4fc')
+  })
+
+  it('a site with a secondary color serves both', async () => {
+    const { toTheme } = await import('@/content/theme-tokens')
+    expect(toTheme({ secondaryColor: '#ffcc00' }).tokens).toMatchObject({
+      '--color-accent': '#ffcc00',
+      '--color-accent-contrast': '#000000',
+    })
+  })
+})
+
 describe('brandTextWarnings — a warning, never a refusal', () => {
   it('none for a color that reads as link text on every surface', () => {
     expect(brandTextWarnings({ primaryColor: '#0f4c81' })).toEqual([])
@@ -320,9 +360,9 @@ describe('toTheme', () => {
     })
   })
 
-  it('a secondary color alone is a theme, and derives nothing', () => {
+  it('a secondary color alone is a theme, and derives only what reads on it (Jason, 2026-12-17)', () => {
     expect(toTheme({ secondaryColor: '#ffcc00' })).toEqual({
-      tokens: { '--color-accent': '#ffcc00' },
+      tokens: { '--color-accent': '#ffcc00', ...accentFillTokens('#ffcc00') },
     })
   })
 

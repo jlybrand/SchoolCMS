@@ -262,6 +262,7 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
           ...block,
           heading: opt(block.heading, fn),
           columns: block.columns.map((column) => ({
+            ...column,
             heading: opt(column.heading, fn),
             blocks: mapPageBlocks(column.blocks, fn),
           })),

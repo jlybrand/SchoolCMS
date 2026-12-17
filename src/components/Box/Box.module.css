@@ -1,0 +1,82 @@
+/**
+ * A box around words (Jason, 2026-12-17). Purpose tokens only, so a school's box is in its colors and what reads on
+ * them is derived per site (`brandFillTokens`, `accentFillTokens`). Logical properties only (rule 5): the bar is at
+ * the inline start, on the right in a right-to-left page.
+ */
+.box {
+  padding-block: var(--space-md);
+  padding-inline: var(--space-lg);
+  border-radius: var(--radius);
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Backgrounds. */
+.box[data-background='gray'] {
+  background: var(--color-surface-raised);
+}
+
+.box[data-background='primaryLight'] {
+  background: var(--color-brand-tint);
+}
+
+.box[data-background='secondaryLight'] {
+  background: var(--color-accent-tint);
+}
+
+.box[data-background='primary'] {
+  --box-fill: var(--color-brand);
+  --box-on: var(--color-brand-contrast);
+
+  background: var(--box-fill);
+}
+
+.box[data-background='secondary'] {
+  --box-fill: var(--color-accent);
+  --box-on: var(--color-accent-contrast);
+
+  background: var(--box-fill);
+}
+
+/* On a full color, every word turns to what reads on it — links and the focus ring too. */
+.box:is([data-background='primary'], [data-background='secondary']) .inside {
+  --color-text: var(--box-on);
+  --color-text-muted: var(--box-on);
+  --color-brand: var(--box-on);
+  --color-brand-text: var(--box-on);
+  --color-border: var(--box-on);
+  --focus-ring-color: var(--box-on);
+
+  color: var(--box-on);
+}
+
+/* Borders. A box with a line and no background still keeps the words off it. */
+.box[data-border='gray'] {
+  border: 1px solid var(--color-border-strong);
+}
+
+.box[data-border='primary'] {
+  border: 2px solid var(--color-brand);
+}
+
+.box[data-border='secondary'] {
+  border: 2px solid var(--color-accent);
+}
+
+.box[data-border='primaryBar'] {
+  border-inline-start: 6px solid var(--color-brand);
+}
+
+.box[data-border='secondaryBar'] {
+  border-inline-start: 6px solid var(--color-accent);
+}
+
+/* A bar alone is a callout's edge, not a frame: no rounded corner on it. */
+.box:is([data-border='primaryBar'], [data-border='secondaryBar']) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}

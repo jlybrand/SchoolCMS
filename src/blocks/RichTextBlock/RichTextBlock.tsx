@@ -1,3 +1,4 @@
+import { Box } from '@/components/Box'
 import { RichText } from '@/components/RichText'
 import type { HeadingLevel } from '@/components/Heading'
 import type { RichTextPageBlock } from '@/content/types'
@@ -20,6 +21,12 @@ export type RichTextBlockProps = {
   readonly baseLevel: HeadingLevel
 }
 
-export const RichTextBlock = ({ block, baseLevel }: RichTextBlockProps) => (
-  <RichText baseLevel={baseLevel} content={block.content} />
-)
+/** In a box when one is chosen (Jason, 2026-12-17); the box is `Box`'s, so this stays a thin wrapper. */
+export const RichTextBlock = ({ block, baseLevel }: RichTextBlockProps) =>
+  block.box ? (
+    <Box look={block.box}>
+      <RichText baseLevel={baseLevel} content={block.content} />
+    </Box>
+  ) : (
+    <RichText baseLevel={baseLevel} content={block.content} />
+  )

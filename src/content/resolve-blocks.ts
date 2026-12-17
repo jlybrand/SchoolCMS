@@ -311,7 +311,7 @@ const resolveBlocks = async (
             ...block,
             columns: await Promise.all(
               block.columns.map(async (column) => ({
-                heading: column.heading,
+                ...column,
                 blocks: await resolveBlocks(ctx, column.blocks, { ...options, today }),
               })),
             ),

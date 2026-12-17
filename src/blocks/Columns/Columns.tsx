@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { Box } from '@/components/Box'
 import { Heading } from '@/components/Heading'
 import type { HeadingLevel } from '@/components/Heading'
 import type { ResolvedColumnsBlock, ResolvedPageBlock } from '@/content/types'
@@ -34,7 +35,12 @@ export const Columns = ({ block, baseLevel, renderBlocks }: ColumnsProps) => (
   <div className={styles.set} data-wide={block.wide}>
     {block.heading === null ? null : <Heading level={baseLevel}>{block.heading}</Heading>}
 
-    <div className={styles.columns} data-count={block.columns.length} data-narrow={block.narrow}>
+    <div
+      className={styles.columns}
+      data-count={block.columns.length}
+      data-equal={block.equalHeight}
+      data-narrow={block.narrow}
+    >
       {block.columns.map((column, index) => {
         const levels = columnLevels(baseLevel, {
           blockHeading: block.heading !== null,
@@ -43,12 +49,25 @@ export const Columns = ({ block, baseLevel, renderBlocks }: ColumnsProps) => (
         return (
           // `data-column`: a stable hook for a block that must stay inside its column (StaffList).
           <div className={styles.column} data-column key={index}>
-            {column.heading === null ? null : (
-              <Heading level={levels.column} size="lg">
-                {column.heading}
-              </Heading>
+            {column.box ? (
+              <Box look={column.box}>
+                {column.heading === null ? null : (
+                  <Heading level={levels.column} size="lg">
+                    {column.heading}
+                  </Heading>
+                )}
+                {renderBlocks(column.blocks, levels.content)}
+              </Box>
+            ) : (
+              <>
+                {column.heading === null ? null : (
+                  <Heading level={levels.column} size="lg">
+                    {column.heading}
+                  </Heading>
+                )}
+                {renderBlocks(column.blocks, levels.content)}
+              </>
             )}
-            {renderBlocks(column.blocks, levels.content)}
           </div>
         )
       })}

@@ -1,3 +1,4 @@
+import { BOX_LABELS } from './box-look'
 import type { SectionHeight, SectionWidth } from '@/content/types'
 
 /**
@@ -34,10 +35,19 @@ export const lookChanges = (
   before: Record<string, unknown>,
   after: Record<string, unknown>,
 ): string => {
-  const changed = (key: 'width' | 'height', labels: Record<string, string>) => {
+  const changed = (
+    key: 'width' | 'height' | 'background' | 'border',
+    labels: Record<string, string>,
+  ) => {
     const label = labels[String(after[key])]
     return label !== undefined && before[key] !== after[key] ? [`${key}: ${label}`] : []
   }
-  const words = [...changed('width', WIDTH_LABELS), ...changed('height', HEIGHT_LABELS)]
+  const words = [
+    ...changed('width', WIDTH_LABELS),
+    ...changed('height', HEIGHT_LABELS),
+    // A box (Jason, 2026-12-17).
+    ...changed('background', BOX_LABELS.background),
+    ...changed('border', BOX_LABELS.border),
+  ]
   return words.length === 0 ? '' : `(${words.join(', ')})`
 }
