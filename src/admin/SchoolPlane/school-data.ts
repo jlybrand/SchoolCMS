@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import { thumbnailSrc } from '@/admin/Announcements/announcements'
 import { isDistrictAdmin, relationshipIdOf, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { sicMeetings } from '@/collections/sic-papers'
@@ -280,7 +281,8 @@ export const toMyFile = (
     mimeType: String(doc.mimeType ?? ''),
     filesize: typeof doc.filesize === 'number' ? doc.filesize : null,
     url: typeof doc.url === 'string' ? doc.url : null,
-    thumbnail: typeof sizes.thumbnail?.url === 'string' ? sizes.thumbnail.url : null,
+    // An SVG has no smaller copies (Jason, 2026-12-17): the file itself, which scales.
+    thumbnail: thumbnailSrc({ kind, url: doc.url, sizes }),
     alt: typeof doc.alt === 'string' ? doc.alt : '',
     isDecorative: doc.isDecorative === true,
     folder: folder === null ? null : (folders.get(folder) ?? null),

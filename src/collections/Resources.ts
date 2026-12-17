@@ -8,7 +8,9 @@ import {
   type CollectionConfig,
 } from 'payload'
 
-import { tenantIdOf } from '@/access/predicates'
+import { isDistrictAdmin, tenantIdOf } from '@/access/predicates'
+import type { AuthUser } from '@/access/types'
+import { withSvgSandbox } from '@/lib/svg-headers'
 import {
   resourcesCreateAccess,
   resourcesReadAccess,
@@ -23,6 +25,7 @@ import {
   replacementProblems,
   folderProblems,
   resourceProblems,
+  svgUploadProblems,
 } from '@/lib/resources'
 
 /**
@@ -66,6 +69,11 @@ const checkFile: CollectionBeforeValidateHook = ({ data, operation, originalDoc,
       ? replacementProblems(originalDoc?.mimeType as string | undefined, req.file?.mimetype)
       : []),
     ...resourceProblems({ ...all, mimeType }),
+    // Only on a new file: a school may still describe the district's SVG in its folder.
+    ...svgUploadProblems({
+      mimeType: req.file?.mimetype,
+      mayUploadSvg: isDistrictAdmin(req.user as AuthUser | null),
+    }),
     ...folderProblems(all),
   ]
   if (problems.length > 0) throw new ValidationError({ errors: problems })
@@ -155,6 +163,7 @@ export const Resources: CollectionConfig = {
   upload: {
     staticDir: path.resolve(dirname, '../../media'),
     mimeTypes: [...ACCEPTED_MIME_TYPES],
+    modifyResponseHeaders: ({ headers }) => withSvgSandbox(headers),
     focalPoint: true,
     adminThumbnail: 'thumbnail',
     imageSizes: [

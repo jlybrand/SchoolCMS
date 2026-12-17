@@ -1115,6 +1115,12 @@ there to fill (`columnLayoutBlock`); the mapper turns all of them into one `colu
 entry in the list. All but Two columns spread wider than the text. The first Columns section still shows
 and edits, and is offered only on a page that has one (`offeredSections`).
 
+**SVG uploads** (Jason, 2026-12-11, built 2026-12-17) — an SVG is an image (`kindOf`), with alt text like any other, but
+only the district may upload one (`svgUploadProblems`, in `checkFile`; the district's file pickers offer it). Payload
+3.93 refuses an SVG carrying script, handlers, `javascript:` links, foreign content or entities, and serves every one
+with `script-src 'none'`; `withSvgSandbox` (`upload.modifyResponseHeaders`, on disk and on R2) adds `sandbox`. No
+smaller copies are made of one: a page and the library show the file itself.
+
 **A picture for each section** (Jason, 2026-12-16) — `src/lib/section-pictures.ts` draws one for every section in "Add
 Section", in code, in place of Payload's gray one. A new section needs one; a test says so.
 

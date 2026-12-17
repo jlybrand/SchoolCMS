@@ -1,6 +1,8 @@
 'use client'
 
-import { useConfig } from '@payloadcms/ui'
+import { useAuth, useConfig } from '@payloadcms/ui'
+import { isDistrictAdmin } from '@/access/predicates'
+import type { AuthUser } from '@/access/types'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
@@ -59,6 +61,8 @@ export const ReplaceFileForm = ({
   const errorId = (field: ReplaceField) => `${id}-${field}-error`
   const hintId = (field: string) => `${id}-${field}-hint`
   const isImage = current.kind === 'image'
+  // An SVG is the district's alone (Jason, 2026-12-11); the server says so too.
+  const district = isDistrictAdmin(useAuth().user as AuthUser | null)
   const size = fileSizeLabel(current.filesize)
 
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -173,12 +177,12 @@ export const ReplaceFileForm = ({
         </label>
         <p className={styles.hint} id={hintId('file')}>
           {isImage
-            ? 'An image (JPEG, PNG, GIF, WebP), up to 25 MB.'
+            ? `An image (JPEG, PNG, GIF, WebP${district ? ', SVG' : ''}), up to 25 MB.`
             : 'A document (PDF, Word, Excel, PowerPoint), up to 25 MB.'}
         </p>
         {error('file')}
         <input
-          accept={mimeTypesFor(current.kind).join(',')}
+          accept={mimeTypesFor(current.kind, { svg: district }).join(',')}
           className={styles.input}
           id={fieldId('file')}
           name="file"

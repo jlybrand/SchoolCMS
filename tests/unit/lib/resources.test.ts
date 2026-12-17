@@ -7,6 +7,8 @@ import {
   GENERAL_FOLDER,
   folderMovesUnder,
   kindOf,
+  mimeTypesFor,
+  svgUploadProblems,
   parseTags,
   planLooseFiles,
   replacementProblems,
@@ -21,8 +23,8 @@ import {
  */
 
 describe('kindOf', () => {
-  it('images', () => {
-    for (const t of ['image/jpeg', 'image/png', 'image/gif', 'image/webp']) {
+  it('images — an SVG too (Jason, 2026-12-17)', () => {
+    for (const t of ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml']) {
       expect(kindOf(t)).toBe('image')
     }
   })
@@ -39,22 +41,35 @@ describe('kindOf', () => {
     }
   })
 
-  it('nothing else — no video, no SVG, no executables', () => {
-    for (const t of [
-      'video/mp4',
-      'text/vtt',
-      'image/svg+xml',
-      'application/x-msdownload',
-      '',
-      null,
-    ]) {
+  it('nothing else — no video, no executables', () => {
+    for (const t of ['video/mp4', 'text/vtt', 'application/x-msdownload', '', null]) {
       expect(kindOf(t as string)).toBeNull()
     }
   })
 
   it('the upload allowlist is exactly what kindOf accepts', () => {
     expect(ACCEPTED_MIME_TYPES.every((t) => kindOf(t) !== null)).toBe(true)
-    expect(ACCEPTED_MIME_TYPES).not.toContain('image/svg+xml')
+    expect(ACCEPTED_MIME_TYPES).toContain('image/svg+xml')
+  })
+})
+
+describe('SVG: the district’s alone (Jason, 2026-12-11)', () => {
+  it('a school manager’s new SVG is refused in words; the district’s is not', () => {
+    expect(svgUploadProblems({ mimeType: 'image/svg+xml', mayUploadSvg: false })).toEqual([
+      {
+        path: 'file',
+        message: 'Only the district can upload an SVG. Upload a PNG or JPEG of it instead.',
+      },
+    ])
+    expect(svgUploadProblems({ mimeType: 'image/svg+xml', mayUploadSvg: true })).toEqual([])
+    expect(svgUploadProblems({ mimeType: 'image/png', mayUploadSvg: false })).toEqual([])
+    expect(svgUploadProblems({ mimeType: undefined, mayUploadSvg: false })).toEqual([])
+  })
+
+  it('a school’s file picker does not offer one', () => {
+    expect(mimeTypesFor('image', { svg: false })).not.toContain('image/svg+xml')
+    expect(mimeTypesFor('image', { svg: true })).toContain('image/svg+xml')
+    expect(mimeTypesFor('document', { svg: true })).not.toContain('image/svg+xml')
   })
 })
 

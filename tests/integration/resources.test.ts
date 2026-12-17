@@ -157,21 +157,64 @@ describe('documents: the accessibility attestation (`07` §5)', () => {
 })
 
 describe('nothing but images and documents', () => {
-  it('no video (YouTube only — Jason), no SVG', async () => {
+  it('no video (YouTube only — Jason)', async () => {
     const video = {
       data: Buffer.from('not really a video'),
       mimetype: 'video/mp4',
       name: 'clip.mp4',
       size: 18,
     }
-    const svg = {
-      data: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
-      mimetype: 'image/svg+xml',
-      name: 'logo.svg',
-      size: 70,
-    }
     await expect(upload({}, video)).rejects.toThrow()
-    await expect(upload({ alt: 'Logo' }, svg)).rejects.toThrow()
+  })
+})
+
+describe('SVG (Jason, 2026-12-11): the district’s alone, and never with script', () => {
+  const svg = (body: string) => {
+    const data = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">${body}</svg>`,
+    )
+    return { data, mimetype: 'image/svg+xml', name: `logo-${Date.now()}.svg`, size: data.length }
+  }
+  const clean = () => svg('<rect width="120" height="40" fill="#2b3170"/>')
+
+  it('the district uploads one: an image, with its alt text, at full size', async () => {
+    const logo = (await upload({ alt: 'District logo' }, clean())) as unknown as Row
+    expect(logo).toMatchObject({ kind: 'image', mimeType: 'image/svg+xml', alt: 'District logo' })
+    expect(String(logo.url)).toMatch(/\.svg$/)
+  })
+
+  it('still needs alt text (CLAUDE.md rule 7)', async () => {
+    expect(await refusal(upload({}, clean()))).toContain('Describe the image')
+  })
+
+  it('one carrying script, a handler, a javascript: link or foreign content is refused', async () => {
+    for (const body of [
+      '<script>alert(1)</script>',
+      '<rect width="10" height="10" onload="alert(1)"/>',
+      '<a href="javascript:alert(1)"><text>x</text></a>',
+      '<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject>',
+    ])
+      await expect(upload({ alt: 'Logo' }, svg(body)), body).rejects.toThrow()
+  })
+
+  it('a school manager may not upload one, nor swap a file for one', async () => {
+    const words = 'Only the district can upload an SVG'
+    expect(await refusal(upload({ alt: 'Our logo' }, clean(), { user: f.managerA }))).toContain(
+      words,
+    )
+    const png = await upload({ alt: 'Our gym' }, await tinyPng(), { user: f.managerA })
+    expect(
+      await refusal(
+        payload.update({
+          collection: 'resources',
+          id: png.id,
+          data: {} as never,
+          file: clean(),
+          user: f.managerA as never,
+          overrideAccess: false,
+        }),
+      ),
+    ).toContain(words)
   })
 })
 

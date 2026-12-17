@@ -105,6 +105,11 @@
   object-fit: cover;
 }
 
+/* A logo is drawn, not photographed (Jason, 2026-12-17): the whole of it, never cropped. */
+.thumb[src$='.svg'] {
+  object-fit: contain;
+}
+
 .thumbDoc {
   display: grid;
   place-items: center;
