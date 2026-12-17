@@ -1,4 +1,5 @@
 import { firstPerCalendar } from '@/lib/calendar-filter'
+import { getStateRequired } from './state-required'
 import { toGridMonths, weekdayNames } from '@/lib/calendar-view'
 import { subscribeOrigin, subscribeUrl } from '@/lib/ical'
 import { localizedPath } from '@/lib/locales'
@@ -255,6 +256,16 @@ const resolveBlocks = async (
                 ofDistrict: block.type === 'other',
                 dates: dates.map(({ id, iso, label }) => ({ id, iso, label })),
               }
+        }
+        case 'stateRequired': {
+          // The district's form (Jason, 2026-12-17); with nothing to list, the section goes.
+          const found = await getStateRequired(ctx)
+          // Only the part chosen; with nothing in it, the section goes.
+          const items = block.show === 'figure' ? [] : found.items
+          const orientationPercent = block.show === 'list' ? null : found.orientationPercent
+          return items.length === 0 && orientationPercent === null
+            ? null
+            : { ...block, items, orientationPercent }
         }
         case 'meetings': {
           // This school year's, and the older ones apart (Jason, 2026-12-15).

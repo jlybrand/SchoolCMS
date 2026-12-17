@@ -1,0 +1,20 @@
+/** The district's state-required information (Jason, 2026-12-17). Logical properties only (rule 5). */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.orientation {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Two to a row where there is room; one on a phone. */
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-sm) var(--space-lg);
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+}

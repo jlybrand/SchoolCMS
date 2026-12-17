@@ -54,7 +54,7 @@ export type AdminSetting = {
 }
 
 /** A group's color: `--admin-tone-<tone>`. */
-export type SettingTone = 'blue' | 'green' | 'purple' | 'brown' | 'gray' | 'red'
+export type SettingTone = 'blue' | 'green' | 'purple' | 'brown' | 'gray' | 'red' | 'teal'
 
 export type AdminGroup = {
   id: string
@@ -150,6 +150,19 @@ export const ADMINISTRATION: readonly AdminGroup[] = [
         'calendar-cog',
         'Meeting types',
         'For the district’s own meetings',
+      ),
+    ],
+  },
+  {
+    id: 'state',
+    tone: 'teal',
+    label: 'State requirements',
+    settings: [
+      single(
+        'state-required',
+        'clipboard-list',
+        'State-required information',
+        'What the state requires the district to publish',
       ),
     ],
   },

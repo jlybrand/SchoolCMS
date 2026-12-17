@@ -414,6 +414,20 @@ export type DividerBlock = BlockBase & {
   kind: 'divider'
 }
 
+/** The district's state-required information (Jason, 2026-12-17) — its SETTINGS: a heading only. */
+export type StateRequiredBlock = BlockBase & {
+  kind: 'stateRequired'
+  heading: string | null
+  /** Both, or one of them: the figure alone suits the board's page (Jason, 2026-12-17). */
+  show: 'both' | 'figure' | 'list'
+}
+
+/** Ready to render: the list from the district's form. */
+export type ResolvedStateRequiredBlock = StateRequiredBlock & {
+  items: { label: string; href: string; kind: 'page' | 'file' | 'address' }[]
+  orientationPercent: number | null
+}
+
 /** A table cell: its words, and where it links, if anywhere (a safe path or address). */
 export type TableCellValue = { text: string; href: string | null }
 
@@ -1035,6 +1049,7 @@ export type PageBlock =
   | NumbersBandBlock
   | MeetingDatesBlock
   | MeetingsBlock
+  | StateRequiredBlock
   | ColumnsBlock
 
 /**
@@ -1061,6 +1076,7 @@ export type ResolvedPageBlock =
       | NumbersBandBlock
       | MeetingDatesBlock
       | MeetingsBlock
+      | StateRequiredBlock
       | ColumnsBlock
     >
   | ResolvedFeedBlock
@@ -1076,6 +1092,7 @@ export type ResolvedPageBlock =
   | ResolvedNumbersBandBlock
   | ResolvedMeetingDatesBlock
   | ResolvedMeetingsBlock
+  | ResolvedStateRequiredBlock
   | ResolvedColumnsBlock
 
 /**

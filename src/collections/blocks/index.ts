@@ -276,6 +276,42 @@ export const dividerBlock: Block = {
 }
 
 /**
+ * The district's state-required information (Jason, 2026-12-17): the list kept in Administration, shown where the
+ * district places it. The DISTRICT's section — not in the school palette.
+ */
+export const stateRequiredBlock: Block = {
+  slug: 'stateRequired',
+  interfaceName: 'StateRequiredBlockRow',
+  labels: { singular: 'State-required information', plural: 'State-required information' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Heading',
+      admin: {
+        description:
+          'Leave empty for "State required information" (or "School board orientation" for the figure alone). The list itself is kept in Administration › State-required information.',
+      },
+    },
+    {
+      name: 'show',
+      type: 'radio',
+      label: 'Show',
+      defaultValue: 'both',
+      options: [
+        { label: 'The orientation figure and the list', value: 'both' },
+        { label: 'Only the orientation figure', value: 'figure' },
+        { label: 'Only the list', value: 'list' },
+      ],
+      admin: {
+        layout: 'horizontal',
+        description: 'The figure alone suits the school board’s page.',
+      },
+    },
+  ],
+}
+
+/**
  * A table (Jason, 2026-12-17): bell schedules, supply lists, lunch times. Its cells are one value, edited as a grid
  * (`TableGridField`); the rules are `src/lib/table.ts`. Schools may add one.
  */
@@ -1213,6 +1249,7 @@ export const blockLibrary: Block[] = [
   embedBlock,
   dividerBlock,
   tableBlock,
+  stateRequiredBlock,
   ...COLUMN_LAYOUTS.map(columnLayoutBlock),
   columnsBlock,
 ].map(pictured)

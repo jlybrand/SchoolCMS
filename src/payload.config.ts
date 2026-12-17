@@ -17,6 +17,7 @@ import { GlossaryTerms } from './collections/GlossaryTerms'
 import { TranslationOverrides } from './collections/TranslationOverrides'
 import { TranslationVerifications } from './collections/TranslationVerifications'
 import { Languages } from './globals/Languages'
+import { StateRequired } from './globals/StateRequired'
 import { MeetingReminders } from './globals/MeetingReminders'
 import { Navigation } from './collections/Navigation'
 import { ContactInfo } from './collections/ContactInfo'
@@ -278,7 +279,7 @@ export default buildConfig({
 
   // One record each for the whole platform: the district's Languages list (Phase 7 PR 6), and when
   // SIC meeting reminders go (Jason, 2026-12-16).
-  globals: [Languages, MeetingReminders],
+  globals: [Languages, MeetingReminders, StateRequired],
 
   // Postgres, never Mongo — portability is a hard requirement (`00`, ADR-10).
   db: postgresAdapter({

@@ -171,6 +171,14 @@ const DRAWINGS: Record<string, string> = {
     each(2, (i) => line(62, 128 + i * 24, i === 1 ? 160 : 260)) +
     box(48, 194, 304, 36, WHITE) +
     line(62, 207, 150, NAVY),
+  stateRequired:
+    title(48, 36, 200) +
+    box(48, 66, 304, 30, PALE) +
+    line(60, 76, 180) +
+    each(
+      4,
+      (i) => dot(60, 120 + i * 30, 6) + line(76, 115 + i * 30, [200, 160, 230, 180][i]!, NAVY),
+    ),
   table:
     box(40, 40, 320, 40) +
     each(3, (c) => line(56 + c * 106, 55, 70, WHITE)) +
