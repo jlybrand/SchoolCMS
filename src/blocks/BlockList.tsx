@@ -26,6 +26,7 @@ import { RichTextBlock } from './RichTextBlock'
 import { DocumentList } from './DocumentList'
 import { SchoolLeaders } from './SchoolLeaders'
 import { StaffList } from './StaffList'
+import { StateRequired } from './StateRequired'
 import { Table } from './Table'
 
 /**
@@ -118,6 +119,8 @@ const Block = ({
       // No heading, so no level to thread — the frame's title is an accessible name, not an
       // outline entry.
       return <Embed block={block} />
+    case 'stateRequired':
+      return <StateRequired baseLevel={baseLevel} block={block} />
     case 'table':
       return <Table baseLevel={baseLevel} block={block} />
     case 'divider':

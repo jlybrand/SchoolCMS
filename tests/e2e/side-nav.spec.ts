@@ -496,6 +496,7 @@ adminTest.describe('the district’s side navigation', () => {
         'Languages',
         'Posts',
         'Meetings',
+        'State requirements',
         'Records',
       ])
       await expect(page.locator('#all-settings')).toHaveCount(0)

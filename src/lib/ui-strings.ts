@@ -74,6 +74,10 @@ export const UI_STRINGS = {
   enroll: 'Enroll',
   // On the School card and in a school's footer (Jason, 2026-12-15).
   stateReportCard: 'State report card',
+  // The district's state-required information (Jason, 2026-12-17): the section's heading and every footer's link.
+  stateRequired: 'State required information',
+  orientationDone: 'School board orientation completed: {percent}%',
+  boardOrientation: 'School board orientation',
   // A hero's photos, clicked through (Jason, 2026-12-14).
   photos: 'Photos',
   previousPhoto: 'Previous photo',

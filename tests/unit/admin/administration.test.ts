@@ -20,6 +20,7 @@ describe('ADMINISTRATION', () => {
       ['Languages', ['Languages', 'Translations', 'Words to keep in English']],
       ['Posts', ['Post tags']],
       ['Meetings', ['Meeting reminders', 'Meeting types']],
+      ['State requirements', ['State-required information']],
       ['Records', ['Activity log']],
     ])
   })

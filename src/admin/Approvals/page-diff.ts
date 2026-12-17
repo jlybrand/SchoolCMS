@@ -349,6 +349,7 @@ const KINDS: Record<string, string> = {
   accordion: 'Accordion',
   divider: 'Divider',
   table: 'Table',
+  stateRequired: 'State-required information',
   columns: 'Columns',
   ...Object.fromEntries(COLUMN_LAYOUTS.map(({ slug, label }) => [slug, label])),
   feed: 'News feed',

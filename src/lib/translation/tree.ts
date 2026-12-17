@@ -158,6 +158,12 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
         return { ...block, title: fn(block.title) }
       case 'divider':
         return block
+      case 'stateRequired':
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          items: block.items.map((item) => ({ ...item, label: fn(item.label) })),
+        }
       case 'table':
         // Every cell's words; where a cell links stays as it is.
         return {

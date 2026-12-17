@@ -108,6 +108,10 @@
   background: var(--admin-tone-red);
 }
 
+.icon[data-tone='teal'] {
+  background: var(--admin-tone-teal);
+}
+
 .name {
   display: block;
   font-size: 1.125rem;

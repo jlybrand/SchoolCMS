@@ -40,6 +40,7 @@ import type {
   PageBlock,
   RichTextPageBlock,
   TableBlock,
+  StateRequiredBlock,
 } from './types'
 
 /**
@@ -567,6 +568,14 @@ const toColumns = (row: Row, index: number, paths: PagePaths): PageBlock | null 
   }
 }
 
+/** The district's state-required information (Jason, 2026-12-17): the list is loaded at render. */
+const toStateRequiredBlock = (row: Row, index: number): StateRequiredBlock => ({
+  kind: 'stateRequired',
+  id: idOf(row, index),
+  heading: str(row.heading),
+  show: row.show === 'figure' || row.show === 'list' ? row.show : 'both',
+})
+
 /** A table (Jason, 2026-12-17). An unsafe link costs the cell its link, not the cell; an empty table is dropped. */
 const toTable = (row: Row, index: number): TableBlock | null => {
   const rows = readGrid(row.table).map((cells) =>
@@ -599,6 +608,7 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   embed: toEmbed,
   divider: toDivider,
   table: toTable,
+  stateRequired: toStateRequiredBlock,
   feed: toFeed,
   calendar: toCalendar,
   staffList: toStaffList,

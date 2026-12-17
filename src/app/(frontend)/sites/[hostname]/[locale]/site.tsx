@@ -1,4 +1,6 @@
 import { redirect } from 'next/navigation'
+import { getStateRequired } from '@/content/state-required'
+import type { StateRequired } from '@/content/state-required-list'
 import type { ReactNode } from 'react'
 
 import { homeTilesOf } from '@/blocks/HomeLead'
@@ -132,12 +134,13 @@ export const SiteFrame = async ({
   children: ReactNode
 }) => {
   const { secondLine, secondLineToDistrict } = site.settings.header
-  const [navigation, alerts, district, homeTiles, reportCard]: [
+  const [navigation, alerts, district, homeTiles, reportCard, stateRequired]: [
     Navigation,
     Awaited<ReturnType<typeof getAlerts>>,
     string | null,
     QuickTilesBlock | null,
     string | null,
+    StateRequired,
   ] = await Promise.all([
     // The menus in the visitor's language (Phase 7 PR 2b).
     getNavigation(site.ctx).then((nav) => translateNavigation(site.ctx, nav)),
@@ -154,6 +157,8 @@ export const SiteFrame = async ({
     menuTiles === undefined ? getHomeTiles(site.ctx) : Promise.resolve(menuTiles),
     // The school's State Report Card, in its footer (Jason, 2026-12-15).
     getReportCard(site.ctx),
+    // The district's state-required information, in every footer (Jason, 2026-12-17).
+    getStateRequired(site.ctx),
   ])
   // Every school, by level — read only when the quick links hold "Our schools" (Jason, 2026-12-10).
   const schools: SchoolGroup[] = navigation.utility.some(isSchoolsLink)
@@ -182,9 +187,9 @@ export const SiteFrame = async ({
         siteName={site.siteName}
         secondaryLogo={site.settings.secondaryLogo}
         // The school's own report card, then the district's Resources — one list to a visitor.
-        links={
-          reportCard === null
-            ? navigation.footer
+        links={[
+          ...(reportCard === null
+            ? []
             : [
                 {
                   id: 'state-report-card',
@@ -193,9 +198,20 @@ export const SiteFrame = async ({
                   // The state's own site (Jason, 2026-12-15).
                   newTab: true,
                 },
-                ...navigation.footer,
-              ]
-        }
+              ]),
+          ...navigation.footer,
+          // The district's state-required information, on every site (Jason, 2026-12-17).
+          ...(stateRequired.pageHref === null
+            ? []
+            : [
+                {
+                  id: 'state-required',
+                  label: ui().stateRequired,
+                  href: stateRequired.pageHref,
+                  newTab: false,
+                },
+              ]),
+        ]}
         join={navigation.join}
         contact={site.settings.contact}
         social={site.settings.social}

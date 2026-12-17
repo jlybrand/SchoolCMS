@@ -146,11 +146,13 @@ export interface Config {
   globals: {
     languages: Language;
     'meeting-reminders': MeetingReminder;
+    'state-required': StateRequired;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     languages: LanguagesSelect<false> | LanguagesSelect<true>;
     'meeting-reminders': MeetingRemindersSelect<false> | MeetingRemindersSelect<true>;
+    'state-required': StateRequiredSelect<false> | StateRequiredSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -351,6 +353,7 @@ export interface Page {
         | EmbedBlock
         | DividerBlock
         | TableBlockRow
+        | StateRequiredBlockRow
         | TwoColumnsBlock
         | ThreeColumnsBlock
         | FourColumnsBlock
@@ -1205,6 +1208,23 @@ export interface TableBlockRow {
   id?: string | null;
   blockName?: string | null;
   blockType: 'table';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StateRequiredBlockRow".
+ */
+export interface StateRequiredBlockRow {
+  /**
+   * Leave empty for "State required information" (or "School board orientation" for the figure alone). The list itself is kept in Administration › State-required information.
+   */
+  heading?: string | null;
+  /**
+   * The figure alone suits the school board’s page.
+   */
+  show?: ('both' | 'figure' | 'list') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'stateRequired';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2668,6 +2688,7 @@ export interface PagesSelect<T extends boolean = true> {
         embed?: T | EmbedBlockSelect<T>;
         divider?: T | DividerBlockSelect<T>;
         table?: T | TableBlockRowSelect<T>;
+        stateRequired?: T | StateRequiredBlockRowSelect<T>;
         twoColumns?: T | TwoColumnsBlockSelect<T>;
         threeColumns?: T | ThreeColumnsBlockSelect<T>;
         fourColumns?: T | FourColumnsBlockSelect<T>;
@@ -3008,6 +3029,16 @@ export interface TableBlockRowSelect<T extends boolean = true> {
   style?: T;
   width?: T;
   table?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StateRequiredBlockRow_select".
+ */
+export interface StateRequiredBlockRowSelect<T extends boolean = true> {
+  heading?: T;
+  show?: T;
   id?: T;
   blockName?: T;
 }
@@ -3935,6 +3966,41 @@ export interface MeetingReminder {
   createdAt?: string | null;
 }
 /**
+ * What the state requires the district to publish. An item with nothing to link to is not shown.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "state-required".
+ */
+export interface StateRequired {
+  id: number;
+  /**
+   * A district page with the "State-required information" section on it. Every site’s footer links to it.
+   */
+  page?: (number | null) | Page;
+  /**
+   * The share of board members who have completed orientation, from 0 to 100.
+   */
+  orientationPercent?: number | null;
+  /**
+   * Listed A to Z, here and on the site, each time the form is saved. Rename or add as the state’s list changes.
+   */
+  items?:
+    | {
+        label: string;
+        linkType?: ('page' | 'file' | 'address') | null;
+        page?: (number | null) | Page;
+        file?: (number | null) | Resource;
+        /**
+         * A full web address starting https://.
+         */
+        href?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
@@ -3982,6 +4048,27 @@ export interface MeetingRemindersSelect<T extends boolean = true> {
   minutesFirst?: T;
   minutesLate?: T;
   districtPerson?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "state-required_select".
+ */
+export interface StateRequiredSelect<T extends boolean = true> {
+  page?: T;
+  orientationPercent?: T;
+  items?:
+    | T
+    | {
+        label?: T;
+        linkType?: T;
+        page?: T;
+        file?: T;
+        href?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -64,6 +64,7 @@ import { UploadingHeading as UploadingHeading_68858822c70c6bec0b3e5f71e2ad7716 }
 import { ReplaceFileLink as ReplaceFileLink_2f1f2950f5041d6fcf6699f0adecf1c2 } from '../../../admin/Resources/ReplaceFileLink'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
+import { ItemRowLabel as ItemRowLabel_321d69feecaeb8a21ba92f9c54fd3d65 } from '../../../admin/StateRequired/ItemRowLabel'
 import { ActionNav as ActionNav_1e94fba63d1eead46b8c957d1c778aba } from '../../../admin/Nav/ActionNav'
 import { PlatformMark as PlatformMark_8ed80ef07fae18acb67af5f931aaa4b7 } from '../../../admin/Brand/PlatformGraphics'
 import { PlatformLogo as PlatformLogo_8ed80ef07fae18acb67af5f931aaa4b7 } from '../../../admin/Brand/PlatformGraphics'
@@ -168,6 +169,7 @@ export const importMap = {
   "/admin/Resources/ReplaceFileLink#ReplaceFileLink": ReplaceFileLink_2f1f2950f5041d6fcf6699f0adecf1c2,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
+  "/admin/StateRequired/ItemRowLabel#ItemRowLabel": ItemRowLabel_321d69feecaeb8a21ba92f9c54fd3d65,
   "/admin/Nav/ActionNav#ActionNav": ActionNav_1e94fba63d1eead46b8c957d1c778aba,
   "/admin/Brand/PlatformGraphics#PlatformMark": PlatformMark_8ed80ef07fae18acb67af5f931aaa4b7,
   "/admin/Brand/PlatformGraphics#PlatformLogo": PlatformLogo_8ed80ef07fae18acb67af5f931aaa4b7,

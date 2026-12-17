@@ -1121,6 +1121,13 @@ only the district may upload one (`svgUploadProblems`, in `checkFile`; the distr
 with `script-src 'none'`; `withSvgSandbox` (`upload.modifyResponseHeaders`, on disk and on R2) adds `sandbox`. No
 smaller copies are made of one: a page and the library show the file itself.
 
+**State-required information** (Jason, 2026-12-17) — a district-only form, `src/globals/StateRequired.ts`, in Administration ›
+State requirements. It starts with the state's sixteen items; the district renames, reorders and adds. Each item links to
+a district page, a library file or an outside address (`src/content/state-required-list.ts`); one with nowhere to go is
+not shown. Board orientation completion is a whole percent. The "State-required information" section (district only)
+lists them where the district places it, and every site's footer links to "The page that shows it", made absolute on
+a school's site. No approval: it is the district's own.
+
 **A box around words** (Jason, 2026-12-17) — `src/lib/box-look.ts`, `boxFields`, the `Box` component. A Text section and
 each column take a Background (None, Light gray, Light primary, Primary, Light secondary, Secondary) and a Border
 (None, Gray line, Primary or Secondary line, Primary or Secondary bar at the start), folded under "Box". Fixed
