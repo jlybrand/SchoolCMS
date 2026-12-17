@@ -8,6 +8,8 @@ import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
 import { embedProblem } from '@/lib/embed-url'
 import { linkFields } from '@/collections/fields/link'
+import { COLUMN_LAYOUTS, type ColumnLayout } from '@/lib/column-layouts'
+import { sectionPicture } from '@/lib/section-pictures'
 import { meetingTypeFields } from '@/collections/fields/meeting-type'
 import { heightField, widthField } from '@/collections/fields/section-look'
 import { libraryImageField } from '@/collections/fields/library-image'
@@ -996,17 +998,98 @@ export const meetingsBlock: Block = {
   ],
 }
 
+/** With its drawing in "Add Section" (`section-pictures.ts`). The name under it says what it is: no words of its own. */
+const pictured = (block: Block): Block => {
+  const url = sectionPicture(block.slug)
+  return url === null
+    ? block
+    : { ...block, admin: { ...block.admin, images: { thumbnail: { url, alt: '' } } } }
+}
+
+/** What each column of a column section holds. */
+const columnFields: Field[] = [
+  {
+    name: 'heading',
+    type: 'text',
+    label: 'Column heading',
+    admin: { description: 'Optional.' },
+  },
+  {
+    name: 'content',
+    type: 'blocks',
+    label: 'In this column',
+    labels: { singular: 'Section', plural: 'Sections' },
+    admin: { components: { afterInput: ['/admin/CopySection/PasteSection#PasteSection'] } },
+    // As on the page: a school's picker offers the simple components (`schoolPalette`).
+    filterOptions: ({ siblingData, user }) =>
+      sendsForApproval(user as AuthUser | null)
+        ? schoolPalette((siblingData as { content?: unknown } | undefined)?.content)
+        : true,
+    blocks: [
+      richTextBlock,
+      callToActionBlock,
+      accordionBlock,
+      cardGridBlock,
+      childPageNavBlock,
+      embedBlock,
+      dividerBlock,
+      feedBlock,
+      calendarBlock,
+      staffListBlock,
+      schoolLeadersBlock,
+      documentListBlock,
+      imageBlock,
+      // Jason, 2026-12-16: an SIC page's meetings beside its members.
+      meetingDatesBlock,
+      meetingsBlock,
+    ].map(pictured),
+  },
+]
+
+const columnsHeading: Field = {
+  name: 'heading',
+  type: 'text',
+  label: 'Heading',
+  admin: { description: 'A title over all the columns.' },
+}
+
+/** A section per layout, its columns there to fill (Jason, 2026-12-16): the list is `column-layouts.ts`. */
+const columnLayoutBlock = ({ slug, interfaceName, label, count, narrow }: ColumnLayout): Block => {
+  return {
+    slug,
+    interfaceName,
+    labels: { singular: label, plural: label },
+    fields: [
+      columnsHeading,
+      {
+        name: 'columns',
+        type: 'array',
+        required: true,
+        minRows: count,
+        maxRows: count,
+        defaultValue: Array.from({ length: count }, () => ({})),
+        label: 'Columns',
+        labels: { singular: 'Column', plural: 'Columns' },
+        admin: {
+          description: `${
+            narrow === undefined
+              ? ''
+              : `The ${narrow === 'start' ? 'first' : 'second'} column is the narrow one. `
+          }Side by side on a wide screen; on a phone, one above the other.`,
+        },
+        fields: columnFields,
+      },
+    ],
+  }
+}
+
+/** The first Columns section (2026-11-04), two or three added by hand: see `column-layouts.ts`. */
 export const columnsBlock: Block = {
   slug: 'columns',
   interfaceName: 'ColumnsBlock',
   labels: { singular: 'Columns', plural: 'Columns' },
   fields: [
-    {
-      name: 'heading',
-      type: 'text',
-      label: 'Heading',
-      admin: { description: 'Optional. A title over all the columns.' },
-    },
+    columnsHeading,
     {
       name: 'columns',
       type: 'array',
@@ -1018,44 +1101,7 @@ export const columnsBlock: Block = {
       admin: {
         description: 'Two or three. They sit side by side on a wide screen and stack on a phone.',
       },
-      fields: [
-        {
-          name: 'heading',
-          type: 'text',
-          label: 'Column heading',
-          admin: { description: 'Optional.' },
-        },
-        {
-          name: 'content',
-          type: 'blocks',
-          label: 'In this column',
-          labels: { singular: 'Section', plural: 'Sections' },
-          admin: { components: { afterInput: ['/admin/CopySection/PasteSection#PasteSection'] } },
-          // As on the page: a school's picker offers the simple components (`schoolPalette`).
-          filterOptions: ({ siblingData, user }) =>
-            sendsForApproval(user as AuthUser | null)
-              ? schoolPalette((siblingData as { content?: unknown } | undefined)?.content)
-              : true,
-          blocks: [
-            richTextBlock,
-            callToActionBlock,
-            accordionBlock,
-            cardGridBlock,
-            childPageNavBlock,
-            embedBlock,
-            dividerBlock,
-            feedBlock,
-            calendarBlock,
-            staffListBlock,
-            schoolLeadersBlock,
-            documentListBlock,
-            imageBlock,
-            // Jason, 2026-12-16: an SIC page's meetings beside its members.
-            meetingDatesBlock,
-            meetingsBlock,
-          ],
-        },
-      ],
+      fields: columnFields,
     },
   ],
 }
@@ -1082,5 +1128,6 @@ export const blockLibrary: Block[] = [
   meetingsBlock,
   embedBlock,
   dividerBlock,
+  ...COLUMN_LAYOUTS.map(columnLayoutBlock),
   columnsBlock,
-]
+].map(pictured)

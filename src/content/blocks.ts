@@ -4,6 +4,7 @@ import { toSafeHref } from '@/lib/href'
 import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
 import { toRichText } from './rich-text'
 import { TILE_ICONS } from './types'
+import { COLUMN_LAYOUTS } from '@/lib/column-layouts'
 import { heightOf, widthOf } from '@/lib/section-look'
 import type {
   SchoolLeadersBlock,
@@ -532,6 +533,7 @@ const toMeetings = (row: Row, index: number): MeetingsBlock | null => {
 }
 
 /** At most this many columns are rendered; the schema allows no more. */
+/** The first Columns section's most; a layout has its own count. */
 const MAX_COLUMNS = 3
 
 /**
@@ -540,14 +542,24 @@ const MAX_COLUMNS = 3
  * columns with nothing in any of them are dropped, like any other empty block.
  */
 const toColumns = (row: Row, index: number, paths: PagePaths): PageBlock | null => {
-  const rows = Array.isArray(row.columns) ? row.columns.filter(isRow).slice(0, MAX_COLUMNS) : []
+  const layout = COLUMN_LAYOUTS.find(({ slug }) => slug === row.blockType)
+  const rows = Array.isArray(row.columns)
+    ? row.columns.filter(isRow).slice(0, layout?.count ?? MAX_COLUMNS)
+    : []
   const columns = rows.map((column) => ({
     heading: str(column.heading),
     // Not `toPageBlocks` on columns-in-columns: the schema offers none, and this keeps it so.
     blocks: toPageBlocks(column.content, paths).filter((block) => block.kind !== 'columns'),
   }))
   if (columns.every((column) => column.blocks.length === 0)) return null
-  return { kind: 'columns', id: idOf(row, index), heading: str(row.heading), columns }
+  return {
+    kind: 'columns',
+    id: idOf(row, index),
+    heading: str(row.heading),
+    ...(layout?.narrow ? { narrow: layout.narrow } : {}),
+    ...(layout?.wide ? { wide: true as const } : {}),
+    columns,
+  }
 }
 
 /**
@@ -577,6 +589,7 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   meetingDates: toMeetingDates,
   meetings: toMeetings,
   columns: toColumns,
+  ...Object.fromEntries(COLUMN_LAYOUTS.map(({ slug }) => [slug, toColumns])),
 }
 
 /**

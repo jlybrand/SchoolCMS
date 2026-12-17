@@ -24,6 +24,7 @@ import {
   uniqueSlugWithinParent,
 } from '@/collections/hooks/page-slug'
 import { blockLibrary } from '@/collections/blocks'
+import { offeredSections } from '@/lib/column-layouts'
 import { auditChange, auditDelete } from '@/collections/hooks/audit'
 import { validateLinkMode } from '@/collections/hooks/linked-page'
 import { restoreIsDistrictOnly } from '@/collections/hooks/page-history'
@@ -570,7 +571,10 @@ export const Pages: CollectionConfig = {
       filterOptions: ({ siblingData, user }) =>
         sendsForApproval(user as AuthUser | null)
           ? schoolPalette((siblingData as { layout?: unknown } | undefined)?.layout)
-          : true,
+          : offeredSections(
+              blockLibrary.map(({ slug }) => slug),
+              (siblingData as { layout?: unknown } | undefined)?.layout,
+            ),
       admin: {
         description: 'The sections of this page, top to bottom. Drag to reorder.',
         components: { afterInput: ['/admin/CopySection/PasteSection#PasteSection'] },

@@ -1,3 +1,4 @@
+import { COLUMN_LAYOUTS, isColumns } from '@/lib/column-layouts'
 import { toRichText } from '@/content/rich-text'
 import { sameComponent } from '@/access/school-layout'
 import { postPath } from '@/lib/post-url'
@@ -335,6 +336,7 @@ const KINDS: Record<string, string> = {
   accordion: 'Accordion',
   divider: 'Divider',
   columns: 'Columns',
+  ...Object.fromEntries(COLUMN_LAYOUTS.map(({ slug, label }) => [slug, label])),
   feed: 'News feed',
   embed: 'Embed',
   childPageNav: 'Section menu',
@@ -368,6 +370,8 @@ const summaryOf = (section: Section): string => {
     sectionsOf(section[key])
       .map((row) => textOf(row[field]))
       .filter((t): t is string => t !== null)
+  if (isColumns(section.blockType))
+    return shorten(textOf(section.heading) ?? `${sectionsOf(section.columns).length} columns`)
   switch (section.blockType) {
     case 'richText':
       return shorten(blocksOf(section.content)[0]?.change.lines[0] ?? '')
@@ -383,8 +387,6 @@ const summaryOf = (section: Section): string => {
       return shorten(textOf(section.title) ?? '')
     case 'image':
       return shorten(textOf(section.caption) ?? '')
-    case 'columns':
-      return shorten(textOf(section.heading) ?? `${sectionsOf(section.columns).length} columns`)
     case 'divider':
       return ''
     default:
@@ -464,7 +466,7 @@ const diffSections = (before: unknown, after: unknown, where: string | null): Se
       line('added', section)
       continue
     }
-    if (section.blockType === 'columns' && was.blockType === 'columns') {
+    if (isColumns(section.blockType) && was.blockType === section.blockType) {
       // The district's columns: what changed is inside them, column by column.
       const label = textOf(section.heading)
       const inner = sectionsOf(section.columns).map((column, i) =>

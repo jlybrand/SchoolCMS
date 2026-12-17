@@ -346,6 +346,11 @@ export interface Page {
         | MeetingsBlockRow
         | EmbedBlock
         | DividerBlock
+        | TwoColumnsBlock
+        | ThreeColumnsBlock
+        | FourColumnsBlock
+        | NarrowLeftColumnsBlock
+        | NarrowRightColumnsBlock
         | ColumnsBlock
       )[]
     | null;
@@ -1163,11 +1168,221 @@ export interface DividerBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TwoColumnsBlock".
+ */
+export interface TwoColumnsBlock {
+  /**
+   * A title over all the columns.
+   */
+  heading?: string | null;
+  /**
+   * Side by side on a wide screen; on a phone, one above the other.
+   */
+  columns: {
+    /**
+     * Optional.
+     */
+    heading?: string | null;
+    content?:
+      | (
+          | RichTextBlock
+          | CallToActionBlock
+          | AccordionBlock
+          | CardGridBlock
+          | ChildPageNavBlock
+          | EmbedBlock
+          | DividerBlock
+          | FeedBlockRow
+          | CalendarBlockRow
+          | StaffListBlockRow
+          | SchoolLeadersBlockRow
+          | DocumentListBlockRow
+          | ImageBlockRow
+          | MeetingDatesBlockRow
+          | MeetingsBlockRow
+        )[]
+      | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'twoColumns';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ThreeColumnsBlock".
+ */
+export interface ThreeColumnsBlock {
+  /**
+   * A title over all the columns.
+   */
+  heading?: string | null;
+  /**
+   * Side by side on a wide screen; on a phone, one above the other.
+   */
+  columns: {
+    /**
+     * Optional.
+     */
+    heading?: string | null;
+    content?:
+      | (
+          | RichTextBlock
+          | CallToActionBlock
+          | AccordionBlock
+          | CardGridBlock
+          | ChildPageNavBlock
+          | EmbedBlock
+          | DividerBlock
+          | FeedBlockRow
+          | CalendarBlockRow
+          | StaffListBlockRow
+          | SchoolLeadersBlockRow
+          | DocumentListBlockRow
+          | ImageBlockRow
+          | MeetingDatesBlockRow
+          | MeetingsBlockRow
+        )[]
+      | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'threeColumns';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FourColumnsBlock".
+ */
+export interface FourColumnsBlock {
+  /**
+   * A title over all the columns.
+   */
+  heading?: string | null;
+  /**
+   * Side by side on a wide screen; on a phone, one above the other.
+   */
+  columns: {
+    /**
+     * Optional.
+     */
+    heading?: string | null;
+    content?:
+      | (
+          | RichTextBlock
+          | CallToActionBlock
+          | AccordionBlock
+          | CardGridBlock
+          | ChildPageNavBlock
+          | EmbedBlock
+          | DividerBlock
+          | FeedBlockRow
+          | CalendarBlockRow
+          | StaffListBlockRow
+          | SchoolLeadersBlockRow
+          | DocumentListBlockRow
+          | ImageBlockRow
+          | MeetingDatesBlockRow
+          | MeetingsBlockRow
+        )[]
+      | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'fourColumns';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NarrowLeftColumnsBlock".
+ */
+export interface NarrowLeftColumnsBlock {
+  /**
+   * A title over all the columns.
+   */
+  heading?: string | null;
+  /**
+   * The first column is the narrow one. Side by side on a wide screen; on a phone, one above the other.
+   */
+  columns: {
+    /**
+     * Optional.
+     */
+    heading?: string | null;
+    content?:
+      | (
+          | RichTextBlock
+          | CallToActionBlock
+          | AccordionBlock
+          | CardGridBlock
+          | ChildPageNavBlock
+          | EmbedBlock
+          | DividerBlock
+          | FeedBlockRow
+          | CalendarBlockRow
+          | StaffListBlockRow
+          | SchoolLeadersBlockRow
+          | DocumentListBlockRow
+          | ImageBlockRow
+          | MeetingDatesBlockRow
+          | MeetingsBlockRow
+        )[]
+      | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'narrowLeftColumns';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NarrowRightColumnsBlock".
+ */
+export interface NarrowRightColumnsBlock {
+  /**
+   * A title over all the columns.
+   */
+  heading?: string | null;
+  /**
+   * The second column is the narrow one. Side by side on a wide screen; on a phone, one above the other.
+   */
+  columns: {
+    /**
+     * Optional.
+     */
+    heading?: string | null;
+    content?:
+      | (
+          | RichTextBlock
+          | CallToActionBlock
+          | AccordionBlock
+          | CardGridBlock
+          | ChildPageNavBlock
+          | EmbedBlock
+          | DividerBlock
+          | FeedBlockRow
+          | CalendarBlockRow
+          | StaffListBlockRow
+          | SchoolLeadersBlockRow
+          | DocumentListBlockRow
+          | ImageBlockRow
+          | MeetingDatesBlockRow
+          | MeetingsBlockRow
+        )[]
+      | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'narrowRightColumns';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ColumnsBlock".
  */
 export interface ColumnsBlock {
   /**
-   * Optional. A title over all the columns.
+   * A title over all the columns.
    */
   heading?: string | null;
   /**
@@ -2369,6 +2584,11 @@ export interface PagesSelect<T extends boolean = true> {
         meetings?: T | MeetingsBlockRowSelect<T>;
         embed?: T | EmbedBlockSelect<T>;
         divider?: T | DividerBlockSelect<T>;
+        twoColumns?: T | TwoColumnsBlockSelect<T>;
+        threeColumns?: T | ThreeColumnsBlockSelect<T>;
+        fourColumns?: T | FourColumnsBlockSelect<T>;
+        narrowLeftColumns?: T | NarrowLeftColumnsBlockSelect<T>;
+        narrowRightColumns?: T | NarrowRightColumnsBlockSelect<T>;
         columns?: T | ColumnsBlockSelect<T>;
       };
   meta?:
@@ -2687,6 +2907,176 @@ export interface EmbedBlockSelect<T extends boolean = true> {
  * via the `definition` "DividerBlock_select".
  */
 export interface DividerBlockSelect<T extends boolean = true> {
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TwoColumnsBlock_select".
+ */
+export interface TwoColumnsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  columns?:
+    | T
+    | {
+        heading?: T;
+        content?:
+          | T
+          | {
+              richText?: T | RichTextBlockSelect<T>;
+              callToAction?: T | CallToActionBlockSelect<T>;
+              accordion?: T | AccordionBlockSelect<T>;
+              cardGrid?: T | CardGridBlockSelect<T>;
+              childPageNav?: T | ChildPageNavBlockSelect<T>;
+              embed?: T | EmbedBlockSelect<T>;
+              divider?: T | DividerBlockSelect<T>;
+              feed?: T | FeedBlockRowSelect<T>;
+              calendar?: T | CalendarBlockRowSelect<T>;
+              staffList?: T | StaffListBlockRowSelect<T>;
+              schoolLeaders?: T | SchoolLeadersBlockRowSelect<T>;
+              documentList?: T | DocumentListBlockRowSelect<T>;
+              image?: T | ImageBlockRowSelect<T>;
+              meetingDates?: T | MeetingDatesBlockRowSelect<T>;
+              meetings?: T | MeetingsBlockRowSelect<T>;
+            };
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ThreeColumnsBlock_select".
+ */
+export interface ThreeColumnsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  columns?:
+    | T
+    | {
+        heading?: T;
+        content?:
+          | T
+          | {
+              richText?: T | RichTextBlockSelect<T>;
+              callToAction?: T | CallToActionBlockSelect<T>;
+              accordion?: T | AccordionBlockSelect<T>;
+              cardGrid?: T | CardGridBlockSelect<T>;
+              childPageNav?: T | ChildPageNavBlockSelect<T>;
+              embed?: T | EmbedBlockSelect<T>;
+              divider?: T | DividerBlockSelect<T>;
+              feed?: T | FeedBlockRowSelect<T>;
+              calendar?: T | CalendarBlockRowSelect<T>;
+              staffList?: T | StaffListBlockRowSelect<T>;
+              schoolLeaders?: T | SchoolLeadersBlockRowSelect<T>;
+              documentList?: T | DocumentListBlockRowSelect<T>;
+              image?: T | ImageBlockRowSelect<T>;
+              meetingDates?: T | MeetingDatesBlockRowSelect<T>;
+              meetings?: T | MeetingsBlockRowSelect<T>;
+            };
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FourColumnsBlock_select".
+ */
+export interface FourColumnsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  columns?:
+    | T
+    | {
+        heading?: T;
+        content?:
+          | T
+          | {
+              richText?: T | RichTextBlockSelect<T>;
+              callToAction?: T | CallToActionBlockSelect<T>;
+              accordion?: T | AccordionBlockSelect<T>;
+              cardGrid?: T | CardGridBlockSelect<T>;
+              childPageNav?: T | ChildPageNavBlockSelect<T>;
+              embed?: T | EmbedBlockSelect<T>;
+              divider?: T | DividerBlockSelect<T>;
+              feed?: T | FeedBlockRowSelect<T>;
+              calendar?: T | CalendarBlockRowSelect<T>;
+              staffList?: T | StaffListBlockRowSelect<T>;
+              schoolLeaders?: T | SchoolLeadersBlockRowSelect<T>;
+              documentList?: T | DocumentListBlockRowSelect<T>;
+              image?: T | ImageBlockRowSelect<T>;
+              meetingDates?: T | MeetingDatesBlockRowSelect<T>;
+              meetings?: T | MeetingsBlockRowSelect<T>;
+            };
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NarrowLeftColumnsBlock_select".
+ */
+export interface NarrowLeftColumnsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  columns?:
+    | T
+    | {
+        heading?: T;
+        content?:
+          | T
+          | {
+              richText?: T | RichTextBlockSelect<T>;
+              callToAction?: T | CallToActionBlockSelect<T>;
+              accordion?: T | AccordionBlockSelect<T>;
+              cardGrid?: T | CardGridBlockSelect<T>;
+              childPageNav?: T | ChildPageNavBlockSelect<T>;
+              embed?: T | EmbedBlockSelect<T>;
+              divider?: T | DividerBlockSelect<T>;
+              feed?: T | FeedBlockRowSelect<T>;
+              calendar?: T | CalendarBlockRowSelect<T>;
+              staffList?: T | StaffListBlockRowSelect<T>;
+              schoolLeaders?: T | SchoolLeadersBlockRowSelect<T>;
+              documentList?: T | DocumentListBlockRowSelect<T>;
+              image?: T | ImageBlockRowSelect<T>;
+              meetingDates?: T | MeetingDatesBlockRowSelect<T>;
+              meetings?: T | MeetingsBlockRowSelect<T>;
+            };
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NarrowRightColumnsBlock_select".
+ */
+export interface NarrowRightColumnsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  columns?:
+    | T
+    | {
+        heading?: T;
+        content?:
+          | T
+          | {
+              richText?: T | RichTextBlockSelect<T>;
+              callToAction?: T | CallToActionBlockSelect<T>;
+              accordion?: T | AccordionBlockSelect<T>;
+              cardGrid?: T | CardGridBlockSelect<T>;
+              childPageNav?: T | ChildPageNavBlockSelect<T>;
+              embed?: T | EmbedBlockSelect<T>;
+              divider?: T | DividerBlockSelect<T>;
+              feed?: T | FeedBlockRowSelect<T>;
+              calendar?: T | CalendarBlockRowSelect<T>;
+              staffList?: T | StaffListBlockRowSelect<T>;
+              schoolLeaders?: T | SchoolLeadersBlockRowSelect<T>;
+              documentList?: T | DocumentListBlockRowSelect<T>;
+              image?: T | ImageBlockRowSelect<T>;
+              meetingDates?: T | MeetingDatesBlockRowSelect<T>;
+              meetings?: T | MeetingsBlockRowSelect<T>;
+            };
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }

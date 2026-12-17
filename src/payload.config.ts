@@ -82,6 +82,7 @@ export default buildConfig({
           copyField: 'Copy all',
           pasteField: 'Replace all with copy',
         },
+        fields: { searchForBlock: 'Search for a section' },
         // Payload's "Invalid clipboard data.", which says neither why nor what to do (Jason, 2026-12-16).
         error: {
           invalidClipboardData:

@@ -1108,6 +1108,16 @@ for a collection no menu item `covers`: a new one shows there rather than nowher
   Administration.
 - Each screen opened from a hub leads back to it (`HUBS`, `hubAt`, in `administration.ts`).
 
+**Column sections** (Jason, 2026-12-16) — `src/lib/column-layouts.ts` is the one list: Two, Three and Four columns,
+Narrow left wide right, and Wide left narrow right. Each is a section of its own whose columns are
+there to fill (`columnLayoutBlock`); the mapper turns all of them into one `columns` block with `narrow` and
+`wide`. The school rules, the approval view and the file-use search ask `isColumns`. A new layout is one
+entry in the list. All but Two columns spread wider than the text. The first Columns section still shows
+and edits, and is offered only on a page that has one (`offeredSections`).
+
+**A picture for each section** (Jason, 2026-12-16) — `src/lib/section-pictures.ts` draws one for every section in "Add
+Section", in code, in place of Payload's gray one. A new section needs one; a test says so.
+
 **Copy a section, paste it elsewhere** (Jason, 2026-12-16) — `src/admin/CopySection/`. "Copy" in a section's … menu is
 Payload's; "Paste section: Cards" then shows after every "Add Section", on the page and in each column
 (`PasteSection`, the fields' `afterInput`). It adds a new section at the end, with new ids, and is refused
