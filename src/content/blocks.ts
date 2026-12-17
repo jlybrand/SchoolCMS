@@ -5,6 +5,7 @@ import { NO_PAGE_PATHS, pathOfPage, type PagePaths } from './page-tree'
 import { toRichText } from './rich-text'
 import { TILE_ICONS } from './types'
 import { COLUMN_LAYOUTS } from '@/lib/column-layouts'
+import { readGrid } from '@/lib/table'
 import { heightOf, widthOf } from '@/lib/section-look'
 import type {
   SchoolLeadersBlock,
@@ -37,6 +38,7 @@ import type {
   FeedShow,
   PageBlock,
   RichTextPageBlock,
+  TableBlock,
 } from './types'
 
 /**
@@ -562,6 +564,25 @@ const toColumns = (row: Row, index: number, paths: PagePaths): PageBlock | null 
   }
 }
 
+/** A table (Jason, 2026-12-17). An unsafe link costs the cell its link, not the cell; an empty table is dropped. */
+const toTable = (row: Row, index: number): TableBlock | null => {
+  const rows = readGrid(row.table).map((cells) =>
+    cells.map((cell) => ({ text: cell.text.trim(), href: toSafeHref(cell.href) })),
+  )
+  if (!rows.some((cells) => cells.some((cell) => cell.text !== ''))) return null
+  return {
+    kind: 'table',
+    id: idOf(row, index),
+    heading: str(row.heading),
+    caption: str(row.caption),
+    headerRow: row.headerRow === true,
+    headerColumn: row.headerColumn === true,
+    style: row.style === 'striped' || row.style === 'lined' ? row.style : 'plain',
+    rows,
+    ...widthOf(row.width, 'standard'),
+  }
+}
+
 /**
  * One entry per block in the register (`03` §3.1). A `blockType` absent from this table is
  * dropped — which is the forward-compatibility property, not an oversight.
@@ -574,6 +595,7 @@ const MAPPERS: Record<string, (row: Row, index: number, paths: PagePaths) => Pag
   childPageNav: toChildPageNav,
   embed: toEmbed,
   divider: toDivider,
+  table: toTable,
   feed: toFeed,
   calendar: toCalendar,
   staffList: toStaffList,

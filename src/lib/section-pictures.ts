@@ -171,6 +171,15 @@ const DRAWINGS: Record<string, string> = {
     each(2, (i) => line(62, 128 + i * 24, i === 1 ? 160 : 260)) +
     box(48, 194, 304, 36, WHITE) +
     line(62, 207, 150, NAVY),
+  table:
+    box(40, 40, 320, 40) +
+    each(3, (c) => line(56 + c * 106, 55, 70, WHITE)) +
+    each(
+      4,
+      (r) =>
+        box(40, 80 + r * 37, 320, 37, r % 2 === 0 ? WHITE : PALE, 0) +
+        each(3, (c) => line(56 + c * 106, 94 + r * 37, c === 0 ? 70 : 50)),
+    ),
   embed: box(48, 36, 304, 194) + dot(200, 133, 38, WHITE) + shape('188,112 188,154 224,133'),
   divider:
     each(2, (i) => line(48, 52 + i * 26, i === 1 ? 220 : 304, PALE)) +

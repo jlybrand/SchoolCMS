@@ -411,6 +411,22 @@ export type DividerBlock = BlockBase & {
   kind: 'divider'
 }
 
+/** A table cell: its words, and where it links, if anywhere (a safe path or address). */
+export type TableCellValue = { text: string; href: string | null }
+
+/** A table (Jason, 2026-12-17): its first row and first column as headings when chosen; one of three looks. */
+export type TableBlock = BlockBase & {
+  kind: 'table'
+  heading: string | null
+  caption: string | null
+  headerRow: boolean
+  headerColumn: boolean
+  style: 'plain' | 'striped' | 'lined'
+  rows: TableCellValue[][]
+  /** Wider than the text, contained or to the margins (Jason, 2026-12-17); absent, the text column's. */
+  width?: SectionWidth
+}
+
 /**
  * A menu of the pages beneath this one (`03` §3.1).
  *
@@ -997,6 +1013,7 @@ export type PageBlock =
   | ChildPageNavBlock
   | EmbedBlock
   | DividerBlock
+  | TableBlock
   | FeedBlock
   | CalendarBlock
   | StaffListBlock

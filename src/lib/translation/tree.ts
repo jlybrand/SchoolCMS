@@ -158,6 +158,16 @@ export const mapPageBlocks = (blocks: ResolvedPageBlock[], fn: TextFn): Resolved
         return { ...block, title: fn(block.title) }
       case 'divider':
         return block
+      case 'table':
+        // Every cell's words; where a cell links stays as it is.
+        return {
+          ...block,
+          heading: opt(block.heading, fn),
+          caption: opt(block.caption, fn),
+          rows: block.rows.map((cells) =>
+            cells.map((cell) => ({ ...cell, text: cell.text === '' ? '' : fn(cell.text) })),
+          ),
+        }
       case 'childPageNav':
       case 'staffList':
       case 'schoolLeaders':

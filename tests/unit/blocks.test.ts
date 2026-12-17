@@ -832,6 +832,7 @@ describe('the block library and the mapper agree', () => {
       meetingDates: { meetingType: 'sic' },
       meetings: { meetingType: 'pta' },
       documentList: { folder: 4 },
+      table: { table: { cells: [[{ text: 'Period', href: '' }]] } },
       columns: {
         columns: [
           { content: [{ blockType: 'richText', content: lexical(paragraph('One')) }] },

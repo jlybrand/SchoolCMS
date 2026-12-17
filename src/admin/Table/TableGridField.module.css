@@ -1,0 +1,108 @@
+/**
+ * The table's grid in the admin (Jason, 2026-12-17). Payload's theme variables; text 16px and up; logical
+ * properties only (rule 5).
+ */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-block-end: 1.5rem;
+  font-size: 16px;
+  color: var(--theme-text);
+}
+
+.label {
+  margin: 0;
+  font-weight: 600;
+}
+
+.size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+}
+
+.count,
+.links {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.number {
+  inline-size: 5rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 4px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  font: inherit;
+}
+
+.htmlButton {
+  composes: secondary from '../Controls/controls.module.css';
+}
+
+.blocked {
+  margin: 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 4px solid var(--theme-error-500);
+  font-weight: 600;
+}
+
+.scroll {
+  /* Both axes, so it has no direction; with no set height it only ever scrolls across. */
+  overflow: auto;
+}
+
+.grid {
+  border-collapse: collapse;
+}
+
+.grid td {
+  padding: 0.25rem;
+  border: 1px solid var(--theme-elevation-150);
+  vertical-align: top;
+}
+
+/* A heading cell, as the table will show it: bold on a light ground. */
+.grid td[data-kind='heading'] {
+  background: var(--theme-elevation-50);
+}
+
+.grid td[data-kind='heading'] .text {
+  font-weight: 700;
+}
+
+.text,
+.href {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 10rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 4px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  font: inherit;
+}
+
+.href {
+  margin-block-start: 0.25rem;
+  color: var(--theme-elevation-800);
+}
+
+.number:focus-visible,
+.text:focus-visible,
+.href:focus-visible {
+  outline: 3px solid var(--theme-text);
+  outline-offset: 1px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--theme-elevation-800);
+}

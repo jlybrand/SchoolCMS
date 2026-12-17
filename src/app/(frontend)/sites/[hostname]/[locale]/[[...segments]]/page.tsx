@@ -249,7 +249,7 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
                 dropped sections that would have rendered empty.
               */}
               {/* The page's own sections, which a full-width page's text width is measured on. */}
-              <div data-page-sections>
+              <div data-page-sections data-page-width={page.width}>
                 <BlockList
                   blocks={split ? split.rest : blocks}
                   childPages={shown.children}

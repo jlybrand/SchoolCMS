@@ -60,6 +60,8 @@ export const UI_STRINGS = {
   meetingsOf: '{type} meetings',
   meetingDatesOf: '{type} meeting dates',
   agenda: 'Agenda',
+  // A table with no caption or heading of its own (Jason, 2026-12-17): its scrolling box's name.
+  table: 'Table',
   minutes: 'Minutes',
   notPostedYet: 'Not posted yet.',
   earlierMeetings: 'Show earlier meetings',

@@ -26,6 +26,7 @@ import { RichTextBlock } from './RichTextBlock'
 import { DocumentList } from './DocumentList'
 import { SchoolLeaders } from './SchoolLeaders'
 import { StaffList } from './StaffList'
+import { Table } from './Table'
 
 /**
  * Renders a composed page's `layout` (`03` §3).
@@ -117,6 +118,8 @@ const Block = ({
       // No heading, so no level to thread — the frame's title is an accessible name, not an
       // outline entry.
       return <Embed block={block} />
+    case 'table':
+      return <Table baseLevel={baseLevel} block={block} />
     case 'divider':
       // No heading, so no level to thread — see `Divider`.
       return <Divider />

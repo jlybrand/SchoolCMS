@@ -350,6 +350,7 @@ export interface Page {
         | MeetingsBlockRow
         | EmbedBlock
         | DividerBlock
+        | TableBlockRow
         | TwoColumnsBlock
         | ThreeColumnsBlock
         | FourColumnsBlock
@@ -1172,6 +1173,39 @@ export interface DividerBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TableBlockRow".
+ */
+export interface TableBlockRow {
+  /**
+   * Optional. A title above the table.
+   */
+  heading?: string | null;
+  /**
+   * Optional. A line that says what the table shows. Screen readers announce it as the table’s name.
+   */
+  caption?: string | null;
+  headerRow?: boolean | null;
+  headerColumn?: boolean | null;
+  style?: ('plain' | 'striped' | 'lined') | null;
+  /**
+   * Standard sits in the text column. Contained is wider, for a table with many columns; Full width spreads to the page’s margins. In a column, a table fits its column.
+   */
+  width?: ('standard' | 'contained' | 'full') | null;
+  table?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'table';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TwoColumnsBlock".
  */
 export interface TwoColumnsBlock {
@@ -1204,6 +1238,7 @@ export interface TwoColumnsBlock {
           | ImageBlockRow
           | MeetingDatesBlockRow
           | MeetingsBlockRow
+          | TableBlockRow
         )[]
       | null;
     id?: string | null;
@@ -1246,6 +1281,7 @@ export interface ThreeColumnsBlock {
           | ImageBlockRow
           | MeetingDatesBlockRow
           | MeetingsBlockRow
+          | TableBlockRow
         )[]
       | null;
     id?: string | null;
@@ -1288,6 +1324,7 @@ export interface FourColumnsBlock {
           | ImageBlockRow
           | MeetingDatesBlockRow
           | MeetingsBlockRow
+          | TableBlockRow
         )[]
       | null;
     id?: string | null;
@@ -1330,6 +1367,7 @@ export interface NarrowLeftColumnsBlock {
           | ImageBlockRow
           | MeetingDatesBlockRow
           | MeetingsBlockRow
+          | TableBlockRow
         )[]
       | null;
     id?: string | null;
@@ -1372,6 +1410,7 @@ export interface NarrowRightColumnsBlock {
           | ImageBlockRow
           | MeetingDatesBlockRow
           | MeetingsBlockRow
+          | TableBlockRow
         )[]
       | null;
     id?: string | null;
@@ -1414,6 +1453,7 @@ export interface ColumnsBlock {
           | ImageBlockRow
           | MeetingDatesBlockRow
           | MeetingsBlockRow
+          | TableBlockRow
         )[]
       | null;
     id?: string | null;
@@ -2589,6 +2629,7 @@ export interface PagesSelect<T extends boolean = true> {
         meetings?: T | MeetingsBlockRowSelect<T>;
         embed?: T | EmbedBlockSelect<T>;
         divider?: T | DividerBlockSelect<T>;
+        table?: T | TableBlockRowSelect<T>;
         twoColumns?: T | TwoColumnsBlockSelect<T>;
         threeColumns?: T | ThreeColumnsBlockSelect<T>;
         fourColumns?: T | FourColumnsBlockSelect<T>;
@@ -2917,6 +2958,21 @@ export interface DividerBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TableBlockRow_select".
+ */
+export interface TableBlockRowSelect<T extends boolean = true> {
+  heading?: T;
+  caption?: T;
+  headerRow?: T;
+  headerColumn?: T;
+  style?: T;
+  width?: T;
+  table?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TwoColumnsBlock_select".
  */
 export interface TwoColumnsBlockSelect<T extends boolean = true> {
@@ -2943,6 +2999,7 @@ export interface TwoColumnsBlockSelect<T extends boolean = true> {
               image?: T | ImageBlockRowSelect<T>;
               meetingDates?: T | MeetingDatesBlockRowSelect<T>;
               meetings?: T | MeetingsBlockRowSelect<T>;
+              table?: T | TableBlockRowSelect<T>;
             };
         id?: T;
       };
@@ -2977,6 +3034,7 @@ export interface ThreeColumnsBlockSelect<T extends boolean = true> {
               image?: T | ImageBlockRowSelect<T>;
               meetingDates?: T | MeetingDatesBlockRowSelect<T>;
               meetings?: T | MeetingsBlockRowSelect<T>;
+              table?: T | TableBlockRowSelect<T>;
             };
         id?: T;
       };
@@ -3011,6 +3069,7 @@ export interface FourColumnsBlockSelect<T extends boolean = true> {
               image?: T | ImageBlockRowSelect<T>;
               meetingDates?: T | MeetingDatesBlockRowSelect<T>;
               meetings?: T | MeetingsBlockRowSelect<T>;
+              table?: T | TableBlockRowSelect<T>;
             };
         id?: T;
       };
@@ -3045,6 +3104,7 @@ export interface NarrowLeftColumnsBlockSelect<T extends boolean = true> {
               image?: T | ImageBlockRowSelect<T>;
               meetingDates?: T | MeetingDatesBlockRowSelect<T>;
               meetings?: T | MeetingsBlockRowSelect<T>;
+              table?: T | TableBlockRowSelect<T>;
             };
         id?: T;
       };
@@ -3079,6 +3139,7 @@ export interface NarrowRightColumnsBlockSelect<T extends boolean = true> {
               image?: T | ImageBlockRowSelect<T>;
               meetingDates?: T | MeetingDatesBlockRowSelect<T>;
               meetings?: T | MeetingsBlockRowSelect<T>;
+              table?: T | TableBlockRowSelect<T>;
             };
         id?: T;
       };
@@ -3113,6 +3174,7 @@ export interface ColumnsBlockSelect<T extends boolean = true> {
               image?: T | ImageBlockRowSelect<T>;
               meetingDates?: T | MeetingDatesBlockRowSelect<T>;
               meetings?: T | MeetingsBlockRowSelect<T>;
+              table?: T | TableBlockRowSelect<T>;
             };
         id?: T;
       };

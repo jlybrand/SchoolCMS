@@ -1,0 +1,104 @@
+/**
+ * The Table section (Jason, 2026-12-17). Three ready-made looks (`data-style`): Plain, Striped rows, Lined — in the
+ * site's colors through purpose tokens, so contrast is the tokens'. Logical properties only (rule 5): `start`
+ * text alignment and inline borders mirror in a right-to-left page.
+ */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/*
+ * Wider than the text (Jason, 2026-12-17), centered on it as other sections are: Contained to the wide measure, Full
+ * width to the page's margins. Never narrower than its column, and in a Columns column it fits the column.
+ */
+.section[data-width] {
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
+}
+
+.section[data-width='contained'] {
+  --width: max(100%, min(var(--measure-wide), 100vw - 2 * var(--page-gutter)));
+}
+
+.section[data-width='full'] {
+  --width: max(100%, 100vw - 2 * var(--page-gutter));
+}
+
+/*
+ * On a full-width page (Jason, 2026-12-17) the body already reaches the margins, so the choice reads against it:
+ * Standard follows the text (80%), Contained 90%, Full width the page — shares of the page, so they keep their order
+ * on any screen (a fixed Contained fell below the text's 80% on a wide one). All three at the start, as the text is. Only the page's own tables (`data-page-sections > Stack > section`), never a column's.
+ */
+:global([data-page-width='full']) > * > .section:not([data-width]) {
+  inline-size: 80%;
+}
+
+:global([data-page-width='full']) > * > .section[data-width='contained'] {
+  inline-size: 90%;
+  margin-inline: 0;
+}
+
+:global([data-page-width='full']) > * > .section[data-width='full'] {
+  inline-size: 100%;
+  margin-inline: 0;
+}
+
+:global([data-column]) .section[data-width] {
+  inline-size: 100%;
+  margin-inline: 0;
+}
+
+/* Its own sideways scroll on a narrow screen; the page never scrolls sideways. */
+.scroll {
+  max-inline-size: 100%;
+  /* Both axes, so it has no direction; with no set height it only ever scrolls across. */
+  overflow: auto;
+}
+
+.scroll:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-body);
+}
+
+.caption {
+  margin-block-end: var(--space-xs);
+  color: var(--color-text-muted);
+  text-align: start;
+}
+
+.table th,
+.table td {
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table th {
+  font-weight: 700;
+}
+
+/* The column headings: on the site's light tint, a firm line under them. */
+.table thead th {
+  border-block-end: 2px solid var(--color-border-strong);
+  background: var(--color-brand-tint);
+  color: var(--color-text);
+}
+
+.table[data-style='striped'] tbody tr:nth-child(even) {
+  background: var(--color-surface-raised);
+}
+
+.table[data-style='lined'] th,
+.table[data-style='lined'] td {
+  border: 1px solid var(--color-border-strong);
+}

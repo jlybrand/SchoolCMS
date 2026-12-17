@@ -68,6 +68,16 @@ export const mapBlockLinks = (blocks: readonly PageBlock[], rewrite: Rewrite): P
         return { ...b, links: b.links.map((link) => ({ ...link, href: rewrite(link.href) })) }
       case 'hero':
         return { ...b, href: b.href === null ? null : rewrite(b.href) }
+      case 'table':
+        return {
+          ...b,
+          rows: b.rows.map((cells) =>
+            cells.map((cell) => ({
+              ...cell,
+              href: cell.href === null ? null : rewrite(cell.href),
+            })),
+          ),
+        }
       case 'quickTiles':
         return { ...b, tiles: b.tiles.map((tile) => ({ ...tile, href: rewrite(tile.href) })) }
       case 'columns':

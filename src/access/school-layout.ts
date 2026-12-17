@@ -35,6 +35,8 @@ export const SCHOOL_BLOCKS: ReadonlySet<string> = new Set([
   'schoolCard',
   // Jason, 2026-12-15: likewise — the figures are the district's, in Site settings.
   'numbersBand',
+  // Jason, 2026-12-17: a bell schedule or a supply list is the school's own.
+  'table',
 ])
 
 export type SchoolLayoutCheck = { ok: true } | { ok: false; reason: string }
