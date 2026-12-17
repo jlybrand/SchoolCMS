@@ -94,7 +94,8 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
       <div className={styles.library} data-file-open={file !== null} id="file-library">
         <h1 className={styles.title}>File library</h1>
         <p className={styles.muted}>Choose a file to see and change it here.</p>
-        <p className={styles.picker}>
+        {/* A box, not a paragraph: a paragraph may not hold the pop-up, and the browser broke it apart (#418). */}
+        <div className={styles.picker}>
           {/* A pop-up, not a page (Jason, 2026-12-07); it starts on the folder showing. */}
           <UploadFileDialog
             folders={uploadFolders}
@@ -110,7 +111,7 @@ export const FileLibraryView = async (props: AdminViewServerProps) => {
           >
             Choose a folder
           </OpenPanelButton>
-        </p>
+        </div>
         {deleted ? (
           <p className={styles.done} role="status">
             File deleted.

@@ -323,6 +323,20 @@ adminTest.describe('the district’s file library', () => {
   adminTest.skip(credentials === null, SKIP)
 
   adminTest(
+    'draws in the browser as the server sent it: no React error (#418)',
+    async ({ page }) => {
+      // The upload pop-up was inside a paragraph, which may not hold one; the browser closed the
+      // paragraph early, and the page no longer matched (2026-12-17).
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await page.goto('/admin/file-library')
+      await expect(page.locator('#library-upload')).toBeVisible({ timeout: 20_000 })
+      await page.waitForLoadState('networkidle').catch(() => undefined)
+      expect(errors).toEqual([])
+    },
+  )
+
+  adminTest(
     `@a11y All Files: every site’s, newest first; a folder from the panel shows its files beside it`,
     async ({ page, baseURL }) => {
       adminTest.slow()
