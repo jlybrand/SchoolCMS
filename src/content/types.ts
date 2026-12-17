@@ -14,6 +14,7 @@
  */
 
 /** Locale tiers per `08` §2. `en` is the only authored language. */
+import type { BoxLook } from '@/lib/box-look'
 import type { EmbedProvider } from '@/lib/embed-url'
 import type { NewsItem } from '@/lib/post-url'
 import type { EventTiming } from '@/lib/recurrence'
@@ -311,6 +312,8 @@ type BlockBase = {
 export type RichTextPageBlock = BlockBase & {
   kind: 'richText'
   content: RichText
+  /** A background or border around the words (Jason, 2026-12-17). */
+  box?: BoxLook
 }
 
 /**
@@ -987,22 +990,26 @@ export type QuickTilesBlock = BlockBase & {
 export type ColumnsBlock = BlockBase & {
   kind: 'columns'
   heading: string | null
+  /** Every column as tall as the tallest, side by side (Jason, 2026-12-17). */
+  equalHeight?: true
   /** The narrow one of two: the first, or the last. */
   narrow?: 'start' | 'end'
   /** Wider than the text above and below it. */
   wide?: true
-  columns: { heading: string | null; blocks: PageBlock[] }[]
+  columns: { heading: string | null; blocks: PageBlock[]; box?: BoxLook }[]
 }
 
 /** Columns READY TO RENDER: each column's data blocks resolved, as a page's are. */
 export type ResolvedColumnsBlock = BlockBase & {
   kind: 'columns'
   heading: string | null
+  /** Every column as tall as the tallest, side by side (Jason, 2026-12-17). */
+  equalHeight?: true
   /** The narrow one of two: the first, or the last. */
   narrow?: 'start' | 'end'
   /** Wider than the text above and below it. */
   wide?: true
-  columns: { heading: string | null; blocks: ResolvedPageBlock[] }[]
+  columns: { heading: string | null; blocks: ResolvedPageBlock[]; box?: BoxLook }[]
 }
 
 export type PageBlock =

@@ -89,8 +89,9 @@ const columnsKept = (before: Row, after: Row): boolean => {
   const a = rows(afterCols)
   if (b.length !== a.length) return false
   return b.every((column, i) => {
-    const { content: beforeContent, ...beforeHead } = column
-    const { content: afterContent, ...afterHead } = a[i]!
+    // A column's box is the school's to choose (Jason, 2026-12-17); its heading stays the district's.
+    const { content: beforeContent, background: _b1, border: _b2, ...beforeHead } = column
+    const { content: afterContent, background: _a1, border: _a2, ...afterHead } = a[i]!
     return sameComponent(beforeHead, afterHead) && levelKept(beforeContent, afterContent)
   })
 }

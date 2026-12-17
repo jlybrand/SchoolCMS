@@ -168,6 +168,25 @@ export const checkContrastPairs = (
  * tinted backgrounds (Phase 5, `03` §2) it adds its own pairs here.
  */
 export const REQUIRED_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  // A box behind words (Jason, 2026-12-17): the secondary color and the two light tints.
+  {
+    label: 'text on a secondary fill',
+    foreground: '--color-accent-contrast',
+    background: '--color-accent',
+    requirement: 'bodyText',
+  },
+  {
+    label: 'body text on the secondary tint',
+    foreground: '--color-text',
+    background: '--color-accent-tint',
+    requirement: 'bodyText',
+  },
+  {
+    label: 'body text on the brand tint',
+    foreground: '--color-text',
+    background: '--color-brand-tint',
+    requirement: 'bodyText',
+  },
   {
     label: 'body text on surface',
     foreground: '--color-text',

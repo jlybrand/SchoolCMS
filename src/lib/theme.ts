@@ -37,6 +37,10 @@ export const DEFAULT_COLOR_TOKENS: Readonly<Record<string, string>> = {
   '--color-brand-hover': '#14172e',
   '--color-brand-tint': '#e6e6ee',
   '--color-brand-text': '#2b3170',
+  // A box behind words (Jason, 2026-12-17): the secondary color, what reads on it, and its tint.
+  '--color-accent': '#99a1e7',
+  '--color-accent-contrast': '#14172e',
+  '--color-accent-tint': '#f3f4fc',
   '--color-info': '#0f4c81',
   '--color-warning': '#7a4a00',
   '--color-emergency': '#8a1420',
@@ -61,7 +65,8 @@ export const DEFAULT_COLOR_TOKENS: Readonly<Record<string, string>> = {
  *     fill's text, its hover, the focus ring on it — is derived from it (`brandFillTokens`), so
  *     fills always pass. As link TEXT it is the school's choice, warned about under 4.5:1
  *     (`brandTextWarnings`), never refused: AA there depends on size and weight.
- *   - `secondaryColor` is `--color-accent`: decorative rules. Nothing is read against it.
+ *   - `secondaryColor` is `--color-accent`: decorative rules, and since 2026-12-17 a box behind words, the text
+ *     on it and its tint derived (`accentFillTokens`) so they read whatever the color.
  *
  * `--color-brand-contrast` is not offered as a field: it has no free choice in it, it is
  * whichever of white and black reads on the brand color (`textOn`).
@@ -210,6 +215,15 @@ export const brandFillTokens = (brand: string): Record<string, string> => {
     '--color-brand-text': readableBrandText(brand),
   }
 }
+
+/**
+ * The SECONDARY color as a box behind words (Jason, 2026-12-17): the text that reads on it, white or black, and its
+ * light tint, which body text reads on whatever the color. Until then it was decoration only.
+ */
+export const accentFillTokens = (accent: string): Record<string, string> => ({
+  '--color-accent-contrast': textOn(accent),
+  '--color-accent-tint': mix(accent, WHITE, TINT),
+})
 
 /** The pairs where the brand color IS the text — the school's choice, warned about, not refused. */
 export const BRAND_TEXT_PAIRS: readonly string[] = [

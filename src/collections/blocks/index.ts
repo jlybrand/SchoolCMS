@@ -12,6 +12,7 @@ import { COLUMN_LAYOUTS, type ColumnLayout } from '@/lib/column-layouts'
 import { sectionPicture } from '@/lib/section-pictures'
 import { emptyGrid, gridProblems, TABLE_STYLES } from '@/lib/table'
 import { meetingTypeFields } from '@/collections/fields/meeting-type'
+import { boxFields } from '@/collections/fields/box-look'
 import { heightField, widthField } from '@/collections/fields/section-look'
 import { libraryImageField } from '@/collections/fields/library-image'
 
@@ -52,6 +53,7 @@ export const richTextBlock: Block = {
           'Paragraphs, headings, lists and quotations — and images and lines, from the buttons above.',
       },
     },
+    boxFields({ inColumn: false }),
   ],
 }
 
@@ -1111,7 +1113,20 @@ const columnFields: Field[] = [
       tableBlock,
     ].map(pictured),
   },
+  boxFields({ inColumn: true }),
 ]
+
+/** Every column as tall as the tallest (Jason, 2026-12-17): the district's, as the rest of the frame is. */
+const equalHeightField: Field = {
+  name: 'equalHeight',
+  type: 'checkbox',
+  label: 'Make the columns the same height',
+  defaultValue: false,
+  admin: {
+    description:
+      'Side by side, each column is as tall as the tallest — so their backgrounds and borders line up.',
+  },
+}
 
 const columnsHeading: Field = {
   name: 'heading',
@@ -1128,6 +1143,7 @@ const columnLayoutBlock = ({ slug, interfaceName, label, count, narrow }: Column
     labels: { singular: label, plural: label },
     fields: [
       columnsHeading,
+      equalHeightField,
       {
         name: 'columns',
         type: 'array',
@@ -1157,6 +1173,7 @@ export const columnsBlock: Block = {
   labels: { singular: 'Columns', plural: 'Columns' },
   fields: [
     columnsHeading,
+    equalHeightField,
     {
       name: 'columns',
       type: 'array',

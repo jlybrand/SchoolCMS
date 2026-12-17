@@ -27,6 +27,8 @@
   /* The navy 88% of the way to white: its light tint (`brandFillTokens` derives it per school). */
   --palette-navy-50: #e6e6ee;
   --palette-lavender-300: #99a1e7;
+  /* lavender-300's light tint (88% toward white): body text on a light secondary box. */
+  --palette-lavender-50: #f3f4fc;
   /* The navy 80% opaque: a band over a photo whose white text still reads (`brandFillTokens`). */
   --palette-navy-700-overlay: #2b3170cc;
 

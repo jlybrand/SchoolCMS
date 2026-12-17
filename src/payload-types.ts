@@ -407,6 +407,8 @@ export interface RichTextBlock {
     };
     [k: string]: unknown;
   };
+  background?: ('none' | 'gray' | 'primaryLight' | 'primary' | 'secondaryLight' | 'secondary') | null;
+  border?: ('none' | 'gray' | 'primary' | 'secondary' | 'primaryBar' | 'secondaryBar') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'richText';
@@ -1214,6 +1216,10 @@ export interface TwoColumnsBlock {
    */
   heading?: string | null;
   /**
+   * Side by side, each column is as tall as the tallest — so their backgrounds and borders line up.
+   */
+  equalHeight?: boolean | null;
+  /**
    * Side by side on a wide screen; on a phone, one above the other.
    */
   columns: {
@@ -1241,6 +1247,8 @@ export interface TwoColumnsBlock {
           | TableBlockRow
         )[]
       | null;
+    background?: ('none' | 'gray' | 'primaryLight' | 'secondaryLight') | null;
+    border?: ('none' | 'gray' | 'primary' | 'secondary' | 'primaryBar' | 'secondaryBar') | null;
     id?: string | null;
   }[];
   id?: string | null;
@@ -1257,6 +1265,10 @@ export interface ThreeColumnsBlock {
    */
   heading?: string | null;
   /**
+   * Side by side, each column is as tall as the tallest — so their backgrounds and borders line up.
+   */
+  equalHeight?: boolean | null;
+  /**
    * Side by side on a wide screen; on a phone, one above the other.
    */
   columns: {
@@ -1284,6 +1296,8 @@ export interface ThreeColumnsBlock {
           | TableBlockRow
         )[]
       | null;
+    background?: ('none' | 'gray' | 'primaryLight' | 'secondaryLight') | null;
+    border?: ('none' | 'gray' | 'primary' | 'secondary' | 'primaryBar' | 'secondaryBar') | null;
     id?: string | null;
   }[];
   id?: string | null;
@@ -1300,6 +1314,10 @@ export interface FourColumnsBlock {
    */
   heading?: string | null;
   /**
+   * Side by side, each column is as tall as the tallest — so their backgrounds and borders line up.
+   */
+  equalHeight?: boolean | null;
+  /**
    * Side by side on a wide screen; on a phone, one above the other.
    */
   columns: {
@@ -1327,6 +1345,8 @@ export interface FourColumnsBlock {
           | TableBlockRow
         )[]
       | null;
+    background?: ('none' | 'gray' | 'primaryLight' | 'secondaryLight') | null;
+    border?: ('none' | 'gray' | 'primary' | 'secondary' | 'primaryBar' | 'secondaryBar') | null;
     id?: string | null;
   }[];
   id?: string | null;
@@ -1342,6 +1362,10 @@ export interface NarrowLeftColumnsBlock {
    * A title over all the columns.
    */
   heading?: string | null;
+  /**
+   * Side by side, each column is as tall as the tallest — so their backgrounds and borders line up.
+   */
+  equalHeight?: boolean | null;
   /**
    * The first column is the narrow one. Side by side on a wide screen; on a phone, one above the other.
    */
@@ -1370,6 +1394,8 @@ export interface NarrowLeftColumnsBlock {
           | TableBlockRow
         )[]
       | null;
+    background?: ('none' | 'gray' | 'primaryLight' | 'secondaryLight') | null;
+    border?: ('none' | 'gray' | 'primary' | 'secondary' | 'primaryBar' | 'secondaryBar') | null;
     id?: string | null;
   }[];
   id?: string | null;
@@ -1385,6 +1411,10 @@ export interface NarrowRightColumnsBlock {
    * A title over all the columns.
    */
   heading?: string | null;
+  /**
+   * Side by side, each column is as tall as the tallest — so their backgrounds and borders line up.
+   */
+  equalHeight?: boolean | null;
   /**
    * The second column is the narrow one. Side by side on a wide screen; on a phone, one above the other.
    */
@@ -1413,6 +1443,8 @@ export interface NarrowRightColumnsBlock {
           | TableBlockRow
         )[]
       | null;
+    background?: ('none' | 'gray' | 'primaryLight' | 'secondaryLight') | null;
+    border?: ('none' | 'gray' | 'primary' | 'secondary' | 'primaryBar' | 'secondaryBar') | null;
     id?: string | null;
   }[];
   id?: string | null;
@@ -1428,6 +1460,10 @@ export interface ColumnsBlock {
    * A title over all the columns.
    */
   heading?: string | null;
+  /**
+   * Side by side, each column is as tall as the tallest — so their backgrounds and borders line up.
+   */
+  equalHeight?: boolean | null;
   /**
    * Two or three. They sit side by side on a wide screen and stack on a phone.
    */
@@ -1456,6 +1492,8 @@ export interface ColumnsBlock {
           | TableBlockRow
         )[]
       | null;
+    background?: ('none' | 'gray' | 'primaryLight' | 'secondaryLight') | null;
+    border?: ('none' | 'gray' | 'primary' | 'secondary' | 'primaryBar' | 'secondaryBar') | null;
     id?: string | null;
   }[];
   id?: string | null;
@@ -2658,6 +2696,8 @@ export interface PagesSelect<T extends boolean = true> {
  */
 export interface RichTextBlockSelect<T extends boolean = true> {
   content?: T;
+  background?: T;
+  border?: T;
   id?: T;
   blockName?: T;
 }
@@ -2977,6 +3017,7 @@ export interface TableBlockRowSelect<T extends boolean = true> {
  */
 export interface TwoColumnsBlockSelect<T extends boolean = true> {
   heading?: T;
+  equalHeight?: T;
   columns?:
     | T
     | {
@@ -3001,6 +3042,8 @@ export interface TwoColumnsBlockSelect<T extends boolean = true> {
               meetings?: T | MeetingsBlockRowSelect<T>;
               table?: T | TableBlockRowSelect<T>;
             };
+        background?: T;
+        border?: T;
         id?: T;
       };
   id?: T;
@@ -3012,6 +3055,7 @@ export interface TwoColumnsBlockSelect<T extends boolean = true> {
  */
 export interface ThreeColumnsBlockSelect<T extends boolean = true> {
   heading?: T;
+  equalHeight?: T;
   columns?:
     | T
     | {
@@ -3036,6 +3080,8 @@ export interface ThreeColumnsBlockSelect<T extends boolean = true> {
               meetings?: T | MeetingsBlockRowSelect<T>;
               table?: T | TableBlockRowSelect<T>;
             };
+        background?: T;
+        border?: T;
         id?: T;
       };
   id?: T;
@@ -3047,6 +3093,7 @@ export interface ThreeColumnsBlockSelect<T extends boolean = true> {
  */
 export interface FourColumnsBlockSelect<T extends boolean = true> {
   heading?: T;
+  equalHeight?: T;
   columns?:
     | T
     | {
@@ -3071,6 +3118,8 @@ export interface FourColumnsBlockSelect<T extends boolean = true> {
               meetings?: T | MeetingsBlockRowSelect<T>;
               table?: T | TableBlockRowSelect<T>;
             };
+        background?: T;
+        border?: T;
         id?: T;
       };
   id?: T;
@@ -3082,6 +3131,7 @@ export interface FourColumnsBlockSelect<T extends boolean = true> {
  */
 export interface NarrowLeftColumnsBlockSelect<T extends boolean = true> {
   heading?: T;
+  equalHeight?: T;
   columns?:
     | T
     | {
@@ -3106,6 +3156,8 @@ export interface NarrowLeftColumnsBlockSelect<T extends boolean = true> {
               meetings?: T | MeetingsBlockRowSelect<T>;
               table?: T | TableBlockRowSelect<T>;
             };
+        background?: T;
+        border?: T;
         id?: T;
       };
   id?: T;
@@ -3117,6 +3169,7 @@ export interface NarrowLeftColumnsBlockSelect<T extends boolean = true> {
  */
 export interface NarrowRightColumnsBlockSelect<T extends boolean = true> {
   heading?: T;
+  equalHeight?: T;
   columns?:
     | T
     | {
@@ -3141,6 +3194,8 @@ export interface NarrowRightColumnsBlockSelect<T extends boolean = true> {
               meetings?: T | MeetingsBlockRowSelect<T>;
               table?: T | TableBlockRowSelect<T>;
             };
+        background?: T;
+        border?: T;
         id?: T;
       };
   id?: T;
@@ -3152,6 +3207,7 @@ export interface NarrowRightColumnsBlockSelect<T extends boolean = true> {
  */
 export interface ColumnsBlockSelect<T extends boolean = true> {
   heading?: T;
+  equalHeight?: T;
   columns?:
     | T
     | {
@@ -3176,6 +3232,8 @@ export interface ColumnsBlockSelect<T extends boolean = true> {
               meetings?: T | MeetingsBlockRowSelect<T>;
               table?: T | TableBlockRowSelect<T>;
             };
+        background?: T;
+        border?: T;
         id?: T;
       };
   id?: T;

@@ -58,3 +58,17 @@
   gap: var(--space-md);
   min-inline-size: 0;
 }
+
+/*
+ * Equal height (Jason, 2026-12-17): the grid already makes each column as tall as its row. Its last part fills the
+ * rest — the column's own box, or its stack of sections — and the stack's last section does too when it is in a
+ * box, so a border reaches the bottom with its background (Jason: "the border should remain at the edge of the
+ * background"). Only a box stretches: a stretched card grid or table would spread its rows.
+ */
+.columns[data-equal] .column > :last-child {
+  flex: 1;
+}
+
+.columns[data-equal] .column > :last-child > :last-child:is([data-background], [data-border]) {
+  flex: 1;
+}

@@ -7,7 +7,7 @@ import { resolvePageBlocks } from '@/content/resolve-blocks'
 import { getTenantByHostname, listActiveTenants } from '@/content/tenants'
 import { getSettings } from '@/content/settings'
 import { getTheme } from '@/content/theme'
-import { brandFillTokens } from '@/lib/theme'
+import { accentFillTokens, brandFillTokens } from '@/lib/theme'
 import type {
   ContentContext,
   FeedBlock,
@@ -538,6 +538,8 @@ describe('getTheme', () => {
         '--color-brand': '#7a1f2b',
         '--color-accent': '#c9a227',
         ...brandFillTokens('#7a1f2b'),
+        // And what reads on the secondary color, for a box behind words (Jason, 2026-12-17).
+        ...accentFillTokens('#c9a227'),
       },
     })
   })

@@ -1,4 +1,4 @@
-import { THEME_FIELDS, brandFillTokens, toHexColor } from '@/lib/theme'
+import { THEME_FIELDS, accentFillTokens, brandFillTokens, toHexColor } from '@/lib/theme'
 
 import type { Theme } from './types'
 
@@ -39,13 +39,21 @@ export const toTheme = (doc: unknown): Theme => {
   }
 
   const brand = tokens['--color-brand']
-  return { tokens: brand ? { ...tokens, ...brandFillTokens(brand) } : tokens }
+  const accent = tokens['--color-accent']
+  return {
+    tokens: {
+      ...tokens,
+      ...(brand ? brandFillTokens(brand) : {}),
+      ...(accent ? accentFillTokens(accent) : {}),
+    },
+  }
 }
 
 /** The only properties a site's stylesheet may set: its two colors and what derives from them. */
 const THEME_PROPERTIES: ReadonlySet<string> = new Set([
   ...Object.values(THEME_FIELDS).map(({ token }) => token),
   ...Object.keys(brandFillTokens('#000000')),
+  ...Object.keys(accentFillTokens('#000000')),
 ])
 
 const EXACT_HEX = /^#[\da-f]{6}$/
