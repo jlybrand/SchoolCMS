@@ -162,16 +162,18 @@ Real browser flows, multi-tenant and multi-role:
 ## 3. CI gate order (fail fast)
 
 ```
-typecheck → lint (incl. boundary + logical-properties rules) → unit → integration
-  → build → e2e (full suite, one machine, 2 workers) → axe gate → lighthouse budget
+typecheck → lint (incl. boundary + logical-properties rules)
+  → side by side: unit · integration (2 machines) · build + e2e + axe gate (full suite,
+                  3 machines, 2 workers each) · component axe gate · lighthouse budget
                                           │
    (nightly / pre-release) → full e2e matrix · localization matrix · k6 spike
                              · security scan · manual AT
 ```
 
 - **Blocking on every PR:** typecheck, lint, unit, integration, build, the full e2e suite
-  (Chromium, one machine at two workers: one build instead of one per shard), **axe**. Smoke alone let a regression in an untagged spec
-  through (2026-11-12), so smoke stays a local shortcut, not the gate.
+  (Chromium, split over three machines), **axe**. Only typecheck and lint come first; the rest run
+  side by side (Jason, 2026-12-18), because a run had reached 20 minutes. Smoke alone let a
+  regression in an untagged spec through (2026-11-12), so smoke stays a local shortcut, not the gate.
 - **Blocking on a PR that can affect them:** the Storybook component axe gate (anything outside
   the admin, collections, access, content layer and tests), the Lighthouse budget (anything
   outside the admin planes and tests — it audits the public home page), the dependency audit

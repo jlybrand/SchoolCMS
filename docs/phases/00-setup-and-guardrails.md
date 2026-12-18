@@ -169,21 +169,22 @@ filtered to `--grep @smoke`; `pnpm test:a11y` filters to `@a11y`.
 
 ### Job graph
 
-`ci.yml` defines five jobs. Four form a chain via `needs:`; `security` runs independently.
+`ci.yml`: `static` runs first, and the test jobs all wait on it and on nothing else of each other's.
 
 ```
-static ──▶ test ──▶ e2e ──▶ lighthouse
-(typecheck  (unit +  (build +   (lhci
- + lint)    integ.)   e2e/axe)   autorun)
-
-security (pnpm audit --audit-level high) — no needs, runs in parallel
+static (typecheck + lint) ──┬─▶ unit
+                            ├─▶ integration ×2   (vitest --shard)
+                            ├─▶ e2e ×3           (build + playwright --shard; PRs only)
+changes (what a PR touches) ┼─▶ components       (Storybook axe; needs both)
+                            ├─▶ lighthouse       (lhci autorun; needs both)
+                            └─▶ security         (pnpm audit; needs `changes` only)
 ```
 
 `static` does one thing before typechecking: it re-runs `generate:types` and
 `generate:importmap`, then `git diff --exit-code` against `src/payload-types.ts` and
 `src/app/(payload)/admin/importMap.js`. A drifted committed artifact fails the job here.
 
-`test` and `e2e` each attach a `postgres:18` service container on port 5432 and export
+Every `integration` and `e2e` machine attaches its own `postgres:18` service container on port 5432 and exports
 `DATABASE_URI` / `PAYLOAD_SECRET` as job env. `e2e` additionally installs Chromium, runs
 `pnpm build`, then `pnpm run seed` (added in Phase 2), then the smoke suite, and uploads
 `playwright-report/` on failure.
