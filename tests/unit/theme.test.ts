@@ -23,7 +23,7 @@ import { readRootTokens } from '../helpers/tokens'
  *
  * A school may pick ANY brand color (Jason, 2026-11-18). What it is used FOR decides the rest:
  *   - on a FILL (buttons, the skip link, today's date) the text on it, its hover and the focus
- *     ring are DERIVED — white or black, whichever reads — so every fill pair passes, whatever
+ *     ring are DERIVED — white where it reads, else black — so every fill pair passes, whatever
  *     the color. The sweep below proves it against the same manifest the token suite runs.
  *   - as TEXT (links) the color is the school's choice; AA depends on size and weight, which
  *     Jason judges. Under 4.5:1 the form WARNS (`brandTextWarnings`) — it no longer refuses.
@@ -129,7 +129,15 @@ describe('textOn — the text that reads on a fill', () => {
   it('white on a dark fill, black on a light one', () => {
     expect(textOn('#0f4c81')).toBe('#ffffff')
     expect(textOn('#ffcc00')).toBe('#000000')
-    expect(textOn('#1e891e')).toBe('#000000')
+  })
+
+  it('white wherever it reads, even where black reads a little better (Jason, 2026-12-18)', () => {
+    // Summerville's green: white 4.51:1, black 4.65:1.
+    expect(contrastRatio('#000000', '#1e891e')).toBeGreaterThan(contrastRatio('#ffffff', '#1e891e'))
+    expect(textOn('#1e891e')).toBe('#ffffff')
+    // A shade lighter and white no longer reads: black.
+    expect(contrastRatio('#ffffff', '#228c22')).toBeLessThan(4.5)
+    expect(textOn('#228c22')).toBe('#000000')
   })
 
   it('reaches 4.5:1 on EVERY fill — pure black is why: near-black tops out near 4.2:1', () => {

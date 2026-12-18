@@ -69,7 +69,7 @@ export const DEFAULT_COLOR_TOKENS: Readonly<Record<string, string>> = {
  *     on it and its tint derived (`accentFillTokens`) so they read whatever the color.
  *
  * `--color-brand-contrast` is not offered as a field: it has no free choice in it, it is
- * whichever of white and black reads on the brand color (`textOn`).
+ * white where it reads on the brand color, else black (`textOn`).
  *
  * The neutrals, the focus rings (but the one ON a brand fill, derived) and the alert
  * severities stay the platform's: they carry
@@ -135,13 +135,19 @@ export const describeThemeFailures = (failures: readonly ContrastFailure[]): str
     ? ''
     : 'Enter the color as a # followed by six letters or numbers, like #0f4c81.'
 
+/** Body text's minimum (1.4.3). */
+const TEXT_MINIMUM = 4.5
+
 const WHITE = '#ffffff'
 /** PURE black, not the near-black text color: with #14171c some mid-tone fills top out near 4.2:1. */
 const BLACK = '#000000'
 
-/** The text that reads on a fill: white or black, whichever contrasts more — ≥ 4.58:1 on any color. */
+/**
+ * The text that reads on a fill: WHITE wherever it meets 4.5:1 (Jason, 2026-12-18), even where black would read a
+ * little better, as on Summerville's green; else black, which then reads better than 4.5:1.
+ */
 export const textOn = (fill: string): string =>
-  contrastRatio(WHITE, fill) >= contrastRatio(BLACK, fill) ? WHITE : BLACK
+  contrastRatio(WHITE, fill) >= TEXT_MINIMUM ? WHITE : BLACK
 
 /** `hex` moved `amount` of the way toward another color. */
 export const mix = (hex: string, toward: string, amount: number): string => {
@@ -157,9 +163,6 @@ export const mix = (hex: string, toward: string, amount: number): string => {
 const LIGHT_SURFACES = ['--color-surface', '--color-surface-raised', '--color-page'].map(
   (token) => DEFAULT_COLOR_TOKENS[token]!,
 )
-
-/** Body text's minimum (1.4.3). */
-const TEXT_MINIMUM = 4.5
 
 /**
  * The brand AS TEXT (Bold Plus, 2026-12-10: the footer's words, its links): the brand color itself
