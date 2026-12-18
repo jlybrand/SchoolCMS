@@ -45,5 +45,8 @@ export const menuColors = (primary: string, secondary: string): MenuColors => {
   // `#rrggbbaa`: the color, and how strong it is over the base.
   const base = deepened(mix(INK, veil.slice(0, 7), Number.parseInt(veil.slice(7), 16) / 255))
   const accent = readable(secondary, base)
-  return { base, accent, accentHover: mix(accent, WHITE, 0.25), onAccent: textOn(accent) }
+  const onAccent = textOn(accent)
+  // Away from its own text, so the words on a button read on the hover too.
+  const accentHover = mix(accent, onAccent === WHITE ? BLACK : WHITE, 0.25)
+  return { base, accent, accentHover, onAccent }
 }

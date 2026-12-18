@@ -1299,7 +1299,7 @@ there depends on size and weight, which the district judges); **warn**, don't re
 
 - `checkThemeColors`: refuses only a value that is not a hex color (both fields) — the only thing
   safe in the `style` attribute. `describeThemeFailures` says only that.
-- `textOn(fill)`: white or **pure** black, whichever contrasts more — ≥ 4.58:1 on any fill
+- `textOn(fill)`: white wherever it meets 4.5:1 (Jason, 2026-12-18), else **pure** black — ≥ 4.5:1 on any fill
   (near-black `#14171c` would top out near 4.2:1 on some mid-tones).
 - `brandFillTokens(brand)`: `--color-brand-contrast` (the fill's text), `--color-brand-hover`
   (dark with white text, as before; the brand lightened 35% with black text, which only raises
