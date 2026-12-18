@@ -147,12 +147,14 @@ export interface Config {
     languages: Language;
     'meeting-reminders': MeetingReminder;
     'state-required': StateRequired;
+    'report-card-reminders': ReportCardReminder;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     languages: LanguagesSelect<false> | LanguagesSelect<true>;
     'meeting-reminders': MeetingRemindersSelect<false> | MeetingRemindersSelect<true>;
     'state-required': StateRequiredSelect<false> | StateRequiredSelect<true>;
+    'report-card-reminders': ReportCardRemindersSelect<false> | ReportCardRemindersSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -167,6 +169,7 @@ export interface Config {
       calendarFeeds: TaskCalendarFeeds;
       csiStaffSync: TaskCsiStaffSync;
       meetingReminders: TaskMeetingReminders;
+      reportCardReminders: TaskReportCardReminders;
       inline: {
         input: unknown;
         output: unknown;
@@ -2372,7 +2375,13 @@ export interface PayloadJob {
         executedAt: string;
         completedAt: string;
         taskSlug:
-          'inline' | 'districtDigest' | 'publishSchedule' | 'calendarFeeds' | 'csiStaffSync' | 'meetingReminders';
+          | 'inline'
+          | 'districtDigest'
+          | 'publishSchedule'
+          | 'calendarFeeds'
+          | 'csiStaffSync'
+          | 'meetingReminders'
+          | 'reportCardReminders';
         taskID: string;
         input?:
           | {
@@ -2406,7 +2415,16 @@ export interface PayloadJob {
       }[]
     | null;
   taskSlug?:
-    ('inline' | 'districtDigest' | 'publishSchedule' | 'calendarFeeds' | 'csiStaffSync' | 'meetingReminders') | null;
+    | (
+        | 'inline'
+        | 'districtDigest'
+        | 'publishSchedule'
+        | 'calendarFeeds'
+        | 'csiStaffSync'
+        | 'meetingReminders'
+        | 'reportCardReminders'
+      )
+    | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -4001,6 +4019,28 @@ export interface StateRequired {
   createdAt?: string | null;
 }
 /**
+ * One due date, every year, for every school’s State Report Card. A school that has not sent its report card gets a reminder before it, and is told the day after it is late.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "report-card-reminders".
+ */
+export interface ReportCardReminder {
+  id: number;
+  dueMonth?: ('1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | '11' | '12') | null;
+  /**
+   * Every school’s report card is due on this day, every year. A report card sent in the six months before it, or since, counts for that year.
+   */
+  dueDay?: number | null;
+  first: number;
+  second: number;
+  /**
+   * Copied on the late email to the school’s managers. If nobody is chosen, only the school’s managers are emailed.
+   */
+  districtPerson?: (number | null) | User;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
@@ -4075,6 +4115,20 @@ export interface StateRequiredSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "report-card-reminders_select".
+ */
+export interface ReportCardRemindersSelect<T extends boolean = true> {
+  dueMonth?: T;
+  dueDay?: T;
+  first?: T;
+  second?: T;
+  districtPerson?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats_select".
  */
 export interface PayloadJobsStatsSelect<T extends boolean = true> {
@@ -4132,6 +4186,14 @@ export interface TaskCsiStaffSync {
  * via the `definition` "TaskMeetingReminders".
  */
 export interface TaskMeetingReminders {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskReportCardReminders".
+ */
+export interface TaskReportCardReminders {
   input?: unknown;
   output?: unknown;
 }

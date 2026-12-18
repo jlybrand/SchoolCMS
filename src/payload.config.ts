@@ -18,6 +18,7 @@ import { TranslationOverrides } from './collections/TranslationOverrides'
 import { TranslationVerifications } from './collections/TranslationVerifications'
 import { Languages } from './globals/Languages'
 import { StateRequired } from './globals/StateRequired'
+import { ReportCardReminders } from './globals/ReportCardReminders'
 import { MeetingReminders } from './globals/MeetingReminders'
 import { Navigation } from './collections/Navigation'
 import { ContactInfo } from './collections/ContactInfo'
@@ -50,6 +51,7 @@ import { Tenants } from './collections/Tenants'
 import { Users } from './collections/Users'
 import { districtDigestTask } from './jobs/district-digest'
 import { meetingRemindersTask } from './jobs/meeting-reminders'
+import { reportCardRemindersTask } from './jobs/report-card-reminders'
 import { calendarFeedsTask } from './jobs/calendar-feeds'
 import { scheduleEndpoint, scheduleTask } from './collections/endpoints/schedule'
 import { staffSyncEndpoint, staffSyncTask } from './collections/endpoints/staff-sync'
@@ -279,7 +281,7 @@ export default buildConfig({
 
   // One record each for the whole platform: the district's Languages list (Phase 7 PR 6), and when
   // SIC meeting reminders go (Jason, 2026-12-16).
-  globals: [Languages, MeetingReminders, StateRequired],
+  globals: [Languages, MeetingReminders, StateRequired, ReportCardReminders],
 
   // Postgres, never Mongo — portability is a hard requirement (`00`, ADR-10).
   db: postgresAdapter({
@@ -467,6 +469,7 @@ export default buildConfig({
       calendarFeedsTask,
       staffSyncTask,
       meetingRemindersTask,
+      reportCardRemindersTask,
     ],
     autoRun: [{ cron: SCHEDULE_CRON, queue: 'default' }],
     access: {

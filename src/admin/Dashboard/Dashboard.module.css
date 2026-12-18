@@ -170,3 +170,9 @@
   outline: 3px solid var(--theme-text);
   outline-offset: 2px;
 }
+
+/* The schools whose State Report Card is late (Jason, 2026-12-17). */
+.list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
