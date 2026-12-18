@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 /**
  * A custom admin view in Payload's frame — the side menu and top bar. A custom view gets the
  * frame only by wrapping itself in `DefaultTemplate`, with the props Payload's own root view hands
- * it. Used by the file library and a site's pages.
+ * it. Every
+ * screen of ours uses it, the school's tasks included (Jason, 2026-12-18).
  */
 export const inPayloadFrame = (props: AdminViewServerProps, children: ReactNode) => {
   const { initPageResult, searchParams } = props

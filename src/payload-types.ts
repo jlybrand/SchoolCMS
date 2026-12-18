@@ -246,8 +246,6 @@ export interface User {
    * OFF BY DEFAULT. Granted per named person by a district-admin, deliberately, and revocable at any time. Changes are audited and surfaced on the district dashboard.
    */
   autoApprove?: 'posts.routine'[] | null;
-  pageSections?: (number | Page)[] | null;
-  postBoards?: (number | PostBoard)[] | null;
   /**
    * Every district admin keeps the same rights either way. If nobody has this on, every district admin is emailed, so the approval queue is never silent.
    */
@@ -263,6 +261,8 @@ export interface User {
         id?: string | null;
       }[]
     | null;
+  pageSections?: (number | Page)[] | null;
+  postBoards?: (number | PostBoard)[] | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -2636,8 +2636,6 @@ export interface UsersSelect<T extends boolean = true> {
   entraObjectId?: T;
   roles?: T;
   autoApprove?: T;
-  pageSections?: T;
-  postBoards?: T;
   receivesAlerts?: T;
   isBreakGlass?: T;
   lastLoginAt?: T;
@@ -2647,6 +2645,8 @@ export interface UsersSelect<T extends boolean = true> {
         tenant?: T;
         id?: T;
       };
+  pageSections?: T;
+  postBoards?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

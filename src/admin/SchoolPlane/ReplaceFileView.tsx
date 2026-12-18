@@ -5,6 +5,7 @@ import type { AdminViewServerProps } from 'payload'
 
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
+import { inPayloadFrame } from '@/admin/frame'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { fileSizeLabel, fileTypeLabel } from '@/content/document-item'
 
@@ -30,7 +31,8 @@ import { ReplaceFileForm } from './ReplaceFileForm'
  * finds a file in the Files list. So the district, without `?file`, goes there; and its way back
  * is to the file's page.
  */
-export const ReplaceFileView = async ({ initPageResult, searchParams }: AdminViewServerProps) => {
+export const ReplaceFileView = async (props: AdminViewServerProps) => {
+  const { initPageResult, searchParams } = props
   const { req } = initPageResult
   const user = req.user as AuthUser | null
   const school = sendsForApproval(user)
@@ -44,7 +46,8 @@ export const ReplaceFileView = async ({ initPageResult, searchParams }: AdminVie
   if (fileId !== null) {
     const file = await getMyFile(req, fileId)
     const uses = file === null ? null : await getFileUses(req, file.id)
-    return (
+    return inPayloadFrame(
+      props,
       <Gutter>
         <div className={styles.view} id="replace-file">
           <p className={styles.back}>
@@ -76,12 +79,13 @@ export const ReplaceFileView = async ({ initPageResult, searchParams }: AdminVie
             </>
           )}
         </div>
-      </Gutter>
+      </Gutter>,
     )
   }
 
   const files = await listMyFiles(req)
-  return (
+  return inPayloadFrame(
+    props,
     <Gutter>
       <div className={styles.view} id="replace-file">
         <p className={styles.back}>
@@ -118,6 +122,6 @@ export const ReplaceFileView = async ({ initPageResult, searchParams }: AdminVie
           </ul>
         )}
       </div>
-    </Gutter>
+    </Gutter>,
   )
 }

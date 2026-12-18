@@ -15,6 +15,14 @@ export const ROLES: readonly Role[] = [
   'system-sync',
 ] as const
 
+/** A role as the user form names it. The stored values are unchanged. */
+export const ROLE_LABELS: Readonly<Record<Role, string>> = {
+  'district-admin': 'District admin',
+  'school-manager': 'School manager',
+  contributor: 'Contributor',
+  'system-sync': 'System sync',
+}
+
 /** A tenant reference as Payload returns it — an id at depth 0, a document when populated. */
 export type TenantRef = string | number | { id: string | number }
 

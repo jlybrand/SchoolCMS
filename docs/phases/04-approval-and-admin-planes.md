@@ -1032,8 +1032,8 @@ Tests: `tests/unit/lib/report-card-reminders.test.ts`, `tests/integration/report
 ## 26. Contributors — chosen pages only (Jason, 2026-12-18)
 
 A person who looks after chosen pages of one site (Counseling, Finance) and everything under them. The site
-may be a school's or the district's. Their changes go through approval. The screens that make one, and their
-home screen, are a later PR: until then `pageSections` is off the user form.
+may be a school's or the district's. Their changes go through approval. What
+they see is under Screens, below.
 
 | Piece                                                                 | What it does                                                                                                                                               |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1048,8 +1048,7 @@ home screen, are a later PR: until then `pageSections` is off the user form.
 
 ### Posting on chosen boards
 
-`users.postBoards`: the boards a contributor posts on, instead of pages or as well. Off the user form, as
-`pageSections`.
+`users.postBoards`: the boards a contributor posts on, instead of pages or as well.
 
 | Piece                                                                                       | What it does                                                                                                                                                                                          |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1066,3 +1065,18 @@ or file.
 
 Tests: `tests/unit/access/contributor.test.ts`, `tests/integration/contributors.test.ts` (which also fails
 when a collection is added and not decided there).
+
+### Screens
+
+| Piece                                                                           | What it does                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageSectionsField`, `PostBoardsField` (`src/admin/Contributor/PicksField.tsx`) | On the user form, under the site, once the role is Contributor: that site's pages as a tree of checkboxes, and its boards. A page under a chosen one shows as included. Choosing another site drops what is not on it |
+| `ROLE_LABELS` (`src/access/types.ts`)                                           | The roles' names on the form; the stored values are unchanged. Auto-approval is hidden for a contributor                                                                                                              |
+| `ContributorHome` (from `SchoolHome`)                                           | Their tasks and what they have sent. With nothing chosen yet, it says so                                                                                                                                              |
+| `contributorTasks`, `contributorMenu` (`src/admin/Contributor/contributor.ts`)  | Pure: the tasks and the side menu for what they were given. Links only, no panels of the whole site                                                                                                                   |
+| "Update a page", "Add a page", "Upload a file"                                  | The school's screens: their pages only, a new page asks which of theirs it goes under, and no new folders                                                                                                             |
+
+The task screens — these, and the school's Add a post, Add an event, Replace a file and Meetings — are drawn in
+Payload's frame, with the side menu and top bar (`inPayloadFrame`, Jason, 2026-12-18).
+
+Tests: `tests/unit/admin/contributor.test.ts`, `tests/e2e/contributors.spec.ts`.

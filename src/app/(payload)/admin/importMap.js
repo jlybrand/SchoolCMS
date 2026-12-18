@@ -1,6 +1,8 @@
 import { WatchTenantCollection as WatchTenantCollection_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { GrantScopesField as GrantScopesField_f72aa3c0d135b885b20d14c3fe6f775a } from '../../../admin/Grants/GrantScopesField'
 import { YourSchoolField as YourSchoolField_657d17b2c6ca4ee9360b1f3f90ccc600 } from '../../../admin/SchoolPlane/YourSchoolField'
+import { PageSectionsField as PageSectionsField_fcac18bf330d5968b6b91195fd8b537f } from '../../../admin/Contributor/PicksField'
+import { PostBoardsField as PostBoardsField_fcac18bf330d5968b6b91195fd8b537f } from '../../../admin/Contributor/PicksField'
 import { TenantField as TenantField_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { SiteNameField as SiteNameField_3f2cd33bf4f86a9fea6b8f03bd922c53 } from '../../../admin/SiteName/SiteNameField'
 import { ReviewStatusField as ReviewStatusField_078936fce220cbf8e528e3d7e8fc0dfa } from '../../../admin/SendForApproval/ReviewStatusField'
@@ -106,6 +108,8 @@ export const importMap = {
   "@payloadcms/plugin-multi-tenant/client#WatchTenantCollection": WatchTenantCollection_1d0591e3cf4f332c83a86da13a0de59a,
   "/admin/Grants/GrantScopesField#GrantScopesField": GrantScopesField_f72aa3c0d135b885b20d14c3fe6f775a,
   "/admin/SchoolPlane/YourSchoolField#YourSchoolField": YourSchoolField_657d17b2c6ca4ee9360b1f3f90ccc600,
+  "/admin/Contributor/PicksField#PageSectionsField": PageSectionsField_fcac18bf330d5968b6b91195fd8b537f,
+  "/admin/Contributor/PicksField#PostBoardsField": PostBoardsField_fcac18bf330d5968b6b91195fd8b537f,
   "@payloadcms/plugin-multi-tenant/client#TenantField": TenantField_1d0591e3cf4f332c83a86da13a0de59a,
   "/admin/SiteName/SiteNameField#SiteNameField": SiteNameField_3f2cd33bf4f86a9fea6b8f03bd922c53,
   "/admin/SendForApproval/ReviewStatusField#ReviewStatusField": ReviewStatusField_078936fce220cbf8e528e3d7e8fc0dfa,

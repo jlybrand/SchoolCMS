@@ -98,11 +98,16 @@ export type NewPageInput = {
   schools: readonly SchoolId[]
   /** The school chosen in the form, when there was a choice. */
   school?: unknown
+  /** A contributor's pages, one of which it goes under. Absent: nobody is asked. */
+  parents?: readonly string[]
+  parent?: unknown
 }
 
+type NewPageErrors = Partial<Record<'title' | 'parent' | 'school', string>>
+
 export type NewPageCheck =
-  | { ok: true; title: string; school: SchoolId }
-  | { ok: false; errors: Partial<Record<'title' | 'school', string>> }
+  | { ok: true; title: string; school: SchoolId; parent?: string }
+  | { ok: false; errors: NewPageErrors }
 
 const NO_SCHOOL = 'Your account is not linked to a school yet. Ask the district web team to add it.'
 const CHOOSE_SCHOOL = 'Choose which school this page is for.'
@@ -137,16 +142,26 @@ const checkSchool = (
  * never makes someone fix one thing only to be told about the next.
  */
 export const checkNewPage = (input: NewPageInput): NewPageCheck => {
-  const errors: Partial<Record<'title' | 'school', string>> = {}
+  const errors: NewPageErrors = {}
 
   const title = checkTitle(input.title, 'Give the page a title.')
   if (title.error) errors.title = title.error
+
+  // One page to go under is not a question, as one school is not.
+  const { parents } = input
+  const parent = parents?.length === 1 ? parents[0] : parents?.find((id) => id === input.parent)
+  if (parents && parent === undefined) errors.parent = 'Choose the page it goes under.'
 
   const school = checkSchool(input, CHOOSE_SCHOOL)
   if (school.error) errors.school = school.error
 
   if (Object.keys(errors).length > 0 || school.school === undefined) return { ok: false, errors }
-  return { ok: true, title: title.title, school: school.school }
+  return {
+    ok: true,
+    title: title.title,
+    school: school.school,
+    ...(parent === undefined ? {} : { parent }),
+  }
 }
 
 const TITLE_TAKEN = 'There is already a page with this title. Try a different title.'

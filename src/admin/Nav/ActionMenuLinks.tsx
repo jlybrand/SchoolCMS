@@ -16,6 +16,7 @@ import {
   OPEN_PANEL_EVENT,
   SCHOOL_MENU,
   isCurrent,
+  type MenuItem,
   type PanelKind,
 } from './action-menu'
 import { isRecordScreen } from '@/admin/SitePicker/picked-site'
@@ -82,11 +83,14 @@ const onServer = () => false
 
 export const ActionMenuLinks = ({
   plane,
+  given: givenMenu,
   sites,
   picked: given = null,
   recordSite = null,
 }: {
   plane: Plane
+  /** A contributor's own items, in place of the plane's. */
+  given?: readonly MenuItem[]
   sites: readonly SiteChoice[]
   /** The site the district has picked; null is every site (`src/admin/SitePicker/picked-site.ts`). */
   picked?: string | null
@@ -111,7 +115,7 @@ export const ActionMenuLinks = ({
   const opener = useRef<HTMLElement | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   const { navOpen } = useNav()
-  const menu = plane === 'district' ? DISTRICT_MENU : SCHOOL_MENU
+  const menu = givenMenu ?? (plane === 'district' ? DISTRICT_MENU : SCHOOL_MENU)
 
   /**
    * A pick made on this screen, shown at once: on a record's the screen is not read again (`usePickSite`), so
@@ -283,7 +287,7 @@ export const ActionMenuLinks = ({
         </button>
       ) : null}
       <ul
-        aria-label={plane === 'district' ? 'District' : 'Your school'}
+        aria-label={plane === 'district' ? 'District' : givenMenu ? 'Your site' : 'Your school'}
         className={styles.menu}
         id="action-menu"
       >

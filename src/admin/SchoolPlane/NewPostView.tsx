@@ -5,6 +5,7 @@ import type { AdminViewServerProps } from 'payload'
 
 import { isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
+import { inPayloadFrame } from '@/admin/frame'
 import {
   boardFromQuery,
   createPostFormHref,
@@ -26,7 +27,8 @@ import styles from './SchoolPlane.module.css'
  * The board question is a plain GET form: a radio per board, grouped by site and folder, and
  * "Next" — it works with no script and lands on the address the board's own link would.
  */
-export const NewPostView = async ({ initPageResult, searchParams }: AdminViewServerProps) => {
+export const NewPostView = async (props: AdminViewServerProps) => {
+  const { initPageResult, searchParams } = props
   const { req } = initPageResult
   const user = req.user as AuthUser | null
   if (!user) redirect('/admin/login')
@@ -52,7 +54,8 @@ export const NewPostView = async ({ initPageResult, searchParams }: AdminViewSer
     )
   }
 
-  return (
+  return inPayloadFrame(
+    props,
     <Gutter>
       <div className={styles.view} id="new-post">
         <p className={styles.back}>
@@ -121,6 +124,6 @@ export const NewPostView = async ({ initPageResult, searchParams }: AdminViewSer
           </form>
         )}
       </div>
-    </Gutter>
+    </Gutter>,
   )
 }

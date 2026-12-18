@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import { isContributor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 
 import { schoolsOf } from './school-data'
@@ -26,7 +27,9 @@ export const YourSchoolField = async ({
 
   return (
     <div className={`field-type ${styles.yourSchool}`} id="your-school">
-      <p className={styles.yourSchoolLabel}>Your school</p>
+      <p className={styles.yourSchoolLabel}>
+        {isContributor(user as AuthUser | null) ? 'Your site' : 'Your school'}
+      </p>
       <p className={styles.yourSchoolName}>{label}</p>
     </div>
   )

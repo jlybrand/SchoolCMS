@@ -4,11 +4,13 @@ import { useConfig } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
+import type { Choice } from '@/admin/Contributor/picks'
+
 import type { SchoolOption } from './school-data'
 import { checkNewPage, explainCreateError } from './school-plane'
 import styles from './SchoolPlane.module.css'
 
-type Field = 'title' | 'school'
+type Field = 'title' | 'parent' | 'school'
 type Errors = Partial<Record<Field, string>>
 
 /**
@@ -24,7 +26,14 @@ type Errors = Partial<Record<Field, string>>
  * The button says what it does; "Send for approval" is the next screen's, once there is
  * something to send.
  */
-export const NewPageForm = ({ schools }: { schools: readonly SchoolOption[] }) => {
+export const NewPageForm = ({
+  parents,
+  schools,
+}: {
+  /** A contributor's pages, which a new one goes under; absent for a school manager. */
+  parents?: readonly Choice[]
+  schools: readonly SchoolOption[]
+}) => {
   const {
     config: {
       routes: { api },
@@ -48,12 +57,15 @@ export const NewPageForm = ({ schools }: { schools: readonly SchoolOption[] }) =
       title: form.get('title'),
       school: form.get('school') ?? undefined,
       schools: schools.map((s) => s.id),
+      ...(parents
+        ? { parents: parents.map((p) => p.id), parent: form.get('parent') ?? undefined }
+        : {}),
     })
 
     setFailure(null)
     if (!check.ok) {
       setErrors(check.errors)
-      const first = (['title', 'school'] as const).find((f) => check.errors[f])
+      const first = (['title', 'parent', 'school'] as const).find((f) => check.errors[f])
       if (first) document.getElementById(fieldId(first))?.focus()
       return
     }
@@ -69,6 +81,8 @@ export const NewPageForm = ({ schools }: { schools: readonly SchoolOption[] }) =
           title: check.title,
           // No sections yet: the page opens on its Sections (every page composed, Jason 2026-11-04).
           tenant: check.school,
+          // The database's ids are numbers, and Payload refuses one sent as text.
+          ...(check.parent === undefined ? {} : { parent: Number(check.parent) }),
           _status: 'draft',
         }),
       })
@@ -126,6 +140,35 @@ export const NewPageForm = ({ schools }: { schools: readonly SchoolOption[] }) =
           </p>
         ) : null}
       </div>
+
+      {parents && parents.length > 1 ? (
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={fieldId('parent')}>
+            Which page does it go under?
+          </label>
+          {errors.parent ? (
+            <p className={styles.error} id={errorId('parent')}>
+              {errors.parent}
+            </p>
+          ) : null}
+          <select
+            className={styles.input}
+            defaultValue=""
+            id={fieldId('parent')}
+            name="parent"
+            {...invalid('parent')}
+          >
+            <option disabled value="">
+              Choose a page
+            </option>
+            {parents.map((page) => (
+              <option key={page.id} value={page.id}>
+                {page.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
 
       {schools.length > 1 ? (
         <fieldset className={styles.field} {...invalid('school')}>
