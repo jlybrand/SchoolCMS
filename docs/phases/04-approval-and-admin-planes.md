@@ -995,3 +995,36 @@ this school year's meetings:
 Tests: `tests/unit/lib/meeting-reminders.test.ts`, `tests/integration/meeting-reminders.test.ts`,
 `tests/e2e/school-forms.spec.ts`, `tests/e2e/meetings.spec.ts`,
 `tests/e2e/district-dashboard.spec.ts`.
+
+## 25. State Report Card due date and reminders (Jason, 2026-12-17)
+
+One due date for every school's State Report Card, set by the district as a month and day that repeats every
+year. A school whose report card form is on, and that has not sent its report card for this year's date, is
+emailed before the date and told when it is late.
+
+| Piece                                                                                       | What it does                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReportCardReminders` (global `report-card-reminders`, Administration → State requirements) | The month and day (`dueMonth` radio, `dueDay`), the two reminder days (default 7 and 2 before) and the district person. District only. A day the month lacks is refused; February 29 falls on the 28th in other years                                         |
+| `src/lib/report-card-reminders.ts`                                                          | Pure: this year's date (`reportCardDue`, the nearest of last, this and next year's), which email is due today (`reportCardStep`), what counts as updated (`reportCardUpdated`), the email words, and the notes on screen (`reportCardNote`, `reportCardLate`) |
+| `reportCardStanding` (`src/admin/ReportCards/report-card-standing.ts`)                      | Each school with the form on, and whether it is up to date; shared by the job and both screens                                                                                                                                                                |
+| `reportCardRemindersTask` (`src/jobs/report-card-reminders.ts`)                             | Hourly; acts in the 7am hour, district time, as the meeting reminders                                                                                                                                                                                         |
+
+"Updated" means sent for approval, or approved, in the six months before this year's date or any time after it
+(`REPORT_CARD_WINDOW_DAYS`), so a late report card counts for its year and not the next. Sent back by the
+district, or only being edited, it is not.
+
+The emails:
+
+- Before (`first`, `second`): to every school manager of the school.
+- Late (the day after the date): one email to the school's managers, the district person copied. With no
+  district person chosen, the managers alone.
+
+On screen:
+
+- The school's home: "Needs attention" from the first reminder day on, until it is sent; opens Update state
+  report card (`reportCardNoteFor`).
+- The district's dashboard: "State report cards", the schools past the date and not updated, shown only when
+  there is one (`lateReportCards`).
+
+Tests: `tests/unit/lib/report-card-reminders.test.ts`, `tests/integration/report-card-reminders.test.ts`,
+`tests/unit/admin/administration.test.ts`.

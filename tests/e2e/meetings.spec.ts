@@ -1,5 +1,7 @@
 import { expect, request as playwrightRequest } from '@playwright/test'
 
+import { DISTRICT_TIME_ZONE } from '@/lib/queue-age'
+import { localDateOf } from '@/lib/recurrence'
 import { adminCredentials, ADMIN_STORAGE_STATE, adminTest as test } from './support/admin-session'
 import { expectNoBlockingViolations } from './support/fixture-pages'
 import { tenantIdFor } from './support/school-session'
@@ -34,9 +36,15 @@ const words = (text: string) => ({
   },
 })
 
-/** `YYYY-MM-DDT12:00:00.000Z`, some days from now. */
-const inDays = (n: number) =>
-  `${new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)}T12:00:00.000Z`
+/**
+ * `YYYY-MM-DDT12:00:00.000Z`, some days from today in the DISTRICT's time, as the page counts it. In the
+ * evening UTC is already on the next day, and "yesterday" there is still today here.
+ */
+const inDays = (n: number) => {
+  const day = new Date(`${localDateOf(new Date().toISOString(), DISTRICT_TIME_ZONE)}T12:00:00.000Z`)
+  day.setUTCDate(day.getUTCDate() + n)
+  return day.toISOString()
+}
 
 test.describe('meetings on a page', () => {
   test.skip(credentials === null, 'No SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD')

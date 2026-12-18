@@ -1,4 +1,6 @@
 import { Banner, Card, Pill, Table } from '@payloadcms/ui'
+import { meetingDay } from '@/lib/meetings'
+import { lateReportCards } from '@/admin/ReportCards/report-card-standing'
 import Link from 'next/link'
 import type { ClientField, Column, Payload, PayloadRequest } from 'payload'
 import type { ReactNode } from 'react'
@@ -51,12 +53,13 @@ export const DistrictDashboard = async ({
 
   const now = new Date()
   const tz = DISTRICT_TIME_ZONE
-  const [waiting, sites, activity, unchecked, lateMeetings] = await Promise.all([
+  const [waiting, sites, activity, unchecked, lateMeetings, reportCards] = await Promise.all([
     findWaiting(payload, user),
     findSites(payload, user),
     findRecentActivity(payload, user),
     findUncheckedDocuments(payload, user),
     findLateMeetings(payload, user),
+    lateReportCards(payload),
   ])
   const late = lateMeetings.slice(0, LATE_MEETINGS_SHOWN)
   const names = new Map(sites.map((s) => [s.id, s.name]))
@@ -250,6 +253,29 @@ export const DistrictDashboard = async ({
               </>
             )}
           </section>
+
+          {/* State Report Cards past the district's due date (Jason, 2026-12-17). Only once there is one. */}
+          {reportCards.schools.length === 0 ? null : (
+            <section
+              aria-labelledby="report-cards-heading"
+              className={styles.panel}
+              id="report-cards-panel"
+            >
+              <h2 className={styles.heading} id="report-cards-heading">
+                State report cards
+              </h2>
+              <p className={styles.lead}>
+                {reportCards.schools.length === 1
+                  ? `1 school has not updated its report card. It was due ${meetingDay(reportCards.due) ?? ''}.`
+                  : `${reportCards.schools.length} schools have not updated their report cards. They were due ${meetingDay(reportCards.due) ?? ''}.`}
+              </p>
+              <ul className={styles.list}>
+                {reportCards.schools.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {/* Past the deadline the district set (Jason, 2026-12-16): what its emails say, kept here. */}
           <section aria-labelledby="meetings-heading" className={styles.panel} id="meetings-panel">

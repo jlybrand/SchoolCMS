@@ -35,6 +35,7 @@ export type SettingIconName =
   | 'award'
   | 'menu'
   | 'clipboard-list'
+  | 'calendar-clock'
   // Staff's (`src/admin/Staff/staff.ts`), and post tags.
   | 'network'
   | 'contact'
@@ -163,6 +164,12 @@ export const ADMINISTRATION: readonly AdminGroup[] = [
         'clipboard-list',
         'State-required information',
         'What the state requires the district to publish',
+      ),
+      single(
+        'report-card-reminders',
+        'calendar-clock',
+        'Report card reminders',
+        'The due date for every school’s State Report Card',
       ),
     ],
   },

@@ -1,4 +1,5 @@
 import { DefaultDashboard, type DashboardViewServerProps } from '@payloadcms/next/views'
+import { reportCardNoteFor } from '@/admin/ReportCards/report-card-standing'
 import { Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
 
@@ -30,6 +31,8 @@ export const SchoolHome = async (props: DashboardViewServerProps) => {
     schoolsOf(req.payload, req.user as AuthUser | null),
     listMeetingNotes(req),
   ])
+  // The State Report Card, due soon or late (Jason, 2026-12-17).
+  const reportCard = await reportCardNoteFor(req.payload, schools[0] ? String(schools[0].id) : null)
   // A form's task only when the school's site has it on (Jason, 2026-12-10/11).
   const tasks = schoolTasksFor(await formsOfSchool(req.payload, schools[0]?.id))
 
@@ -40,13 +43,19 @@ export const SchoolHome = async (props: DashboardViewServerProps) => {
         <h1 className={styles.title}>What would you like to do?</h1>
 
         {/* An SIC agenda or minutes to add (Jason, 2026-12-16), on the days the emails go by. */}
-        {notes.length === 0 ? null : (
+        {notes.length === 0 && reportCard === null ? null : (
           <>
             <section aria-labelledby="home-attention" className={styles.attention}>
               <h2 className={styles.attentionTitle} id="home-attention">
                 Needs attention
               </h2>
               <ul className={styles.rows}>
+                {reportCard === null ? null : (
+                  <li className={styles.row}>
+                    <Link href="/admin/update-report-card">State report card</Link>
+                    <span className={styles.state}>{reportCard}</span>
+                  </li>
+                )}
                 {notes.map((note) => (
                   <li className={styles.row} key={note.id}>
                     {/* Not prefetched: opening it makes its papers the first time. */}
