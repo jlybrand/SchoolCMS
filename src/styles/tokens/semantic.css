@@ -27,6 +27,8 @@
    * Anything a user can operate uses --color-border-strong.
    */
   --color-border: var(--palette-slate-100);
+  /* The lines between a calendar's days: decorative too, a little darker so they read as a grid (Jason, 2026-12-18). */
+  --color-border-grid: var(--palette-slate-200);
   /* Interactive boundaries (inputs, controls). 3.96:1 on surface, 3.67:1 on the page. */
   --color-border-strong: var(--palette-slate-500);
   /* 17.6:1 on surface, 16.3:1 on the page. */

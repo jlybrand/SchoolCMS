@@ -1,5 +1,6 @@
 'use client'
 
+import { CalendarPlus, Funnel, Printer } from 'lucide-react'
 import {
   createContext,
   Fragment,
@@ -144,48 +145,6 @@ export const FilteredList = ({
 }
 
 /**
- * The toolbar's icons (Jason, 2026-11-19: icons, not words): a funnel and a printer. Drawn in
- * `currentColor`, hidden from assistive technology — each button is named in words
- * (`VisuallyHidden`), and `title` shows the same words on hover.
- */
-const FilterIcon = () => (
-  <svg aria-hidden="true" className={styles.icon} focusable="false" viewBox="0 0 24 24">
-    <path
-      d="M3 5h18l-7 8.5V19l-4 2v-7.5L3 5z"
-      fill="none"
-      stroke="currentColor"
-      strokeLinejoin="round"
-      strokeWidth="2"
-    />
-  </svg>
-)
-
-const SubscribeIcon = () => (
-  <svg aria-hidden="true" className={styles.icon} focusable="false" viewBox="0 0 24 24">
-    <path
-      d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M12 13v5M9.5 15.5h5"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-    />
-  </svg>
-)
-
-const PrintIcon = () => (
-  <svg aria-hidden="true" className={styles.icon} focusable="false" viewBox="0 0 24 24">
-    <path
-      d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"
-      fill="none"
-      stroke="currentColor"
-      strokeLinejoin="round"
-      strokeWidth="2"
-    />
-  </svg>
-)
-
-/**
  * Where to subscribe (Jason, 2026-11-19: "an iCal feed, standard, Google, Outlook, Apple"): a link
  * for each app, and the standard address with a Copy button for any other. Every one is the same
  * feed — what the filter has on.
@@ -258,7 +217,10 @@ const SubscribeDialog = ({
   </dialog>
 )
 
-/** The Filter, Subscribe and Print buttons, and their dialogs. */
+/**
+ * The Filter, Subscribe and Print buttons, and their dialogs, at the end of the line (Jason, 2026-12-18).
+ * Icons, not words (Jason, 2026-11-19): each button is named in words, and `title` shows them on hover.
+ */
 export const CalendarToolbar = () => {
   const state = useContext(FilterContext)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -291,7 +253,7 @@ export const CalendarToolbar = () => {
           title={words.filterCalendars}
           type="button"
         >
-          <FilterIcon />
+          <Funnel aria-hidden="true" className={styles.icon} />
           <VisuallyHidden>{words.filterCalendars}</VisuallyHidden>
         </button>
       ) : null}
@@ -308,7 +270,7 @@ export const CalendarToolbar = () => {
           title={subscribe.label}
           type="button"
         >
-          <SubscribeIcon />
+          <CalendarPlus aria-hidden="true" className={styles.icon} />
           <VisuallyHidden>{subscribe.label}</VisuallyHidden>
         </button>
       ) : null}
@@ -318,7 +280,7 @@ export const CalendarToolbar = () => {
         title={words.printCalendar}
         type="button"
       >
-        <PrintIcon />
+        <Printer aria-hidden="true" className={styles.icon} />
         <VisuallyHidden>{words.printCalendar}</VisuallyHidden>
       </button>
       {/* Says how many are on when not all are; polite, so a change is heard from the dialog. */}
