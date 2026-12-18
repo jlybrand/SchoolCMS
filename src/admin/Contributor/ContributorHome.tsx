@@ -2,10 +2,8 @@ import { Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
 import type { PayloadRequest } from 'payload'
 
-import type { AuthUser } from '@/access/types'
-import { BrandBand } from '@/admin/Brand/BrandBand'
 import { Submissions } from '@/admin/SchoolPlane/Submissions'
-import { listMySubmissions, schoolsOf } from '@/admin/SchoolPlane/school-data'
+import { listMySubmissions } from '@/admin/SchoolPlane/school-data'
 import styles from '@/admin/SchoolPlane/SchoolPlane.module.css'
 
 import { contributorTasks, type ContributorHas } from './contributor'
@@ -21,18 +19,14 @@ export const ContributorHome = async ({
   has: ContributorHas
   req: PayloadRequest
 }) => {
-  const [submissions, sites] = await Promise.all([
-    listMySubmissions(req, [
-      ...(has.pages ? (['pages'] as const) : []),
-      ...(has.boards ? (['posts'] as const) : []),
-    ]),
-    schoolsOf(req.payload, req.user as AuthUser | null),
+  const submissions = await listMySubmissions(req, [
+    ...(has.pages ? (['pages'] as const) : []),
+    ...(has.boards ? (['posts'] as const) : []),
   ])
   const tasks = contributorTasks(has)
   return (
     <Gutter>
       <div className={styles.view} id="contributor-home">
-        <BrandBand payload={req.payload} {...(sites[0] ? { school: sites[0] } : {})} />
         {tasks.length === 0 ? (
           <>
             <h1 className={styles.title}>Nothing has been set up for you yet</h1>

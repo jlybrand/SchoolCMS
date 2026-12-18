@@ -43,6 +43,8 @@ const PNG = Buffer.from(
 )
 
 const PRIMARY = 'rgb(43, 49, 112)'
+/** Primary as the dashboard's band and the side menu draw it (`menuColors`). */
+const DISTRICT_MENU = 'rgb(38, 44, 99)'
 const SECONDARY = 'rgb(153, 161, 231)'
 const WHITE = 'rgb(255, 255, 255)'
 
@@ -111,7 +113,24 @@ adminTest.describe('the district’s start screen', () => {
         // Above the screen's own heading, and not one itself.
         await expect(band.getByRole('heading')).toHaveCount(0)
         await expect(band.getByRole('img', { name: alt })).toBeVisible()
-        expect(await loaded(page, '#brand-band img')).toBe(true)
+        expect(await loaded(page, `#brand-band img[alt="${alt}"]`)).toBe(true)
+
+        // No account link, and no picture asked of gravatar.com (Jason, 2026-12-18); Log out is in the menu.
+        await expect(page.getByRole('link', { name: 'Account' })).toHaveCount(0)
+        await expect(page.locator('img[src*="gravatar"]')).toHaveCount(0)
+        await expect(page.locator('a[href="/admin/logout"]')).toHaveCount(1)
+        // Within reach: just under the menu's last item, not at the foot of the screen.
+        const [menu, out] = await Promise.all([
+          page.locator('#action-menu').boundingBox(),
+          page.locator('a[href="/admin/logout"]').boundingBox(),
+        ])
+        expect(out!.y - (menu!.y + menu!.height)).toBeLessThan(120)
+
+        // Across the top, the breadcrumb's bar beneath it; and only on the dashboard (Jason, 2026-12-18).
+        const bottom = (await band.boundingBox())!
+        expect((await page.locator('.app-header').boundingBox())!.y).toBeGreaterThanOrEqual(
+          bottom.y + bottom.height,
+        )
 
         // The platform's mark is the breadcrumb's home link, named for where it goes.
         const home = page.locator('.step-nav__home')
@@ -120,12 +139,14 @@ adminTest.describe('the district’s start screen', () => {
           expect(await loaded(page, '.step-nav__home img')).toBe(true)
         }
 
-        // The district's colors: the side menu on primary, its current item in secondary.
+        // The district's colors: the side menu on a deep primary, its current item in secondary.
         await page.goto('/admin/collections/users')
         const current = page.locator('#nav-menu-administration')
         await expect(current).toHaveAttribute('aria-current', 'page', { timeout: 20_000 })
         await expect(current).toHaveCSS('color', SECONDARY)
-        await expect(page.locator('.nav')).toHaveCSS('background-color', PRIMARY)
+        await expect(page.locator('.nav')).toHaveCSS('background-color', DISTRICT_MENU)
+
+        await expect(band).toHaveCount(0)
 
         await page.goto('/admin')
         await expect(band).toBeVisible({ timeout: 20_000 })
@@ -147,7 +168,7 @@ schoolTest.describe('a school manager’s start screen', () => {
     '@a11y carries the band, with their school’s name (Jason, 2026-11-18)',
     async ({ page }) => {
       await page.goto('/admin')
-      const band = page.locator('#school-home #brand-band')
+      const band = page.locator('#brand-band')
       await expect(band).toContainText('School A', { timeout: 20_000 })
       await expect(band).not.toContainText('DDTwo Websites')
       await expect(
@@ -157,7 +178,7 @@ schoolTest.describe('a school manager’s start screen', () => {
     },
   )
   schoolTest(
-    '@a11y their school’s own logo, larger, and its two colors on the underline (Jason, 2026-11-19)',
+    '@a11y their school’s own logo, larger, and its two colors, the menu too (Jason, 2026-11-19 and 2026-12-18)',
     async ({ page, baseURL }) => {
       const admin = await playwrightRequest.newContext({
         ...(baseURL ? { baseURL } : {}),
@@ -201,14 +222,18 @@ schoolTest.describe('a school manager’s start screen', () => {
         )
 
         await page.goto('/admin')
-        const band = page.locator('#school-home #brand-band')
+        const band = page.locator('#brand-band')
         await expect(band.getByRole('img', { name: alt })).toBeVisible({ timeout: 20_000 })
-        expect(await loaded(page, '#brand-band img')).toBe(true)
-        await expect(band.locator('img')).toHaveCSS('max-height', '96px')
-        await expect(band).toHaveCSS('border-bottom-color', 'rgb(20, 83, 45)')
-        await expect(band).toHaveCSS('box-shadow', /rgb\(255, 204, 0\)/)
-        // Only the underline is the school's: the name stays in the district's primary.
-        await expect(band.locator('span')).toHaveCSS('color', PRIMARY)
+        expect(await loaded(page, `#brand-band img[alt="${alt}"]`)).toBe(true)
+        await expect(band.getByRole('img', { name: alt })).toHaveCSS('height', '64px')
+        // Like the Leader's message (Jason, 2026-12-18): white words on a deep shade of the school's
+        // color, its second color the line beneath.
+        await expect(band).toHaveCSS('border-bottom-color', 'rgb(255, 204, 0)')
+        await expect(band.getByText('School A', { exact: true })).toHaveCSS('color', WHITE)
+        // The side menu is the band's color: the school's, not the district's.
+        const own = await band.evaluate((el) => getComputedStyle(el).backgroundColor)
+        expect(own).not.toBe(DISTRICT_MENU)
+        await expect(page.locator('.nav')).toHaveCSS('background-color', own)
         expect(await blockingViolations(page)).toEqual([])
       } finally {
         for (const undo of restore.reverse()) await undo()

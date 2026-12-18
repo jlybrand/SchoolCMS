@@ -143,7 +143,8 @@ const BLACK = '#000000'
 export const textOn = (fill: string): string =>
   contrastRatio(WHITE, fill) >= contrastRatio(BLACK, fill) ? WHITE : BLACK
 
-const mix = (hex: string, toward: string, amount: number): string => {
+/** `hex` moved `amount` of the way toward another color. */
+export const mix = (hex: string, toward: string, amount: number): string => {
   const channels = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16))
   const [a, b] = [channels(hex), channels(toward)]
   return `#${a

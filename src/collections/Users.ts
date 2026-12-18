@@ -139,7 +139,7 @@ export const Users: CollectionConfig = {
     group: 'Administration',
     /**
      * Out of a school manager's navigation (Jason, 2026-11-04): the list holds only themselves.
-     * Their own account stays one click away under the avatar, at /admin/account.
+     * Their own account is at /admin/account; nothing links to it (Jason, 2026-12-18).
      */
     hidden: ({ user }) => !isDistrictAdmin(user as AuthUser | null),
   },

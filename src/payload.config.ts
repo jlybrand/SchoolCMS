@@ -103,6 +103,11 @@ export default buildConfig({
      * The side menu is the one dark part — `admin-brand.css`.
      */
     theme: 'light',
+    /**
+     * Payload's plain icon, never Gravatar: its default asks gravatar.com for a picture on every screen,
+     * sending a hash of the person's email with it. The link it sits in is not shown (`admin-brand.css`).
+     */
+    avatar: 'default',
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
     /**
@@ -219,6 +224,8 @@ export default buildConfig({
        * the fold. See src/admin/Nav/.
        */
       Nav: '/admin/Nav/ActionNav#ActionNav',
+      /** The brand band atop the dashboard, over the breadcrumb (Jason, 2026-12-18). */
+      header: ['/admin/Brand/DashboardHeader#DashboardHeader'],
       afterNavLinks: ['/admin/Nav/EverythingElse#EverythingElse'],
       /**
        * The way home, at the very top of the side navigation: an icon link to the dashboard, both
