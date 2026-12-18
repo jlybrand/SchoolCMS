@@ -6,7 +6,7 @@ import type {
 import { ValidationError } from 'payload'
 
 import { relationshipIdOf } from '@/access/predicates'
-import { schoolListReadAccess } from '@/access/post-structure'
+import { boardsReadAccess } from '@/access/post-structure'
 import { isDistrictAdmin } from '@/access/predicates'
 import { districtOnly } from '@/access/tenant-scoped'
 import type { AuthUser } from '@/access/types'
@@ -95,7 +95,7 @@ export const PostBoards: CollectionConfig = {
     },
   },
   access: {
-    read: schoolListReadAccess,
+    read: boardsReadAccess,
     create: districtOnly,
     update: districtOnly,
     delete: districtOnly,

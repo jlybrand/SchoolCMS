@@ -1,6 +1,6 @@
 import type { Access, Where } from 'payload'
 
-import { contributorPages, onSite } from './contributor'
+import { contributorBoards, contributorPages, onSite } from './contributor'
 import {
   isContributor,
   isDistrictAdmin,
@@ -112,7 +112,11 @@ type ReqWithPayload = Parameters<typeof contributorPages>[0]
 
 const contributorRead = async (req: ReqWithPayload, user: AuthUser) => {
   const theirs = await contributorPages(req, user)
-  if (theirs === null) return false
+  if (theirs === null) {
+    // Boards and no pages: their site's public ones, for a post to link to.
+    const posts = contributorBoards(user)
+    return posts === null ? false : { and: [onSite(posts.site), PUBLIC_PAGE_CONSTRAINT] }
+  }
   return {
     and: [onSite(theirs.site), { or: [{ id: { in: theirs.ids } }, PUBLIC_PAGE_CONSTRAINT] }],
   }

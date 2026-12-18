@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  boardMoveProblem,
   contributorProblem,
   contributorSite,
   pageMoveProblem,
@@ -17,8 +18,14 @@ import {
   pagesReadVersionsAccess,
   pagesUpdateAccess,
 } from '@/access/pages'
-import { postsCreateAccess, postsReadAccess, postsUpdateAccess } from '@/access/posts'
-import { schoolListReadAccess, staffReadAccess } from '@/access/post-structure'
+import {
+  postsCreateAccess,
+  postsDeleteAccess,
+  postsReadAccess,
+  postsReadVersionsAccess,
+  postsUpdateAccess,
+} from '@/access/posts'
+import { boardsReadAccess, foldersReadAccess, staffReadAccess } from '@/access/post-structure'
 import { hasTenant, isContributor, tenantIdsFor } from '@/access/predicates'
 import {
   foldersCreateAccess,
@@ -103,7 +110,9 @@ describe('a contributor’s site opens nothing by itself', () => {
     ['posts read', postsReadAccess],
     ['posts create', postsCreateAccess],
     ['posts update', postsUpdateAccess],
-    ['boards and folders', schoolListReadAccess],
+    ['boards', boardsReadAccess],
+    ['folders', foldersReadAccess],
+    ['posts delete', postsDeleteAccess],
     ['tags', staffReadAccess],
     ['file change or delete', resourcesWriteAccess],
     ['file folder create', foldersCreateAccess],
@@ -317,5 +326,94 @@ describe('contributorProblem — what a saved account must be', () => {
     expect(contributorProblem({ name: 'New' }, ok)).toBeNull()
     expect(contributorProblem({ tenants: [] }, ok)?.path).toBe('tenants')
     expect(contributorProblem({ roles: ['contributor'] }, { tenants: [] })?.path).toBe('tenants')
+  })
+})
+
+/** A person with boards and no pages: News (5) and Scores (6), both in folder 50. */
+const poster = (over: Partial<AuthUser> = {}) =>
+  contributor({ pageSections: [], postBoards: [5, { id: 6 }], ...over })
+
+describe('posts, on the boards chosen for them', () => {
+  const theirs = { and: [{ tenant: { in: ['A'] } }, { board: { in: ['5', '6'] } }] }
+
+  it('reads and changes every post on them, as a constraint', async () => {
+    expect(await postsReadAccess(args(poster()))).toEqual(theirs)
+    expect(await postsUpdateAccess(args(poster(), { data: { title: 'x' } }))).toEqual(theirs)
+  })
+
+  it('adds one on them, and on no other board or site', () => {
+    const create = (data: unknown) => postsCreateAccess(args(poster(), { data }))
+    expect(create({ tenant: 'A', board: 5, title: 'x' })).toBe(true)
+    expect(create({ tenant: 'A', board: 7, title: 'x' })).toBe(false)
+    expect(create({ tenant: 'A', title: 'x' })).toBe(false)
+    expect(create({ tenant: 'B', board: 5, title: 'x' })).toBe(false)
+    expect(create({ board: 5, title: 'x' })).toBe(false)
+    // The create form asks with nothing at all before it shows.
+    expect(create(undefined)).toBe(true)
+  })
+
+  it('deletes only what was never live', () => {
+    expect(postsDeleteAccess(args(poster()))).toEqual({
+      and: [theirs, { publishedDate: { exists: false } }, { _status: { not_equals: 'published' } }],
+    })
+  })
+
+  it('never publishes, schedules or reads history', () => {
+    for (const data of [
+      { tenant: 'A', board: 5, _status: 'published' },
+      { tenant: 'A', board: 5, publishAt: '2027-01-01T00:00:00.000Z' },
+    ]) {
+      expect(postsCreateAccess(args(poster(), { data }))).toBe(false)
+      expect(postsUpdateAccess(args(poster(), { data }))).toBe(false)
+    }
+    expect(postsReadVersionsAccess(args(poster()))).toBe(false)
+  })
+
+  it.each([
+    ['two sites', { tenants: [{ tenant: 'A' }, { tenant: 'B' }] }],
+    ['a second role', { roles: ['contributor' as const, 'school-manager' as const] }],
+    ['no boards', { postBoards: [] }],
+  ])('%s: none', async (_name, over) => {
+    expect(await postsReadAccess(args(poster(over)))).toBe(false)
+    expect(await postsCreateAccess(args(poster(over)))).toBe(false)
+    expect(await boardsReadAccess(args(poster(over)))).toBe(false)
+  })
+
+  it('sees those boards and the folders they are in, and the tags', async () => {
+    expect(boardsReadAccess(args(poster()))).toEqual({
+      and: [{ tenant: { in: ['A'] } }, { id: { in: ['5', '6'] } }],
+    })
+    const req = {
+      user: poster(),
+      payload: { find: async () => ({ docs: [{ folder: 50 }, { folder: { id: 50 } }] }) },
+    }
+    expect(await foldersReadAccess({ req } as never)).toEqual({
+      and: [{ tenant: { in: ['A'] } }, { id: { in: ['50'] } }],
+    })
+    expect(staffReadAccess(args(poster()))).toBe(true)
+  })
+
+  it('opens no page to change, only their site’s public ones to link to', async () => {
+    expect(await pagesReadAccess(args(poster()))).toEqual({
+      and: [
+        { tenant: { in: ['A'] } },
+        { and: [{ _status: { equals: 'published' } }, { visibility: { equals: 'public' } }] },
+      ],
+    })
+    expect(await pagesUpdateAccess(args(poster(), { data: {} }))).toBe(false)
+  })
+
+  it('uses and adds files', async () => {
+    expect(await resourcesReadAccess(args(poster()))).toEqual({ tenant: { in: ['A'] } })
+    expect(await resourcesCreateAccess(args(poster(), { data: { tenant: 'A' } }))).toBe(true)
+  })
+
+  it('a post stays on their boards: where it is stored, where it is, and where it goes', () => {
+    const boards = ['5', '6']
+    expect(boardMoveProblem({ boards, held: ['5', '5'], to: '6' })).toBeNull()
+    expect(boardMoveProblem({ boards, held: [], to: '5' })).toBeNull()
+    expect(boardMoveProblem({ boards, held: ['5'], to: '7' })).toMatch(/boards you post on/)
+    expect(boardMoveProblem({ boards, held: ['7', '5'], to: '5' })).toMatch(/boards you post on/)
+    expect(boardMoveProblem({ boards, held: [], to: null })).toMatch(/boards you post on/)
   })
 })

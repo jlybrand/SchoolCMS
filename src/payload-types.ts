@@ -247,6 +247,7 @@ export interface User {
    */
   autoApprove?: 'posts.routine'[] | null;
   pageSections?: (number | Page)[] | null;
+  postBoards?: (number | PostBoard)[] | null;
   /**
    * Every district admin keeps the same rights either way. If nobody has this on, every district admin is emailed, so the approval queue is never silent.
    */
@@ -2636,6 +2637,7 @@ export interface UsersSelect<T extends boolean = true> {
   roles?: T;
   autoApprove?: T;
   pageSections?: T;
+  postBoards?: T;
   receivesAlerts?: T;
   isBreakGlass?: T;
   lastLoginAt?: T;

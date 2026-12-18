@@ -1,7 +1,15 @@
 import type { Access, Where } from 'payload'
 
 import { canPublish } from './pages'
-import { isDistrictAdmin, isSystemSync, tenantIdOf, tenantIdsFor } from './predicates'
+import { contributorBoards, onTheirBoards } from './contributor'
+import {
+  isContributor,
+  isDistrictAdmin,
+  isSystemSync,
+  relationshipIdOf,
+  tenantIdOf,
+  tenantIdsFor,
+} from './predicates'
 import type { AuthUser } from './types'
 
 /**
@@ -26,7 +34,12 @@ import type { AuthUser } from './types'
 
 const userOf = (req: { user?: unknown }): AuthUser | null => (req?.user as AuthUser) ?? null
 
-type IncomingData = { tenant?: unknown; _status?: unknown; publishAt?: unknown } | null
+type IncomingData = {
+  tenant?: unknown
+  board?: unknown
+  _status?: unknown
+  publishAt?: unknown
+} | null
 
 const dataOf = (args: { data?: unknown }): IncomingData => (args?.data as IncomingData) ?? null
 
@@ -51,6 +64,8 @@ export const postsReadAccess: Access = ({ req }) => {
   if (!user) return PUBLIC_POST_CONSTRAINT
   if (isDistrictAdmin(user)) return true
   if (isSystemSync(user)) return false
+  // A contributor: the posts on their boards (Jason, 2026-12-18; `contributor.ts`).
+  if (isContributor(user)) return onTheirBoards(user)
 
   const tenantIds = tenantIdsFor(user)
   if (tenantIds.length === 0) return false
@@ -67,6 +82,18 @@ export const postsCreateAccess: Access = ({ req, data }) => {
   if (isPublishingWrite(incoming) && !canPublish(user)) return false
 
   if (isDistrictAdmin(user)) return true
+
+  if (isContributor(user)) {
+    const theirs = contributorBoards(user)
+    if (theirs === null) return false
+    if (isPermissionProbe(incoming)) return true
+    const board = relationshipIdOf(incoming?.board as never)
+    return (
+      tenantIdOf(incoming?.tenant as never) === theirs.site &&
+      board !== null &&
+      theirs.boards.includes(board)
+    )
+  }
 
   const allowed = tenantIdsFor(user)
   if (allowed.length === 0) return false
@@ -95,6 +122,7 @@ export const postsUpdateAccess: Access = ({ req, data }) => {
   if (isPublishingWrite(dataOf({ data })) && !canPublish(user)) return false
 
   if (isDistrictAdmin(user)) return true
+  if (isContributor(user)) return onTheirBoards(user)
 
   const tenantIds = tenantIdsFor(user)
   if (tenantIds.length === 0) return false
@@ -122,14 +150,13 @@ export const postsDeleteAccess: Access = ({ req }) => {
   if (isSystemSync(user)) return false
 
   const tenantIds = tenantIdsFor(user)
-  if (tenantIds.length === 0) return false
+  const own: false | Where = isContributor(user)
+    ? onTheirBoards(user)
+    : tenantIds.length > 0 && { tenant: { in: tenantIds } }
+  if (own === false) return false
 
   return {
-    and: [
-      { tenant: { in: tenantIds } },
-      { publishedDate: { exists: false } },
-      { _status: { not_equals: 'published' } },
-    ],
+    and: [own, { publishedDate: { exists: false } }, { _status: { not_equals: 'published' } }],
   }
 }
 

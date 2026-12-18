@@ -1044,9 +1044,25 @@ home screen, are a later PR: until then `pageSections` is off the user form.
 | `contributorPageGate` (`src/collections/hooks/contributor-pages.ts`)  | On every save: the page is theirs, on their site, and not moved out. A chosen page itself does not move                                                    |
 | `resourcesReadAccess`, `resourcesCreateAccess`, `foldersCreateAccess` | Their site's files to use, and new ones to add. No change, replacement or removal, and no folders                                                          |
 | `sendsForApproval`, `resolveReview`, `schoolLayoutGate`               | As a school manager: one button, the district's queue, the simple components                                                                               |
-| `contributorProblem`, `sectionsAreThisSites`                          | The account: exactly one site, no other role, and pages of that site                                                                                       |
+| `contributorProblem`, `contributorPicksAreThisSites`                  | The account: exactly one site, no other role, and pages and boards of that site                                                                            |
 
-Deleting a chosen page removes it from the account. A contributor with nothing chosen reaches no page and no file.
+### Posting on chosen boards
+
+`users.postBoards`: the boards a contributor posts on, instead of pages or as well. Off the user form, as
+`pageSections`.
+
+| Piece                                                                                       | What it does                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onTheirBoards`, `contributorBoards` (`src/access/contributor.ts`)                          | The posts on their boards, as a constraint, for `src/access/posts.ts`: read and change any of them, add one, delete one that was never live                                                           |
+| `contributorPostGate` (`src/collections/hooks/contributor-posts.ts`)                        | On every save: the post is on their boards as stored, in its newest draft, and after the save. A draft moving a live post onto their board does not make it theirs                                    |
+| `boardsReadAccess`, `foldersReadAccess`, `staffReadAccess` (`src/access/post-structure.ts`) | Their boards, the folders those are in, and the tag list                                                                                                                                              |
+| `pagesReadAccess`                                                                           | With boards and no pages: their site's public pages, to link to                                                                                                                                       |
+| `contributorPicks` (`src/lib/contributor-picks.ts`)                                         | Payload checks every picked record as the person saving. For a contributor it is looked up as the platform, so a page holding the district's calendar card, or under an unpublished page, still saves |
+
+The `posts.routine` grant is for school managers only; a contributor's posts always go to the queue.
+
+Deleting a chosen page or board removes it from the account. A contributor with nothing chosen reaches no page, post
+or file.
 
 Tests: `tests/unit/access/contributor.test.ts`, `tests/integration/contributors.test.ts` (which also fails
 when a collection is added and not decided there).

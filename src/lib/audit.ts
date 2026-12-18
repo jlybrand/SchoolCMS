@@ -203,8 +203,8 @@ const schoolIds = (value: unknown): string[] =>
         .sort()
     : []
 
-/** A contributor's pages (Jason, 2026-12-18), in any order. */
-const pageIds = (value: unknown): string[] =>
+/** A contributor's pages or boards (Jason, 2026-12-18), in any order. */
+const refIds = (value: unknown): string[] =>
   Array.isArray(value)
     ? value
         .map((ref) => relationshipIdOf(ref as never))
@@ -250,8 +250,10 @@ const forUser = (input: AuditInput): AuditEntry[] => {
     changes.push(`Alert emails: ${alerts(before.receivesAlerts)} → ${alerts(doc.receivesAlerts)}`)
   }
   if (text(before.email) !== text(doc.email)) changes.push('Email address changed')
-  if (!same(pageIds(before.pageSections), pageIds(doc.pageSections)))
+  if (!same(refIds(before.pageSections), refIds(doc.pageSections)))
     changes.push('Pages they look after changed')
+  if (!same(refIds(before.postBoards), refIds(doc.postBoards)))
+    changes.push('Boards they post on changed')
 
   const entries: AuditEntry[] = []
   if (changes.length > 0) {

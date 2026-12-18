@@ -40,6 +40,7 @@ import { PostBoards } from './collections/PostBoards'
 import { PostFolders } from './collections/PostFolders'
 import { Posts } from './collections/Posts'
 import { crossTenantRelationships } from './lib/cross-tenant-relationships'
+import { contributorPicks } from './lib/contributor-picks'
 import { deferSectionValidation } from './lib/defer-section-validation'
 import { withoutGlobalViewRedirect, withoutTenantSelector } from './lib/global-view-redirect'
 import { PostTags } from './collections/PostTags'
@@ -398,6 +399,8 @@ export default buildConfig({
      * news feed's boards — back its own filter. See src/lib/cross-tenant-relationships.ts.
      */
     crossTenantRelationships,
+    /** A contributor's save is not refused for a record they cannot see — src/lib/contributor-picks.ts. */
+    contributorPicks,
     /**
      * After the plugins too: a page's sections are checked on Publish and Send for approval,
      * not as they are added and autosaved (Jason, 2026-11-19). See

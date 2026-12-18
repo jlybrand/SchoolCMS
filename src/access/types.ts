@@ -32,4 +32,6 @@ export type AuthUser = {
   autoApprove?: unknown[] | null
   /** A contributor's chosen pages. `unknown` items: read only through `pageSectionIds`. */
   pageSections?: unknown[] | null
+  /** The boards a contributor posts on. Read only through `postBoardIds`. */
+  postBoards?: unknown[] | null
 }

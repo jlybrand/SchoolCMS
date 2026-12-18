@@ -532,3 +532,256 @@ describe('the account', () => {
     expect(await readsNothing(() => payload.find({ collection: 'pages', ...as(after) }))).toBe(true)
   })
 })
+
+describe('a page holding what they cannot see', () => {
+  it('saves and sends: the district’s card with a calendar, under a page not published yet', async () => {
+    const site = f.districtTenant
+    await page('offices', null, 'draft', site)
+    const calendar = await mainCalendarFor(payload, site)
+    const board = await payload.create({
+      collection: 'pages',
+      data: {
+        tenant: site,
+        title: 'Trustees',
+        slug: 'trustees',
+        parent: p.offices!,
+        visibility: 'public',
+        layout: [{ blockType: 'boardCard', calendar }],
+        _status: 'published',
+      } as never,
+      user: f.districtAdmin,
+      overrideAccess: true,
+    })
+    const clerk = await account('clerk@test.local', {
+      tenants: [{ tenant: site }],
+      pageSections: [board.id],
+    })
+    const save = (data: object) =>
+      payload.update({
+        collection: 'pages',
+        id: board.id,
+        data: data as never,
+        draft: true,
+        ...as(clerk),
+      })
+    const sent = await save({ title: 'Our trustees', reviewState: 'submitted' })
+    expect(sent.reviewState).toBe('submitted')
+    // The card itself stays the district's.
+    const [card] = sent.layout as { id?: string; calendar?: unknown }[]
+    expect(await refused(() => save({ layout: [{ ...card, calendar: null }] }))).toBe(true)
+  })
+})
+
+describe('posts, on the boards chosen for them', () => {
+  let poster: TypedUser
+  let scores: number
+  const q: Record<string, number> = {}
+
+  const post = async (key: string, board: number, status: 'draft' | 'published' = 'draft') =>
+    (q[key] = (
+      await payload.create({
+        collection: 'posts',
+        data: {
+          tenant: board === f.boardB ? f.tenantB : f.tenantA,
+          board,
+          title: key,
+          slug: key,
+          body: words(key),
+          visibility: 'public',
+          _status: status,
+        } as never,
+        user: f.districtAdmin,
+        overrideAccess: true,
+      })
+    ).id as number)
+  const words = (text: string) =>
+    ({
+      root: {
+        type: 'root',
+        children: [{ type: 'paragraph', children: [{ type: 'text', text }] }],
+      },
+    }) as never
+  const save = (key: string, data: object, user = poster) =>
+    payload.update({
+      collection: 'posts',
+      id: q[key]!,
+      data: data as never,
+      draft: true,
+      ...as(user),
+    })
+  const add = (data: object, user = poster) =>
+    payload.create({
+      collection: 'posts',
+      data: {
+        tenant: f.tenantA,
+        title: 'Added',
+        body: words('Added'),
+        visibility: 'public',
+        ...data,
+      } as never,
+      draft: true,
+      ...as(user),
+    })
+
+  beforeAll(async () => {
+    const news = await payload.findByID({
+      collection: 'post-boards',
+      id: f.boardA,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const other = await payload.create({
+      collection: 'post-folders',
+      data: { tenant: f.tenantA, name: 'Athletics' },
+      overrideAccess: true,
+    })
+    scores = (
+      await payload.create({
+        collection: 'post-boards',
+        data: { tenant: f.tenantA, folder: other.id, name: 'Scores' },
+        overrideAccess: true,
+      })
+    ).id as number
+    await post('news-draft', f.boardA)
+    await post('news-live', f.boardA, 'published')
+    await post('scores-draft', scores)
+    await post('scores-live', scores, 'published')
+    poster = await account('poster@test.local', { postBoards: [f.boardA] })
+    expect(news.folder).not.toBe(other.id)
+  })
+
+  it('sees the posts on their board in any state, and no other post', async () => {
+    for (const draft of [false, true]) {
+      const { docs } = await payload.find({
+        collection: 'posts',
+        pagination: false,
+        depth: 0,
+        draft,
+        ...as(poster),
+      })
+      expect(docs.map((d) => d.id)).toEqual(
+        expect.arrayContaining([q['news-draft'], q['news-live']]),
+      )
+      expect(docs.every((d) => d.board === f.boardA)).toBe(true)
+    }
+  })
+
+  it('sees that board and its folder only, and no calendar or event', async () => {
+    const list = async (collection: 'post-boards' | 'post-folders') =>
+      (await payload.find({ collection, depth: 0, ...as(poster) })).docs
+    expect((await list('post-boards')).map((b) => b.id)).toEqual([f.boardA])
+    expect((await list('post-folders')).map((d) => (d as { name: string }).name)).toEqual([
+      'School A',
+    ])
+    for (const collection of ['calendars', 'events', 'navigation', 'settings'] as const)
+      expect(await readsNothing(() => payload.find({ collection, ...as(poster) }))).toBe(true)
+  })
+
+  it('adds one and sends it', async () => {
+    const made = await add({ board: f.boardA })
+    const sent = await payload.update({
+      collection: 'posts',
+      id: made.id,
+      data: { reviewState: 'submitted' },
+      draft: true,
+      ...as(poster),
+    })
+    expect(sent.reviewState).toBe('submitted')
+    expect(sent._status).toBe('draft')
+  })
+
+  it('changes one somebody else wrote there', async () => {
+    expect((await save('news-live', { title: 'Changed' })).title).toBe('Changed')
+  })
+
+  it('reaches no other board: to add, change, or move a post to', async () => {
+    expect(await refused(() => add({ board: scores }))).toBe(true)
+    expect(await refused(() => add({ board: f.boardB }))).toBe(true)
+    expect(await refused(() => add({ board: f.boardB, tenant: f.tenantB }))).toBe(true)
+    expect(await refused(() => add({}))).toBe(true)
+    expect(await refused(() => save('scores-draft', { title: 'HIJACKED' }))).toBe(true)
+    expect(await refused(() => save('scores-draft', { board: f.boardA }))).toBe(true)
+    expect(await refused(() => save('news-draft', { board: scores }))).toBe(true)
+  })
+
+  it('not by a draft that moves a live post onto their board', async () => {
+    await save('scores-live', { board: f.boardA }, f.managerA)
+    expect(await refused(() => save('scores-live', { title: 'HIJACKED' }))).toBe(true)
+  })
+
+  it('cannot copy a post they cannot see onto their board', async () => {
+    const copy = () =>
+      payload.duplicate({
+        collection: 'posts',
+        id: q['scores-draft']!,
+        data: { tenant: f.tenantA, board: f.boardA } as never,
+        ...as(poster),
+      })
+    expect(await refused(copy)).toBe(true)
+  })
+
+  it('never publishes or schedules, and a share it asks for is not kept', async () => {
+    const live = (data: object) =>
+      payload.update({
+        collection: 'posts',
+        id: q['news-draft']!,
+        data: data as never,
+        ...as(poster),
+      })
+    expect(await refused(() => live({ _status: 'published' }))).toBe(true)
+    expect(await refused(() => live({ publishAt: '2030-01-01T00:00:00.000Z' }))).toBe(true)
+    await save('news-draft', { syndication: { scope: 'district-wide' } }).catch(() => null)
+    const after = await payload.findByID({
+      collection: 'posts',
+      id: q['news-draft']!,
+      draft: true,
+      overrideAccess: true,
+    })
+    expect(after.syndication?.scope).not.toBe('district-wide')
+    expect(after._status).toBe('draft')
+  })
+
+  it('deletes one that was never live, and no other', async () => {
+    const drop = (key: string) =>
+      payload.delete({ collection: 'posts', id: q[key]!, ...as(poster) })
+    await post('news-mistake', f.boardA)
+    await drop('news-mistake')
+    expect(await refused(() => drop('news-live'))).toBe(true)
+    expect(await refused(() => drop('scores-draft'))).toBe(true)
+  })
+
+  it('opens no page to change, and sees the public ones only', async () => {
+    const { docs } = await payload.find({
+      collection: 'pages',
+      pagination: false,
+      depth: 0,
+      ...as(poster),
+    })
+    expect(docs.length).toBeGreaterThan(0)
+    expect(docs.every((d) => d._status === 'published' && d.visibility === 'public')).toBe(true)
+    expect(docs.every((d) => d.tenant === f.tenantA)).toBe(true)
+    expect(
+      await refused(() =>
+        payload.update({
+          collection: 'pages',
+          id: docs[0]!.id,
+          data: { title: 'HIJACKED' },
+          draft: true,
+          ...as(poster),
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('makes, renames and removes no board', async () => {
+    const board = { collection: 'post-boards', ...as(poster) } as const
+    expect(
+      await refused(() => payload.update({ ...board, id: f.boardA, data: { name: 'Mine' } })),
+    ).toBe(true)
+    expect(await refused(() => payload.delete({ ...board, id: f.boardA }))).toBe(true)
+  })
+
+  it('is refused another site’s board on the account', async () => {
+    expect(await refused(() => account('c8@test.local', { postBoards: [f.boardB] }))).toBe(true)
+  })
+})
