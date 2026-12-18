@@ -16,7 +16,7 @@ import { ROLES, type AuthUser } from '@/access/types'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { missingSchool } from '@/access/user-school'
 import { contributorProblem } from '@/access/contributor'
-import { sectionsAreThisSites } from '@/collections/hooks/contributor-account'
+import { contributorPicksAreThisSites } from '@/collections/hooks/contributor-account'
 
 /**
  * `users` — Payload auth collection (`03` §2).
@@ -117,7 +117,7 @@ export const Users: CollectionConfig = {
         if (problem) throw new ValidationError({ errors: [problem] })
         return data
       },
-      sectionsAreThisSites,
+      contributorPicksAreThisSites,
     ],
     /**
      * User and grant changes (`09` §6, `04` §4.3), and every sign-in. Only permission-bearing
@@ -222,6 +222,15 @@ export const Users: CollectionConfig = {
       name: 'pageSections',
       type: 'relationship',
       relationTo: 'pages',
+      hasMany: true,
+      access: { update: districtOnlyField },
+      admin: { hidden: true },
+    },
+    {
+      /** The boards a CONTRIBUTOR posts on (Jason, 2026-12-18). As `pageSections`, off the form for now. */
+      name: 'postBoards',
+      type: 'relationship',
+      relationTo: 'post-boards',
       hasMany: true,
       access: { update: districtOnlyField },
       admin: { hidden: true },

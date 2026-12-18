@@ -52,6 +52,7 @@ Payload auth collection, backed by Entra ID (`02` §7).
   their old school. `tenants` is the only school assignment.
 - **`pageSections`** (Jason, 2026-12-18) — the pages a `contributor` looks after, each with everything
   under it. Read by `src/access/contributor.ts`; district-only to change, and audited (§6.1).
+- **`postBoards`** (Jason, 2026-12-18) — the boards a `contributor` posts on. As `pageSections`.
 - **`autoApprove`** — array of granted scopes (`posts.routine`; `events.schedule` removed 2026-11-11 — events skip approval), **empty
   by default**. Set only by a `district-admin`, per user, deliberately (`04` §4.3). Never
   defaulted by role, tenant, or collection. Changes to this field are audited.
@@ -487,7 +488,7 @@ merely reflects it.
 | ----------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `district-admin`  | All tenants        | Everything: composed pages, blocks, syndication, alerts, theme, navigation, approvals, user/tenant assignment, translation verification.                                                                                                                    |
 | `school-manager`  | Assigned tenant(s) | Create and edit fixed-type pages, posts, events; upload media and documents in their tenant. **Cannot publish** — changes are submitted for approval (`04` §5). Cannot touch theme, navigation, syndication, alerts, blocks, or staff data. |
-| `contributor`     | Chosen pages of one tenant | _(Jason, 2026-12-18)_ Edit the pages chosen for them and everything under them, and add pages there; use their site's files and add new ones. **Cannot publish** — through approval, as a school manager. Nothing else on the site: no posts, events, menus or settings (`src/access/contributor.ts`). |
+| `contributor`     | Chosen pages and boards of one tenant | _(Jason, 2026-12-18)_ Edit the pages chosen for them and everything under them, and add pages there; write posts on the boards chosen for them; use their site's files and add new ones. **Cannot publish** — through approval, as a school manager. Nothing else on the site: no other posts, no events, menus or settings (`src/access/contributor.ts`). |
 | `system-sync`     | None (not tenant-scoped) | Non-human actor for the CSI sync. May **only** create and update `people` and school groups, writing CSI's fields; never a sort name or a sub-group, never a delete, no other collection (`11` §8). |
 | _(public)_        | Resolved tenant    | Read published, public-visibility content plus content syndicated to that tenant. Nothing else.                                                                                                                                                             |
 | _(staff session)_ | Resolved tenant    | As public, plus `visibility: staff` pages and documents (`01` §4).                                                                                                                                                                                          |

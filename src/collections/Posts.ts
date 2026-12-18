@@ -41,6 +41,7 @@ import {
   uniquePostSlug,
 } from '@/collections/hooks/post-hooks'
 import { postDatesHook } from '@/collections/hooks/scheduled-dates'
+import { contributorPostGate } from '@/collections/hooks/contributor-posts'
 import { publishGate } from '@/collections/hooks/publish-gate'
 import { applyReviewState } from '@/collections/hooks/review-state'
 import { SYNDICATION_SCOPES } from '@/content/syndication'
@@ -193,6 +194,7 @@ export const Posts: CollectionConfig = {
     beforeChange: [
       postDatesHook,
       publishGate,
+      contributorPostGate,
       postNeedsWordsHook,
       stampPublishedDateHook,
       applyReviewState,

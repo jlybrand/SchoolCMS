@@ -7,13 +7,14 @@ import type { AuthUser } from './types'
 
 /**
  * CONTRIBUTORS (Jason, 2026-12-18): a person who looks after chosen pages of one site — Counseling,
- * Finance — and everything under them, pages added later included. They edit and add pages there and
- * send them for approval; they never publish, delete, or move a page out.
+ * Finance — and everything under them, pages added later included; or posts on chosen boards of it; or
+ * both. They send what they change for approval and never publish it.
  *
  * CLOSED BY DEFAULT. For a school manager, being assigned to a site is what opens its events, posts
  * and files. `tenantIdsFor` answers with no site at all for a contributor, so every rule that asks it
  * refuses them, and so will any rule written later. What a contributor MAY do is only what asks this
- * file: their pages (`pages.ts`), and adding files (`resources.ts`).
+ * file: their pages (`pages.ts`), the posts on their boards (`posts.ts`,
+ * `post-structure.ts`), and adding files (`resources.ts`).
  *
  * "Under" is the tree as the site has it: the stored parent, not one in an unapproved draft. So a
  * draft can never bring a page into, or out of, anyone's section.
@@ -21,11 +22,17 @@ import type { AuthUser } from './types'
 
 type TreeRow = { id: string | number; slug?: unknown; parent?: unknown }
 
+const idsOf = (refs: unknown): string[] =>
+  (Array.isArray(refs) ? refs : [])
+    .map((ref) => relationshipIdOf(ref as never))
+    .filter((id): id is string => id !== null)
+
 /** The pages chosen for them, as ids. */
-export const pageSectionIds = (user: AuthUser | null | undefined): string[] => {
-  const rows = Array.isArray(user?.pageSections) ? user.pageSections : []
-  return rows.map((ref) => relationshipIdOf(ref as never)).filter((id): id is string => id !== null)
-}
+export const pageSectionIds = (user: AuthUser | null | undefined): string[] =>
+  idsOf(user?.pageSections)
+
+/** The boards chosen for them, as ids. */
+export const postBoardIds = (user: AuthUser | null | undefined): string[] => idsOf(user?.postBoards)
 
 /** A contributor's site: the one they are assigned. None or several is none (Jason: one site each). */
 export const contributorSite = (user: AuthUser | null | undefined): string | null => {
@@ -92,7 +99,42 @@ export const contributorPages = async (
 
 /** Their site's files, for a contributor with anything to put one on. */
 export const contributorFileSite = (user: AuthUser | null | undefined): string | null =>
-  pageSectionIds(user).length === 0 ? null : contributorSite(user)
+  pageSectionIds(user).length + postBoardIds(user).length === 0 ? null : contributorSite(user)
+
+/**
+ * The boards a contributor posts on, or null when there are none. A board of another site, whatever is
+ * stored, matches nothing: every rule names the site beside it.
+ */
+export const contributorBoards = (
+  user: AuthUser | null | undefined,
+): { site: string; boards: string[] } | null => {
+  const site = contributorSite(user)
+  const boards = postBoardIds(user)
+  return site === null || boards.length === 0 ? null : { site, boards }
+}
+
+/** The posts on their boards, as a constraint. */
+export const onTheirBoards = (user: AuthUser | null | undefined): false | Where => {
+  const theirs = contributorBoards(user)
+  return theirs === null ? false : { and: [onSite(theirs.site), { board: { in: theirs.boards } }] }
+}
+
+/**
+ * Whether a contributor's save keeps a post on their boards; what to say when it does not. `held` is
+ * every board the post is on already: as stored, and in its newest draft.
+ */
+export const boardMoveProblem = ({
+  boards,
+  held,
+  to,
+}: {
+  boards: readonly string[]
+  held: readonly (string | null)[]
+  to: string | null
+}): string | null =>
+  [...held, to].every((board) => board !== null && boards.includes(board))
+    ? null
+    : 'Choose one of the boards you post on.'
 
 export const onSite = (site: string): Where => ({ tenant: { in: [site] } })
 

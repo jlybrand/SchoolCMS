@@ -2,7 +2,7 @@ import type { CollectionAfterChangeHook, CollectionConfig } from 'payload'
 import { refuseDeletingFolderWithBoards } from '@/collections/hooks/board-delete'
 
 import type { AuthUser } from '@/access/types'
-import { schoolListReadAccess } from '@/access/post-structure'
+import { foldersReadAccess } from '@/access/post-structure'
 import { isDistrictAdmin } from '@/access/predicates'
 import { districtOnly } from '@/access/tenant-scoped'
 import { boardTitle } from '@/collections/hooks/post-hooks'
@@ -57,7 +57,7 @@ export const PostFolders: CollectionConfig = {
     },
   },
   access: {
-    read: schoolListReadAccess,
+    read: foldersReadAccess,
     create: districtOnly,
     update: districtOnly,
     delete: districtOnly,
