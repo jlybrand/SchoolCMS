@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 
 import type { AuthUser } from '@/access/types'
+import { inPayloadFrame } from '@/admin/frame'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
 import { NewEventForm } from './NewEventForm'
@@ -19,7 +20,8 @@ import styles from './SchoolPlane.module.css'
  *
  * School plane only; the district adds events through Payload's own form.
  */
-export const NewEventView = async ({ initPageResult }: AdminViewServerProps) => {
+export const NewEventView = async (props: AdminViewServerProps) => {
+  const { initPageResult } = props
   const { req } = initPageResult
   if (!sendsForApproval(req.user as AuthUser | null)) redirect('/admin/collections/events/create')
 
@@ -28,7 +30,8 @@ export const NewEventView = async ({ initPageResult }: AdminViewServerProps) => 
     listImportedCalendars(req),
   ])
 
-  return (
+  return inPayloadFrame(
+    props,
     <Gutter>
       <div className={styles.view} id="new-event">
         <p className={styles.back}>
@@ -37,6 +40,6 @@ export const NewEventView = async ({ initPageResult }: AdminViewServerProps) => 
         <h1 className={styles.title}>Add an event</h1>
         <NewEventForm calendars={calendars} imported={imported} />
       </div>
-    </Gutter>
+    </Gutter>,
   )
 }

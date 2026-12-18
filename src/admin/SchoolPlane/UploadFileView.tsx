@@ -3,8 +3,10 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 
+import { contributorFileSite } from '@/access/contributor'
 import { isDistrictAdmin, isSchoolManager } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
+import { inPayloadFrame } from '@/admin/frame'
 import { LIBRARY_PATH } from '@/admin/Resources/file-library'
 import { librarySites } from '@/admin/Resources/library-data'
 
@@ -26,10 +28,13 @@ const one = (value: string | string[] | undefined): string | null => {
  * `?site=` and `?folder=` start it on a site and folder. No approval: a file isn't on the site
  * until an approved page uses it.
  */
-export const UploadFileView = async ({ initPageResult, searchParams }: AdminViewServerProps) => {
+export const UploadFileView = async (props: AdminViewServerProps) => {
+  const { initPageResult, searchParams } = props
   const { req } = initPageResult
   const user = req.user as AuthUser | null
-  if (!isDistrictAdmin(user) && !isSchoolManager(user)) redirect('/admin')
+  // A contributor adds files and has no file library to go back to (Jason, 2026-12-18).
+  const contributor = contributorFileSite(user) !== null
+  if (!isDistrictAdmin(user) && !isSchoolManager(user) && !contributor) redirect('/admin')
 
   const [{ sites, district }, folders] = await Promise.all([
     librarySites(req, null),
@@ -38,19 +43,24 @@ export const UploadFileView = async ({ initPageResult, searchParams }: AdminView
   const site = one(searchParams?.site)
   const folder = one(searchParams?.folder)
 
-  return (
+  return inPayloadFrame(
+    props,
     <Gutter>
       <div className={styles.view} id="upload-file">
         <p className={styles.back}>
-          <Link href={LIBRARY_PATH}>Back to the file library</Link>
+          {contributor ? (
+            <Link href="/admin">Back to start</Link>
+          ) : (
+            <Link href={LIBRARY_PATH}>Back to the file library</Link>
+          )}
         </p>
         <h1 className={styles.title}>Upload a file</h1>
         <p className={styles.intro}>
-          An image or a document for {district ? 'a' : 'your school’s'} website. Video goes on
-          YouTube.
+          An image or a document for {district ? 'a' : contributor ? 'the' : 'your school’s'}{' '}
+          website. Video goes on YouTube.
         </p>
         <UploadFileForm folders={folders} schools={sites} startFolder={folder} startSite={site} />
       </div>
-    </Gutter>
+    </Gutter>,
   )
 }

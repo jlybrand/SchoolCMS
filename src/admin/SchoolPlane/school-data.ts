@@ -1,7 +1,8 @@
 import type { Payload, PayloadRequest } from 'payload'
 
 import { thumbnailSrc } from '@/admin/Announcements/announcements'
-import { isDistrictAdmin, relationshipIdOf, tenantIdsFor } from '@/access/predicates'
+import { contributorPages, contributorSite } from '@/access/contributor'
+import { isContributor, isDistrictAdmin, relationshipIdOf, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { sicMeetings } from '@/collections/sic-papers'
 import { feedNote } from '@/lib/feed-source'
@@ -65,8 +66,11 @@ const toRow = (
   linked: doc.linkMode === 'redirect' || doc.linkMode === 'reuse',
 })
 
-/** Every page the user may edit, by title. */
+/** Every page the user may edit, by title. A contributor reads more than they edit: theirs only. */
 export const listSchoolPages = async (req: PayloadRequest): Promise<SchoolPageRow[]> => {
+  const user = req.user as AuthUser | null
+  const theirs = isContributor(user) ? ((await contributorPages(req, user))?.ids ?? []) : null
+  if (theirs?.length === 0) return []
   const result = await req.payload.find({
     collection: 'pages',
     req,
@@ -76,6 +80,7 @@ export const listSchoolPages = async (req: PayloadRequest): Promise<SchoolPageRo
     depth: 0,
     limit: 200,
     sort: 'title',
+    ...(theirs === null ? {} : { where: { id: { in: theirs } } }),
     select: { title: true, reviewState: true, updatedAt: true, linkMode: true },
   })
   return result.docs.map((doc) => toRow(doc as unknown as Record<string, unknown>))
@@ -91,7 +96,16 @@ export const listSchoolPages = async (req: PayloadRequest): Promise<SchoolPageRo
  * holds who sent what, and reading it here is still to come. Until then this lists what is
  * still waiting.
  */
-export const listMySubmissions = async (req: PayloadRequest): Promise<SchoolPageRow[]> => {
+export const listMySubmissions = async (
+  req: PayloadRequest,
+  /** Where to look: only where the user may read, since a refused read throws. */
+  collections: readonly ('pages' | 'posts' | SchoolFormCollection)[] = [
+    'pages',
+    'posts',
+    // The school task forms' records (Jason, 2026-12-11).
+    ...SCHOOL_FORMS.map(({ collection }) => collection),
+  ],
+): Promise<SchoolPageRow[]> => {
   if (!req.user) return []
   const mine = async (collection: 'pages' | 'posts' | SchoolFormCollection) => {
     const result = await req.payload.find({
@@ -119,16 +133,15 @@ export const listMySubmissions = async (req: PayloadRequest): Promise<SchoolPage
     })
     return result.docs.map((doc) => toRow(doc as unknown as Record<string, unknown>, collection))
   }
-  const rows = [...(await mine('pages')), ...(await mine('posts'))]
-  // The school task forms' records (Jason, 2026-12-11).
-  for (const { collection } of SCHOOL_FORMS) rows.push(...(await mine(collection)))
+  const rows: SchoolPageRow[] = []
+  for (const collection of collections) rows.push(...(await mine(collection)))
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20)
 }
 
 export type SchoolOption = { id: number | string; name: string }
 
 /**
- * The schools a user is assigned to, with their names — for the new-page form, and for the
+ * The schools a user is assigned to — or a contributor's one site — with their names — for the new-page form, and for the
  * school name the menu and account page show in place of a tenant picker. Takes `payload` and
  * the user rather than `req`, because admin slot components are handed those, not a request.
  */
@@ -136,7 +149,8 @@ export const schoolsOf = async (
   payload: Payload,
   user: AuthUser | null | undefined,
 ): Promise<SchoolOption[]> => {
-  const ids = tenantIdsFor(user)
+  const site = contributorSite(user)
+  const ids = site === null ? tenantIdsFor(user) : [site]
   if (ids.length === 0) return []
   const result = await payload.find({
     collection: 'tenants',

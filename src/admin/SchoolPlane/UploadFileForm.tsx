@@ -1,7 +1,7 @@
 'use client'
 
 import { useAuth, useConfig } from '@payloadcms/ui'
-import { isDistrictAdmin } from '@/access/predicates'
+import { isContributor, isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
@@ -62,7 +62,8 @@ export const UploadFileForm = ({
   onUploaded?: () => void
 }) => {
   // An SVG is the district's alone (Jason, 2026-12-11); the server says so too.
-  const district = isDistrictAdmin(useAuth().user as AuthUser | null)
+  const user = useAuth().user as AuthUser | null
+  const district = isDistrictAdmin(user)
   const {
     config: {
       routes: { api },
@@ -288,7 +289,8 @@ export const UploadFileForm = ({
                 {f.label}
               </option>
             ))}
-            <option value="new">A new folder…</option>
+            {/* A contributor makes no folders (Jason, 2026-12-18). */}
+            {isContributor(user) ? null : <option value="new">A new folder…</option>}
           </select>
           {folder === 'new' ? (
             <>

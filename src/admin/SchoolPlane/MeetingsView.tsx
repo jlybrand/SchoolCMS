@@ -5,6 +5,7 @@ import type { AdminViewServerProps } from 'payload'
 
 import { isDistrictAdmin, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
+import { inPayloadFrame } from '@/admin/frame'
 import type { MeetingRow } from '@/lib/meetings'
 
 import { MeetingContactForm } from './MeetingContactForm'
@@ -38,7 +39,8 @@ const PAPERS: Record<NonNullable<MeetingRow['papers']>, string> = {
  * A school's are its SIC and PTA meetings (one school per manager — Jason, 2026-11-18). The district
  * gets the same screen for ITS OWN, of the types it added; every school's are in the ordinary list.
  */
-export const MeetingsView = async ({ initPageResult }: AdminViewServerProps) => {
+export const MeetingsView = async (props: AdminViewServerProps) => {
+  const { initPageResult } = props
   const { req } = initPageResult
   const user = req.user as AuthUser | null
   if (!user) redirect('/admin/login')
@@ -62,7 +64,8 @@ export const MeetingsView = async ({ initPageResult }: AdminViewServerProps) => 
       }
   const has = (there: boolean) => (there ? 'Added' : 'Not yet')
 
-  return (
+  return inPayloadFrame(
+    props,
     <Gutter>
       <div className={styles.view} id="meetings">
         <p className={styles.back}>
@@ -144,6 +147,6 @@ export const MeetingsView = async ({ initPageResult }: AdminViewServerProps) => 
           </>
         )}
       </div>
-    </Gutter>
+    </Gutter>,
   )
 }

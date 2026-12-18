@@ -12,7 +12,7 @@ import {
   selfOrDistrictAdmin,
 } from '@/access/tenant-scoped'
 import { isDistrictAdmin } from '@/access/predicates'
-import { ROLES, type AuthUser } from '@/access/types'
+import { ROLE_LABELS, ROLES, type AuthUser } from '@/access/types'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { missingSchool } from '@/access/user-school'
 import { contributorProblem } from '@/access/contributor'
@@ -49,6 +49,12 @@ const notForSchoolManagers = (
   _siblingData: unknown,
   { user }: { user: unknown },
 ): boolean => !sendsForApproval(user as AuthUser | null)
+
+/** The form of a user who is, or is being made, a contributor. */
+const isContributorsForm = (data: unknown): boolean => {
+  const roles = (data as { roles?: unknown } | undefined)?.roles
+  return Array.isArray(roles) && roles.includes('contributor')
+}
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -177,7 +183,7 @@ export const Users: CollectionConfig = {
       hasMany: true,
       required: true,
       defaultValue: [],
-      options: ROLES.map((value) => ({ label: value, value })),
+      options: ROLES.map((value) => ({ label: ROLE_LABELS[value], value })),
       access: { update: districtOnlyField },
       admin: {
         condition: notForSchoolManagers,
@@ -208,32 +214,13 @@ export const Users: CollectionConfig = {
       options: GRANT_SCOPES.map(({ label, value }) => ({ label, value })),
       access: { update: districtOnlyField },
       admin: {
-        condition: notForSchoolManagers,
+        // School managers' only: a contributor's changes always wait for the district.
+        condition: (data, siblingData, context) =>
+          notForSchoolManagers(data, siblingData, context) && !isContributorsForm(data),
         components: { Field: '/admin/Grants/GrantScopesField#GrantScopesField' },
         description:
           'OFF BY DEFAULT. Granted per named person by a district-admin, deliberately, and revocable at any time. Changes are audited and surfaced on the district dashboard.',
       },
-    },
-    {
-      /**
-       * The pages a CONTRIBUTOR looks after, with everything under them (Jason, 2026-12-18). What it
-       * allows is `src/access/contributor.ts`. Off the form until the screen that chooses them lands.
-       */
-      name: 'pageSections',
-      type: 'relationship',
-      relationTo: 'pages',
-      hasMany: true,
-      access: { update: districtOnlyField },
-      admin: { hidden: true },
-    },
-    {
-      /** The boards a CONTRIBUTOR posts on (Jason, 2026-12-18). As `pageSections`, off the form for now. */
-      name: 'postBoards',
-      type: 'relationship',
-      relationTo: 'post-boards',
-      hasMany: true,
-      access: { update: districtOnlyField },
-      admin: { hidden: true },
     },
     {
       /**
@@ -294,6 +281,33 @@ export const Users: CollectionConfig = {
       ...tenantsArrayField({}),
       admin: {
         condition: notForSchoolManagers,
+      },
+    },
+    {
+      /**
+       * The pages a CONTRIBUTOR looks after, with everything under them (Jason, 2026-12-18). What it
+       * allows is `src/access/contributor.ts`. After the site, which its choices come from.
+       */
+      name: 'pageSections',
+      type: 'relationship',
+      relationTo: 'pages',
+      hasMany: true,
+      access: { update: districtOnlyField },
+      admin: {
+        condition: isContributorsForm,
+        components: { Field: '/admin/Contributor/PicksField#PageSectionsField' },
+      },
+    },
+    {
+      /** The boards a CONTRIBUTOR posts on (Jason, 2026-12-18). As `pageSections`. */
+      name: 'postBoards',
+      type: 'relationship',
+      relationTo: 'post-boards',
+      hasMany: true,
+      access: { update: districtOnlyField },
+      admin: {
+        condition: isContributorsForm,
+        components: { Field: '/admin/Contributor/PicksField#PostBoardsField' },
       },
     },
   ],

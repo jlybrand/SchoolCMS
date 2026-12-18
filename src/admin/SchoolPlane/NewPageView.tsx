@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 
 import type { AuthUser } from '@/access/types'
+import { inPayloadFrame } from '@/admin/frame'
+import { contributorParents } from '@/admin/Contributor/contributor-data'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
 import { NewPageForm } from './NewPageForm'
@@ -18,23 +20,28 @@ import styles from './SchoolPlane.module.css'
  * no menu until the district places it. Creating it up front is what lets autosave cover it
  * from the first keystroke on the next screen (`docs/phases/04` §5).
  *
+ * A contributor is also asked where it goes: under one of their pages (Jason, 2026-12-18).
+ *
  * School plane only; the district creates pages through Payload's own form.
  */
-export const NewPageView = async ({ initPageResult }: AdminViewServerProps) => {
+export const NewPageView = async (props: AdminViewServerProps) => {
+  const { initPageResult } = props
   const { req } = initPageResult
   if (!sendsForApproval(req.user as AuthUser | null)) redirect('/admin')
 
-  const schools = await listMySchools(req)
+  const [schools, parents] = await Promise.all([listMySchools(req), contributorParents(req)])
+  if (parents?.length === 0) redirect('/admin')
 
-  return (
+  return inPayloadFrame(
+    props,
     <Gutter>
       <div className={styles.view} id="new-page">
         <p className={styles.back}>
           <Link href="/admin">Back to start</Link>
         </p>
         <h1 className={styles.title}>Add a page</h1>
-        <NewPageForm schools={schools} />
+        <NewPageForm schools={schools} {...(parents ? { parents } : {})} />
       </div>
-    </Gutter>
+    </Gutter>,
   )
 }

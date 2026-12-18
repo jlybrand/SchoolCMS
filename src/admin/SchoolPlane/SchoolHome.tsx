@@ -5,12 +5,14 @@ import Link from 'next/link'
 
 import type { AuthUser } from '@/access/types'
 import { BrandBand } from '@/admin/Brand/BrandBand'
+import { contributorHas } from '@/admin/Contributor/contributor-data'
+import { ContributorHome } from '@/admin/Contributor/ContributorHome'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
 import { schoolTasksFor } from '@/lib/school-forms'
 
 import { formsOfSchool, listMeetingNotes, listMySubmissions, schoolsOf } from './school-data'
-import { schoolEditPath, submissionStatus } from './school-plane'
+import { Submissions } from './Submissions'
 import styles from './SchoolPlane.module.css'
 
 /**
@@ -25,6 +27,9 @@ import styles from './SchoolPlane.module.css'
 export const SchoolHome = async (props: DashboardViewServerProps) => {
   const { req } = props.initPageResult
   if (!sendsForApproval(req.user as AuthUser | null)) return <DefaultDashboard {...props} />
+  // A contributor's own (Jason, 2026-12-18): most of what a school manager's reads is closed to them.
+  const has = await contributorHas(req, req.user as AuthUser | null)
+  if (has !== null) return <ContributorHome has={has} req={req} />
 
   const [submissions, schools, notes] = await Promise.all([
     listMySubmissions(req),
@@ -82,19 +87,7 @@ export const SchoolHome = async (props: DashboardViewServerProps) => {
           ))}
         </ul>
 
-        <h2 className={styles.subtitle}>Your recent submissions</h2>
-        {submissions.length === 0 ? (
-          <p className={styles.empty}>Nothing is waiting for the district right now.</p>
-        ) : (
-          <ul className={styles.rows}>
-            {submissions.map((row) => (
-              <li className={styles.row} key={`${row.collection}-${row.id}`}>
-                <Link href={schoolEditPath(row.collection, row.id)}>{row.title}</Link>
-                <span className={styles.state}>{submissionStatus(row.reviewState)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <Submissions rows={submissions} />
       </div>
     </Gutter>
   )

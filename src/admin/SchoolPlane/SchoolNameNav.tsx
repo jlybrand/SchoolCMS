@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import { isContributor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 
@@ -29,7 +30,9 @@ export const SchoolNameNav = async ({
 
   return (
     <p className={styles.navSchool} id="nav-school">
-      <span className={styles.navSchoolLabel}>Your school</span>
+      <span className={styles.navSchoolLabel}>
+        {isContributor(me) ? 'Your site' : 'Your school'}
+      </span>
       <span className={styles.navSchoolName}>{label}</span>
     </p>
   )

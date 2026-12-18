@@ -2,6 +2,8 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { isDistrictAdmin, relationshipIdOf } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
+import { contributorMenu } from '@/admin/Contributor/contributor'
+import { contributorHas } from '@/admin/Contributor/contributor-data'
 import { schoolsOf } from '@/admin/SchoolPlane/school-data'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { siteChoices } from '@/admin/SitePages/site-pages'
@@ -77,7 +79,15 @@ export const ActionMenu = async ({
   }
   if (sendsForApproval(me)) {
     const schools = await schoolsOf(payload, me)
-    return <ActionMenuLinks plane="school" sites={siteChoices(schools)} />
+    // A contributor's menu is only what they were given (Jason, 2026-12-18).
+    const has = await contributorHas({ payload }, me)
+    return (
+      <ActionMenuLinks
+        plane="school"
+        sites={siteChoices(schools)}
+        {...(has === null ? {} : { given: contributorMenu(has) })}
+      />
+    )
   }
   return null
 }
