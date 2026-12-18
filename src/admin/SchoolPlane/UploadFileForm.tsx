@@ -4,7 +4,15 @@ import { useAuth, useConfig } from '@payloadcms/ui'
 import { isContributor, isDistrictAdmin } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { useRouter } from 'next/navigation'
-import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react'
 
 import { kindOf } from '@/lib/resources'
 
@@ -29,6 +37,10 @@ const FIELD_ORDER: readonly UploadField[] = [
   'alt',
   'remediationStatus',
 ]
+
+const noSubscription = () => () => undefined
+const inBrowser = () => true
+const onServer = () => false
 
 /** The library's accepted types, for the file picker — images and documents only; an SVG, the district's. */
 const ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx'
@@ -95,6 +107,13 @@ export const UploadFileForm = ({
   const [failure, setFailure] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  /**
+   * NOT USABLE UNTIL ITS SCRIPT IS (2026-12-18). The form is on the screen a moment before the code that
+   * remembers its answers: a folder chosen in that moment was lost, and the upload then refused for having
+   * none. Until it is ready every control is off, and nothing chosen can go missing.
+   */
+  const ready = useSyncExternalStore(noSubscription, inBrowser, onServer)
 
   const kind = file ? kindOf(file.type) : null
   const schoolFolders = folders.filter((f) => String(f.tenant) === school)
@@ -219,245 +238,247 @@ export const UploadFileForm = ({
     ) : null
 
   return (
-    <form className={styles.form} noValidate onSubmit={(e) => void onSubmit(e)} ref={formRef}>
-      {failure ? (
-        <p className={styles.failure} ref={failureRef} role="alert" tabIndex={-1}>
-          {failure}
-        </p>
-      ) : null}
-      {done ? (
-        <p className={styles.done} ref={doneRef} role="status" tabIndex={-1}>
-          {done} You can upload another.
-        </p>
-      ) : null}
-
-      {schools.length > 1 ? (
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={fieldId('school')}>
-            Which site is this file for?
-          </label>
-          {error('school')}
-          <select
-            className={styles.input}
-            id={fieldId('school')}
-            name="school"
-            onChange={(e) => {
-              setSchool(e.target.value)
-              setFolder('')
-            }}
-            value={school}
-            {...invalid('school')}
-            {...described('school', false)}
-          >
-            <option disabled value="">
-              Choose a site
-            </option>
-            {schools.map((s) => (
-              <option key={String(s.id)} value={String(s.id)}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : schools.length === 0 ? (
-        <p className={styles.error} id={fieldId('school')} tabIndex={-1}>
-          {errors.school ??
-            'Your account is not linked to a school yet. Ask the district web team to add it.'}
-        </p>
-      ) : null}
-
-      {school !== '' ? (
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={fieldId('folder')}>
-            Which folder?
-          </label>
-          {error('folder')}
-          <select
-            className={styles.input}
-            id={fieldId('folder')}
-            name="folder"
-            onChange={(e) => setFolder(e.target.value)}
-            value={folder}
-            {...invalid('folder')}
-            {...described('folder', false)}
-          >
-            <option disabled value="">
-              Choose a folder
-            </option>
-            {schoolFolders.map((f) => (
-              <option key={String(f.id)} value={String(f.id)}>
-                {f.label}
-              </option>
-            ))}
-            {/* A contributor makes no folders (Jason, 2026-12-18). */}
-            {isContributor(user) ? null : <option value="new">A new folder…</option>}
-          </select>
-          {folder === 'new' ? (
-            <>
-              <label className={styles.label} htmlFor={fieldId('newFolder')}>
-                New folder’s name
-              </label>
-              <input
-                autoComplete="off"
-                className={styles.input}
-                id={fieldId('newFolder')}
-                name="newFolder"
-                type="text"
-              />
-            </>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={fieldId('file')}>
-          The file
-        </label>
-        <p className={styles.hint} id={hintId('file')}>
-          An image (JPEG, PNG, GIF, WebP{district ? ', SVG' : ''}) or a document (PDF, Word, Excel,
-          PowerPoint), up to 25 MB.
-        </p>
-        {error('file')}
-        <input
-          accept={district ? ACCEPT_WITH_SVG : ACCEPT}
-          className={styles.input}
-          id={fieldId('file')}
-          name="file"
-          onChange={onFile}
-          type="file"
-          {...invalid('file')}
-          {...described('file', true)}
-        />
-      </div>
-
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={fieldId('title')}>
-          Title
-        </label>
-        <p className={styles.hint} id={hintId('title')}>
-          What people will see, like “Lunch menu, November”.
-        </p>
-        {error('title')}
-        <input
-          autoComplete="off"
-          className={styles.input}
-          id={fieldId('title')}
-          name="title"
-          onChange={(e) => setTitle(e.target.value)}
-          type="text"
-          value={title}
-          {...invalid('title')}
-          {...described('title', true)}
-        />
-      </div>
-
-      {kind === 'image' ? (
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={fieldId('alt')}>
-            Describe the image
-          </label>
-          <p className={styles.hint} id={hintId('alt')}>
-            What someone who can’t see it needs to know, like “Students showing their volcano at the
-            science fair”.
+    <form noValidate onSubmit={(e) => void onSubmit(e)} ref={formRef}>
+      <fieldset className={`${styles.form} ${styles.whole}`} disabled={!ready}>
+        {failure ? (
+          <p className={styles.failure} ref={failureRef} role="alert" tabIndex={-1}>
+            {failure}
           </p>
-          {error('alt')}
-          <textarea
-            className={styles.input}
-            disabled={decorative}
-            id={fieldId('alt')}
-            name="alt"
-            rows={3}
-            {...invalid('alt')}
-            {...described('alt', true)}
-          />
-          <div className={styles.choice}>
-            <input
-              checked={decorative}
-              id={fieldId('decorative')}
-              name="isDecorative"
-              onChange={(e) => setDecorative(e.target.checked)}
-              type="checkbox"
-            />
-            <label htmlFor={fieldId('decorative')}>
-              <span className={styles.choiceLabel}>This image is decorative</span>
-              <span className={styles.choiceDescription}>
-                It adds nothing a description would — a border or a background pattern.
-              </span>
-            </label>
-          </div>
-        </div>
-      ) : null}
+        ) : null}
+        {done ? (
+          <p className={styles.done} ref={doneRef} role="status" tabIndex={-1}>
+            {done} You can upload another.
+          </p>
+        ) : null}
 
-      {kind === 'document' ? (
-        <fieldset className={styles.field} {...invalid('remediationStatus')}>
-          <legend className={styles.label}>
-            Has this document been checked for accessibility?
-          </legend>
-          {error('remediationStatus')}
-          {(
-            [
-              ['attested', 'Yes — checked and fixed'],
-              ['not-attested', 'No — not checked yet'],
-            ] as const
-          ).map(([value, label], index) => (
-            <div className={styles.choice} key={value}>
+        {schools.length > 1 ? (
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor={fieldId('school')}>
+              Which site is this file for?
+            </label>
+            {error('school')}
+            <select
+              className={styles.input}
+              id={fieldId('school')}
+              name="school"
+              onChange={(e) => {
+                setSchool(e.target.value)
+                setFolder('')
+              }}
+              value={school}
+              {...invalid('school')}
+              {...described('school', false)}
+            >
+              <option disabled value="">
+                Choose a site
+              </option>
+              {schools.map((s) => (
+                <option key={String(s.id)} value={String(s.id)}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : schools.length === 0 ? (
+          <p className={styles.error} id={fieldId('school')} tabIndex={-1}>
+            {errors.school ??
+              'Your account is not linked to a school yet. Ask the district web team to add it.'}
+          </p>
+        ) : null}
+
+        {school !== '' ? (
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor={fieldId('folder')}>
+              Which folder?
+            </label>
+            {error('folder')}
+            <select
+              className={styles.input}
+              id={fieldId('folder')}
+              name="folder"
+              onChange={(e) => setFolder(e.target.value)}
+              value={folder}
+              {...invalid('folder')}
+              {...described('folder', false)}
+            >
+              <option disabled value="">
+                Choose a folder
+              </option>
+              {schoolFolders.map((f) => (
+                <option key={String(f.id)} value={String(f.id)}>
+                  {f.label}
+                </option>
+              ))}
+              {/* A contributor makes no folders (Jason, 2026-12-18). */}
+              {isContributor(user) ? null : <option value="new">A new folder…</option>}
+            </select>
+            {folder === 'new' ? (
+              <>
+                <label className={styles.label} htmlFor={fieldId('newFolder')}>
+                  New folder’s name
+                </label>
+                <input
+                  autoComplete="off"
+                  className={styles.input}
+                  id={fieldId('newFolder')}
+                  name="newFolder"
+                  type="text"
+                />
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={fieldId('file')}>
+            The file
+          </label>
+          <p className={styles.hint} id={hintId('file')}>
+            An image (JPEG, PNG, GIF, WebP{district ? ', SVG' : ''}) or a document (PDF, Word,
+            Excel, PowerPoint), up to 25 MB.
+          </p>
+          {error('file')}
+          <input
+            accept={district ? ACCEPT_WITH_SVG : ACCEPT}
+            className={styles.input}
+            id={fieldId('file')}
+            name="file"
+            onChange={onFile}
+            type="file"
+            {...invalid('file')}
+            {...described('file', true)}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={fieldId('title')}>
+            Title
+          </label>
+          <p className={styles.hint} id={hintId('title')}>
+            What people will see, like “Lunch menu, November”.
+          </p>
+          {error('title')}
+          <input
+            autoComplete="off"
+            className={styles.input}
+            id={fieldId('title')}
+            name="title"
+            onChange={(e) => setTitle(e.target.value)}
+            type="text"
+            value={title}
+            {...invalid('title')}
+            {...described('title', true)}
+          />
+        </div>
+
+        {kind === 'image' ? (
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor={fieldId('alt')}>
+              Describe the image
+            </label>
+            <p className={styles.hint} id={hintId('alt')}>
+              What someone who can’t see it needs to know, like “Students showing their volcano at
+              the science fair”.
+            </p>
+            {error('alt')}
+            <textarea
+              className={styles.input}
+              disabled={decorative}
+              id={fieldId('alt')}
+              name="alt"
+              rows={3}
+              {...invalid('alt')}
+              {...described('alt', true)}
+            />
+            <div className={styles.choice}>
               <input
-                id={
-                  index === 0
-                    ? fieldId('remediationStatus')
-                    : `${fieldId('remediationStatus')}-${value}`
-                }
-                name="remediationStatus"
-                type="radio"
-                value={value}
+                checked={decorative}
+                id={fieldId('decorative')}
+                name="isDecorative"
+                onChange={(e) => setDecorative(e.target.checked)}
+                type="checkbox"
               />
-              <label
-                className={styles.choiceLabel}
-                htmlFor={
-                  index === 0
-                    ? fieldId('remediationStatus')
-                    : `${fieldId('remediationStatus')}-${value}`
-                }
-              >
-                {label}
+              <label htmlFor={fieldId('decorative')}>
+                <span className={styles.choiceLabel}>This image is decorative</span>
+                <span className={styles.choiceDescription}>
+                  It adds nothing a description would — a border or a background pattern.
+                </span>
               </label>
             </div>
-          ))}
-        </fieldset>
-      ) : null}
+          </div>
+        ) : null}
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={fieldId('description')}>
-          Description
-        </label>
-        <textarea
-          className={styles.input}
-          id={fieldId('description')}
-          name="description"
-          rows={3}
-        />
-      </div>
+        {kind === 'document' ? (
+          <fieldset className={styles.field} {...invalid('remediationStatus')}>
+            <legend className={styles.label}>
+              Has this document been checked for accessibility?
+            </legend>
+            {error('remediationStatus')}
+            {(
+              [
+                ['attested', 'Yes — checked and fixed'],
+                ['not-attested', 'No — not checked yet'],
+              ] as const
+            ).map(([value, label], index) => (
+              <div className={styles.choice} key={value}>
+                <input
+                  id={
+                    index === 0
+                      ? fieldId('remediationStatus')
+                      : `${fieldId('remediationStatus')}-${value}`
+                  }
+                  name="remediationStatus"
+                  type="radio"
+                  value={value}
+                />
+                <label
+                  className={styles.choiceLabel}
+                  htmlFor={
+                    index === 0
+                      ? fieldId('remediationStatus')
+                      : `${fieldId('remediationStatus')}-${value}`
+                  }
+                >
+                  {label}
+                </label>
+              </div>
+            ))}
+          </fieldset>
+        ) : null}
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={fieldId('tagsText')}>
-          Tags
-        </label>
-        <p className={styles.hint} id={hintId('tagsText')}>
-          Separate tags with commas, for example “forms, enrollment”.
-        </p>
-        <input
-          autoComplete="off"
-          aria-describedby={hintId('tagsText')}
-          className={styles.input}
-          id={fieldId('tagsText')}
-          name="tagsText"
-          type="text"
-        />
-      </div>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={fieldId('description')}>
+            Description
+          </label>
+          <textarea
+            className={styles.input}
+            id={fieldId('description')}
+            name="description"
+            rows={3}
+          />
+        </div>
 
-      <button className={styles.button} disabled={busy} type="submit">
-        {busy ? 'Uploading…' : 'Upload'}
-      </button>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={fieldId('tagsText')}>
+            Tags
+          </label>
+          <p className={styles.hint} id={hintId('tagsText')}>
+            Separate tags with commas, for example “forms, enrollment”.
+          </p>
+          <input
+            autoComplete="off"
+            aria-describedby={hintId('tagsText')}
+            className={styles.input}
+            id={fieldId('tagsText')}
+            name="tagsText"
+            type="text"
+          />
+        </div>
+
+        <button className={styles.button} disabled={busy} type="submit">
+          {busy ? 'Uploading…' : 'Upload'}
+        </button>
+      </fieldset>
     </form>
   )
 }
