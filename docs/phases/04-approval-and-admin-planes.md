@@ -1028,3 +1028,25 @@ On screen:
 
 Tests: `tests/unit/lib/report-card-reminders.test.ts`, `tests/integration/report-card-reminders.test.ts`,
 `tests/unit/admin/administration.test.ts`.
+
+## 26. Contributors — chosen pages only (Jason, 2026-12-18)
+
+A person who looks after chosen pages of one site (Counseling, Finance) and everything under them. The site
+may be a school's or the district's. Their changes go through approval. The screens that make one, and their
+home screen, are a later PR: until then `pageSections` is off the user form.
+
+| Piece                                                                 | What it does                                                                                                                                               |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contributor` (`src/access/types.ts`)                                 | The role. Alone: an account with a second role is refused on save, and treated as having no site if stored                                                 |
+| `tenantIdsFor` (`src/access/predicates.ts`)                           | Answers with **no site** for a contributor, so every rule that asks by site refuses them: events, posts, files, forms, meetings, and any added later       |
+| `contributorPages` (`src/access/contributor.ts`)                      | Their site, every page they look after right now, and the chosen ones. Reads the stored tree, so a draft's new parent changes nothing. Never the home page |
+| `pagesReadAccess`, `pagesCreateAccess`, `pagesUpdateAccess`           | Read: theirs in any state, and their site's public ones. Change: theirs. Add: under theirs                                                                 |
+| `contributorPageGate` (`src/collections/hooks/contributor-pages.ts`)  | On every save: the page is theirs, on their site, and not moved out. A chosen page itself does not move                                                    |
+| `resourcesReadAccess`, `resourcesCreateAccess`, `foldersCreateAccess` | Their site's files to use, and new ones to add. No change, replacement or removal, and no folders                                                          |
+| `sendsForApproval`, `resolveReview`, `schoolLayoutGate`               | As a school manager: one button, the district's queue, the simple components                                                                               |
+| `contributorProblem`, `sectionsAreThisSites`                          | The account: exactly one site, no other role, and pages of that site                                                                                       |
+
+Deleting a chosen page removes it from the account. A contributor with nothing chosen reaches no page and no file.
+
+Tests: `tests/unit/access/contributor.test.ts`, `tests/integration/contributors.test.ts` (which also fails
+when a collection is added and not decided there).

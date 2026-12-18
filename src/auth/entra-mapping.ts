@@ -23,7 +23,12 @@ export type EntraGroupMap = Record<string, Role>
 const NEVER_VIA_LOGIN: readonly Role[] = ['system-sync'] as const
 
 /** Stable output order, so a role list never depends on directory claim ordering. */
-const ROLE_ORDER: readonly Role[] = ['district-admin', 'school-manager', 'system-sync'] as const
+const ROLE_ORDER: readonly Role[] = [
+  'district-admin',
+  'school-manager',
+  'contributor',
+  'system-sync',
+] as const
 
 /**
  * Maps Entra group claims to platform roles.

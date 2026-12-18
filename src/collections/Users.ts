@@ -15,6 +15,8 @@ import { isDistrictAdmin } from '@/access/predicates'
 import { ROLES, type AuthUser } from '@/access/types'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
 import { missingSchool } from '@/access/user-school'
+import { contributorProblem } from '@/access/contributor'
+import { sectionsAreThisSites } from '@/collections/hooks/contributor-account'
 
 /**
  * `users` — Payload auth collection (`03` §2).
@@ -110,8 +112,12 @@ export const Users: CollectionConfig = {
       ({ data, originalDoc }) => {
         const message = missingSchool(data, originalDoc)
         if (message) throw new ValidationError({ errors: [{ path: 'tenants', message }] })
+        // A contributor has one site and no other role (Jason, 2026-12-18).
+        const problem = contributorProblem(data, originalDoc)
+        if (problem) throw new ValidationError({ errors: [problem] })
         return data
       },
+      sectionsAreThisSites,
     ],
     /**
      * User and grant changes (`09` §6, `04` §4.3), and every sign-in. Only permission-bearing
@@ -207,6 +213,18 @@ export const Users: CollectionConfig = {
         description:
           'OFF BY DEFAULT. Granted per named person by a district-admin, deliberately, and revocable at any time. Changes are audited and surfaced on the district dashboard.',
       },
+    },
+    {
+      /**
+       * The pages a CONTRIBUTOR looks after, with everything under them (Jason, 2026-12-18). What it
+       * allows is `src/access/contributor.ts`. Off the form until the screen that chooses them lands.
+       */
+      name: 'pageSections',
+      type: 'relationship',
+      relationTo: 'pages',
+      hasMany: true,
+      access: { update: districtOnlyField },
+      admin: { hidden: true },
     },
     {
       /**

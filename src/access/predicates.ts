@@ -26,6 +26,13 @@ export const isSystemSync = (user: AuthUser | null | undefined): boolean =>
   hasRole(user, 'system-sync')
 
 /**
+ * The contributor role and no other (`contributor.ts`). An account stored with a second role is not
+ * one, and `tenantIdsFor` gives it no site either, so a mixed account gets less, never more.
+ */
+export const isContributor = (user: AuthUser | null | undefined): boolean =>
+  hasRole(user, 'contributor') && rolesOf(user).length === 1
+
+/**
  * Normalizes a tenant reference to a string id, or null if it is not usable.
  *
  * Ids are compared as strings throughout so a numeric id from Postgres and a string id from
@@ -54,8 +61,11 @@ export const tenantIdOf = (ref: TenantRef | null | undefined): string | null => 
  */
 export const relationshipIdOf = tenantIdOf
 
-/** Tenant ids assigned to the user. Empty for district-admin — see `hasTenant`. */
-export const tenantIdsFor = (user: AuthUser | null | undefined): string[] => {
+/**
+ * The sites on the account, whatever the role. NOT a permission: ask `tenantIdsFor`. For
+ * `contributor.ts` alone, which needs to know the site a contributor's pages are on.
+ */
+export const assignedTenantIds = (user: { tenants?: unknown } | null | undefined): string[] => {
   const rows = Array.isArray(user?.tenants) ? user.tenants : []
   const ids: string[] = []
   for (const row of rows) {
@@ -65,6 +75,14 @@ export const tenantIdsFor = (user: AuthUser | null | undefined): string[] => {
   }
   return ids
 }
+
+/**
+ * The sites a user works across as a whole. Empty for district-admin — see `hasTenant` — and ALWAYS
+ * empty for a contributor, whose site opens nothing but the pages chosen for them: every rule that
+ * asks here refuses them.
+ */
+export const tenantIdsFor = (user: AuthUser | null | undefined): string[] =>
+  hasRole(user, 'contributor') ? [] : assignedTenantIds(user)
 
 /**
  * Literal membership check. Deliberately does NOT special-case district-admin: cross-tenant
