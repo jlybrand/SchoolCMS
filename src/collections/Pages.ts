@@ -9,7 +9,7 @@ import {
   pagesReadVersionsAccess,
   pagesUpdateAccess,
 } from '@/access/pages'
-import { isDistrictAdmin, isSchoolManager } from '@/access/predicates'
+import { isContributor, isDistrictAdmin, isSchoolManager } from '@/access/predicates'
 import { schoolPalette } from '@/access/school-layout'
 import { districtOnlyField } from '@/access/tenant-scoped'
 import type { AuthUser } from '@/access/types'
@@ -29,6 +29,7 @@ import { offeredSections } from '@/lib/column-layouts'
 import { auditChange, auditDelete } from '@/collections/hooks/audit'
 import { validateLinkMode } from '@/collections/hooks/linked-page'
 import { restoreIsDistrictOnly } from '@/collections/hooks/page-history'
+import { contributorPageGate } from '@/collections/hooks/contributor-pages'
 import { publishGate, schoolLayoutGate } from '@/collections/hooks/publish-gate'
 import { pageDatesHook } from '@/collections/hooks/scheduled-dates'
 import { makeApproveEndpoint } from '@/collections/endpoints/approve'
@@ -72,10 +73,13 @@ import { siteNameField } from '@/collections/fields/site-name'
  * functions, hooks, validators) is test-first, and is in `src/access/pages.ts` and
  * `src/collections/hooks/`.
  */
-/** Who may write a page's components at all: the district, and school managers (Jason, 2026-11-04). */
+/**
+ * Who may write a page's components at all: the district, school managers (Jason, 2026-11-04) and
+ * contributors (2026-12-18), the last two by `schoolLayoutGate`'s rules.
+ */
 const composesField = ({ req }: { req: { user?: unknown } }): boolean => {
   const user = (req.user as AuthUser | null) ?? null
-  return isDistrictAdmin(user) || isSchoolManager(user)
+  return isDistrictAdmin(user) || isSchoolManager(user) || isContributor(user)
 }
 
 export const Pages: CollectionConfig = {
@@ -202,7 +206,13 @@ export const Pages: CollectionConfig = {
      * been refused, so the only publish it ever sees is a district admin's approve.
      */
     /** The Start FIRST: a publish with one still to come becomes a schedule before the gate. */
-    beforeChange: [pageDatesHook, publishGate, schoolLayoutGate, applyReviewState],
+    beforeChange: [
+      pageDatesHook,
+      publishGate,
+      contributorPageGate,
+      schoolLayoutGate,
+      applyReviewState,
+    ],
     /**
      * A publish goes live in seconds, not at the next hourly ISR (`05` Phase 4 exit). Next's
      * `revalidatePath` is imported lazily: this config also loads outside Next (the seed, the

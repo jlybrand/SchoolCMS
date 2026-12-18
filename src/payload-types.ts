@@ -241,11 +241,12 @@ export interface User {
   /**
    * Refreshed from Entra group membership at login (`02` §7). system-sync is a non-human actor for the CSI staff sync — never assign it to a person (`11` §8).
    */
-  roles?: ('district-admin' | 'school-manager' | 'system-sync')[] | null;
+  roles?: ('district-admin' | 'school-manager' | 'contributor' | 'system-sync')[] | null;
   /**
    * OFF BY DEFAULT. Granted per named person by a district-admin, deliberately, and revocable at any time. Changes are audited and surfaced on the district dashboard.
    */
   autoApprove?: 'posts.routine'[] | null;
+  pageSections?: (number | Page)[] | null;
   /**
    * Every district admin keeps the same rights either way. If nobody has this on, every district admin is emailed, so the approval queue is never silent.
    */
@@ -2634,6 +2635,7 @@ export interface UsersSelect<T extends boolean = true> {
   entraObjectId?: T;
   roles?: T;
   autoApprove?: T;
+  pageSections?: T;
   receivesAlerts?: T;
   isBreakGlass?: T;
   lastLoginAt?: T;

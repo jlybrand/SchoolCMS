@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { districtOnly } from '@/access/tenant-scoped'
+import { contributorSite } from '@/access/contributor'
 import { isDistrictAdmin, tenantIdsFor } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { makeMainCalendar } from '@/collections/hooks/event-hooks'
@@ -44,7 +45,9 @@ export const Tenants: CollectionConfig = {
       if (!user) return false
       if (isDistrictAdmin(user)) return true
 
-      const ids = tenantIdsFor(user)
+      // A contributor sees which site they are on, and no more of it here.
+      const site = contributorSite(user)
+      const ids = site === null ? tenantIdsFor(user) : [site]
       if (ids.length === 0) return false
       return { id: { in: ids } }
     },

@@ -328,6 +328,15 @@ describe('users', () => {
     )
   })
 
+  it('a contributor’s pages changing is recorded; the same ones in another order are not', () => {
+    const change = (from: unknown[], to: unknown[]) =>
+      auditEntries(
+        users({ previous: person({ pageSections: from }), doc: person({ pageSections: to }) }),
+      ).map((e) => e.summary)
+    expect(change([3], [3, 4])).toEqual(['Pages they look after changed'])
+    expect(change([3, { id: 4 }], [4, 3])).toEqual([])
+  })
+
   it('a grant and a role changed together make two entries', () => {
     expect(
       auditEntries(

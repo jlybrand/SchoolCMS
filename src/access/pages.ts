@@ -1,6 +1,14 @@
 import type { Access, Where } from 'payload'
 
-import { isDistrictAdmin, isSystemSync, tenantIdOf, tenantIdsFor } from './predicates'
+import { contributorPages, onSite } from './contributor'
+import {
+  isContributor,
+  isDistrictAdmin,
+  isSystemSync,
+  relationshipIdOf,
+  tenantIdOf,
+  tenantIdsFor,
+} from './predicates'
 import type { AuthUser } from './types'
 
 /**
@@ -23,6 +31,9 @@ import type { AuthUser } from './types'
  *   4. **Anonymous read is a real, narrow grant** — published and public only — because
  *      that is the website (`03` §6.2). The generic function denies anonymous flatly.
  *
+ *   5. **A contributor reaches only their own pages** (Jason, 2026-12-18): the ones chosen for them
+ *      and those under them (`contributor.ts`). Where they may put one is `contributorPageGate`'s.
+ *
  * Deny by default throughout. Because isolation is enforced here rather than in the
  * database (`02` §4.2), a function that returns `true` on a malformed user is a tenant
  * leak, not a bug report.
@@ -33,6 +44,7 @@ const userOf = (req: { user?: unknown }): AuthUser | null => (req?.user as AuthU
 /** The incoming payload on a create or update. Absent on reads and deletes. */
 type IncomingData = {
   tenant?: unknown
+  parent?: unknown
   publishAt?: unknown
   _status?: unknown
 } | null
@@ -93,10 +105,41 @@ const isPublishingWrite = (data: IncomingData): boolean => {
 }
 
 /**
+ * A CONTRIBUTOR's rules. Apart, because they read the page tree and so answer with a promise; every
+ * other answer here stays immediate. (A promise nobody awaits is truthy, which would read as yes.)
+ */
+type ReqWithPayload = Parameters<typeof contributorPages>[0]
+
+const contributorRead = async (req: ReqWithPayload, user: AuthUser) => {
+  const theirs = await contributorPages(req, user)
+  if (theirs === null) return false
+  return {
+    and: [onSite(theirs.site), { or: [{ id: { in: theirs.ids } }, PUBLIC_PAGE_CONSTRAINT] }],
+  }
+}
+
+const contributorUpdate = async (req: ReqWithPayload, user: AuthUser) => {
+  const theirs = await contributorPages(req, user)
+  return theirs === null ? false : { and: [onSite(theirs.site), { id: { in: theirs.ids } }] }
+}
+
+const contributorCreate = async (req: ReqWithPayload, user: AuthUser, incoming: IncomingData) => {
+  const theirs = await contributorPages(req, user)
+  const under = relationshipIdOf(incoming?.parent as never)
+  return (
+    theirs !== null &&
+    under !== null &&
+    theirs.ids.includes(under) &&
+    tenantIdOf(incoming?.tenant as never) === theirs.site
+  )
+}
+
+/**
  * READ.
  *
  * district-admin -> true (cross-tenant by design, `04` §3.2)
  * scoped user    -> { tenant: { in: [...] } } — a constraint, NEVER a boolean
+ * contributor    -> their pages in any state, and their site's public ones, to link to
  * system-sync    -> false
  * anonymous      -> published + public only
  *
@@ -112,6 +155,7 @@ export const pagesReadAccess: Access = ({ req }) => {
   if (!user) return PUBLIC_PAGE_CONSTRAINT
   if (isDistrictAdmin(user)) return true
   if (isSystemSync(user)) return false
+  if (isContributor(user)) return contributorRead(req, user)
 
   const tenantIds = tenantIdsFor(user)
   // Not an empty `in` — some query builders drop those entirely, which fails open.
@@ -137,6 +181,8 @@ export const pagesCreateAccess: Access = ({ req, data }) => {
   if (isPublishingWrite(incoming) && !canPublish(user)) return false
 
   if (isDistrictAdmin(user)) return true
+
+  if (isContributor(user)) return contributorCreate(req, user, incoming)
 
   const allowed = tenantIdsFor(user)
   if (allowed.length === 0) return false
@@ -170,6 +216,8 @@ export const pagesUpdateAccess: Access = ({ req, data }) => {
   if (isPublishingWrite(incoming) && !canPublish(user)) return false
 
   if (isDistrictAdmin(user)) return true
+
+  if (isContributor(user)) return contributorUpdate(req, user)
 
   const tenantIds = tenantIdsFor(user)
   if (tenantIds.length === 0) return false

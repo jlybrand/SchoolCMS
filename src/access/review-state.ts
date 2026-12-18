@@ -1,4 +1,4 @@
-import { isDistrictAdmin, isSchoolManager } from './predicates'
+import { isContributor, isDistrictAdmin, isSchoolManager } from './predicates'
 import type { AuthUser } from './types'
 
 /**
@@ -93,7 +93,7 @@ const forSchoolManager = (
   current: ReviewFields,
   input: ReviewInput,
 ): ReviewResult => {
-  if (input.publishing) return refuse('School managers send changes for approval.')
+  if (input.publishing) return refuse('Changes are sent for approval.')
 
   const asked = input.requested !== undefined && input.requested !== current.reviewState
 
@@ -189,7 +189,9 @@ export const resolveReview = (input: ReviewInput): ReviewResult => {
   if (!input.user) return { ok: true, fields: current }
 
   if (isDistrictAdmin(input.user)) return forDistrictAdmin(current, input)
-  if (isSchoolManager(input.user)) return forSchoolManager(input.user, current, input)
+  // A contributor's change waits for the district as a school manager's does (Jason, 2026-12-18).
+  if (isSchoolManager(input.user) || isContributor(input.user))
+    return forSchoolManager(input.user, current, input)
 
   return refuse('Only signed-in staff move a page through review.')
 }

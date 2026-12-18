@@ -1,4 +1,4 @@
-import { isDistrictAdmin, isSchoolManager } from '@/access/predicates'
+import { isContributor, isDistrictAdmin, isSchoolManager } from '@/access/predicates'
 import type { AuthUser } from '@/access/types'
 import { toRichText } from '@/content/rich-text'
 import { NEEDS_REPORT_CARD, toReportCardHref } from '@/lib/report-card'
@@ -19,7 +19,8 @@ import { papersProblem } from '@/lib/meetings'
  * and the publish gate is what actually decides, on every route.
  */
 export const sendsForApproval = (user: AuthUser | null | undefined): boolean =>
-  isSchoolManager(user) && !isDistrictAdmin(user)
+  // A contributor's changes wait for the district too (Jason, 2026-12-18).
+  isContributor(user) || (isSchoolManager(user) && !isDistrictAdmin(user))
 
 export type PublishControl = 'send' | 'queue' | 'publish'
 

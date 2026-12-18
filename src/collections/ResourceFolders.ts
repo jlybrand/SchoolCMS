@@ -1,11 +1,7 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
 import { tenantIdOf } from '@/access/predicates'
-import {
-  resourcesCreateAccess,
-  resourcesReadAccess,
-  resourcesWriteAccess,
-} from '@/access/resources'
+import { foldersCreateAccess, resourcesReadAccess, resourcesWriteAccess } from '@/access/resources'
 import { folderLabel, folderMovesUnder } from '@/lib/resources'
 
 import { refuseDeletingFileFolderInUse, relabelFoldersInside } from './hooks/file-folder'
@@ -38,7 +34,7 @@ export const ResourceFolders: CollectionConfig = {
   defaultSort: 'label',
   access: {
     read: resourcesReadAccess,
-    create: resourcesCreateAccess,
+    create: foldersCreateAccess,
     update: resourcesWriteAccess,
     delete: resourcesWriteAccess,
   },

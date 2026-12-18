@@ -1,12 +1,19 @@
 /**
- * Roles (`03` §6.1). Deliberately three, and deliberately flat — there is no role
+ * Roles (`03` §6.1). Deliberately few, and deliberately flat — there is no role
  * inheritance. district-admin outranks school-manager in capability, but that is expressed
  * in the access functions, not by one role implicitly containing another. Flat roles are
  * auditable; inherited roles are how privilege quietly widens.
+ *
+ * `contributor` (Jason, 2026-12-18) looks after chosen pages of one site — `contributor.ts`.
  */
-export type Role = 'district-admin' | 'school-manager' | 'system-sync'
+export type Role = 'district-admin' | 'school-manager' | 'contributor' | 'system-sync'
 
-export const ROLES: readonly Role[] = ['district-admin', 'school-manager', 'system-sync'] as const
+export const ROLES: readonly Role[] = [
+  'district-admin',
+  'school-manager',
+  'contributor',
+  'system-sync',
+] as const
 
 /** A tenant reference as Payload returns it — an id at depth 0, a document when populated. */
 export type TenantRef = string | number | { id: string | number }
@@ -23,4 +30,6 @@ export type AuthUser = {
   tenants?: { tenant?: TenantRef | null }[] | null
   /** Auto-approval scopes (`04` §4.3). `unknown` items: read only through `grantsOf`. */
   autoApprove?: unknown[] | null
+  /** A contributor's chosen pages. `unknown` items: read only through `pageSectionIds`. */
+  pageSections?: unknown[] | null
 }
