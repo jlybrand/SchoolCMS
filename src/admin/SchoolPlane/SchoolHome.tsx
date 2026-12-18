@@ -4,7 +4,6 @@ import { Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
 
 import type { AuthUser } from '@/access/types'
-import { BrandBand } from '@/admin/Brand/BrandBand'
 import { contributorHas } from '@/admin/Contributor/contributor-data'
 import { ContributorHome } from '@/admin/Contributor/ContributorHome'
 import { sendsForApproval } from '@/admin/SendForApproval/review-status'
@@ -44,7 +43,6 @@ export const SchoolHome = async (props: DashboardViewServerProps) => {
   return (
     <Gutter>
       <div className={styles.view} id="school-home">
-        <BrandBand payload={req.payload} {...(schools[0] ? { school: schools[0] } : {})} />
         <h1 className={styles.title}>What would you like to do?</h1>
 
         {/* An SIC agenda or minutes to add (Jason, 2026-12-16), on the days the emails go by. */}

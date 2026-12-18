@@ -12,7 +12,7 @@ import type { ImageAsset } from '@/content/types'
 /** The platform's name (Jason, 2026-11-18: "DDTwo Websites"). Tabs, sign-in, emails, the band. */
 export const PLATFORM_NAME = 'DDTwo Websites'
 
-/** The band's underline: a rule in `primary`, a stripe in `secondary`. */
+/** The band's two colors: `primary` is its fill, deepened so white reads on it; `secondary` the line under it. */
 export type BandRule = { primary: string; secondary: string }
 
 /**
@@ -35,6 +35,9 @@ export type SchoolBrandInput = {
  */
 const DISTRICT_PRIMARY = '#2b3170'
 const PLAIN_LINE = '#d3d7de'
+
+/** The platform's own two colors (`admin-brand.css`), for the district's band. */
+export const PLATFORM_COLORS: BandRule = { primary: DISTRICT_PRIMARY, secondary: '#99a1e7' }
 
 /**
  * From the district site's Settings row (`logo` populated), or null when it has none. A school

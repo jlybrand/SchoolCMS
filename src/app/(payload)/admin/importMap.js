@@ -68,6 +68,7 @@ import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloa
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ItemRowLabel as ItemRowLabel_321d69feecaeb8a21ba92f9c54fd3d65 } from '../../../admin/StateRequired/ItemRowLabel'
 import { ActionNav as ActionNav_1e94fba63d1eead46b8c957d1c778aba } from '../../../admin/Nav/ActionNav'
+import { DashboardHeader as DashboardHeader_46b3daaa306d2e9e3ec80a56b38604f5 } from '../../../admin/Brand/DashboardHeader'
 import { PlatformMark as PlatformMark_8ed80ef07fae18acb67af5f931aaa4b7 } from '../../../admin/Brand/PlatformGraphics'
 import { PlatformLogo as PlatformLogo_8ed80ef07fae18acb67af5f931aaa4b7 } from '../../../admin/Brand/PlatformGraphics'
 import { AllSettings as AllSettings_468ce9e3856cd8adb2b3258703056f5c } from '../../../admin/Administration/AllSettings'
@@ -175,6 +176,7 @@ export const importMap = {
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
   "/admin/StateRequired/ItemRowLabel#ItemRowLabel": ItemRowLabel_321d69feecaeb8a21ba92f9c54fd3d65,
   "/admin/Nav/ActionNav#ActionNav": ActionNav_1e94fba63d1eead46b8c957d1c778aba,
+  "/admin/Brand/DashboardHeader#DashboardHeader": DashboardHeader_46b3daaa306d2e9e3ec80a56b38604f5,
   "/admin/Brand/PlatformGraphics#PlatformMark": PlatformMark_8ed80ef07fae18acb67af5f931aaa4b7,
   "/admin/Brand/PlatformGraphics#PlatformLogo": PlatformLogo_8ed80ef07fae18acb67af5f931aaa4b7,
   "/admin/Administration/AllSettings#AllSettings": AllSettings_468ce9e3856cd8adb2b3258703056f5c,

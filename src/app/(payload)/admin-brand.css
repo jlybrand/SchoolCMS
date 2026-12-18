@@ -6,7 +6,7 @@
  * (`admin.theme: 'light'`, Jason 2026-11-18), with one dark part: the side menu. Measured:
  * - Accent = primary: 11.8:1 on white; white on it 11.8:1; on its hover #1d2150, 15.2:1.
  * - Secondary is 2.4:1 on white, so it never carries text on the light screen — stripes only.
- * - The side menu is primary, white text (11.8:1). Its accent is secondary (4.85:1).
+ * - The side menu is a deep shade of the site's color, white text; its accent is the site's second color.
  * The admin axe gate checks every screen, the menu open.
  *
  * Payload ships its styles inside `@layer payload-default`, so these unlayered rules win on
@@ -25,43 +25,47 @@
 }
 
 /*
- * The side menu, darker than the screen (Jason, 2026-11-18). Payload draws everything in it —
- * its links, groups, the site selector, our menu — from its elevation scale, so the menu gets
- * its own scale: primary at 0 rising to white at 1000, each step primary mixed with white by
- * the step / 1000. That is the direction Payload's own dark scale runs, so its parts keep their
- * meaning (borders low, text high). Text takes 800 and up (8.2:1 and more on primary); 400 is
- * 3.2:1, for borders only. Payload's base `.nav` has no background of its own.
+ * The side menu, darker than the screen (Jason, 2026-11-18), in the SITE'S colors (Jason, 2026-12-18): the shade the
+ * dashboard's band is, the district's navy or a school's own, set around the menu by `ActionNav` and worked
+ * out by `menuColors` so it all reads whatever the color. Navy here is for a menu with none set. Payload
+ * draws everything in it — its links, groups, the site selector, our menu — from its elevation scale, so
+ * the menu gets its own: the base at 0 rising to white at 1000, each step the base mixed with white by
+ * the step / 1000. That is the direction Payload's own dark scale runs, so its parts keep their meaning
+ * (borders low, text high). Text takes 800 and up (4.5:1 and more on any site's base); 400 is 3:1, for borders
+ * only. Held for every color by `tests/unit/admin/menu-colors.test.ts`. Payload's base `.nav` has no
+ * background of its own.
  */
 .nav {
-  --theme-elevation-0: #2b3170;
-  --theme-elevation-50: #363b77;
-  --theme-elevation-100: #40467e;
-  --theme-elevation-150: #4b5085;
-  --theme-elevation-200: #555a8d;
-  --theme-elevation-250: #606494;
-  --theme-elevation-300: #6b6f9b;
-  --theme-elevation-350: #7579a2;
-  --theme-elevation-400: #8083a9;
-  --theme-elevation-450: #8a8eb0;
-  --theme-elevation-500: #9598b8;
-  --theme-elevation-550: #a0a2bf;
-  --theme-elevation-600: #aaadc6;
-  --theme-elevation-650: #b5b7cd;
-  --theme-elevation-700: #bfc1d4;
-  --theme-elevation-750: #caccdb;
-  --theme-elevation-800: #d5d6e2;
-  --theme-elevation-850: #dfe0ea;
-  --theme-elevation-900: #eaeaf1;
-  --theme-elevation-950: #f4f5f8;
+  --menu-base: var(--site-menu-base, #2b3170);
+  --theme-elevation-0: var(--menu-base);
+  --theme-elevation-50: color-mix(in srgb, white 5%, var(--menu-base));
+  --theme-elevation-100: color-mix(in srgb, white 10%, var(--menu-base));
+  --theme-elevation-150: color-mix(in srgb, white 15%, var(--menu-base));
+  --theme-elevation-200: color-mix(in srgb, white 20%, var(--menu-base));
+  --theme-elevation-250: color-mix(in srgb, white 25%, var(--menu-base));
+  --theme-elevation-300: color-mix(in srgb, white 30%, var(--menu-base));
+  --theme-elevation-350: color-mix(in srgb, white 35%, var(--menu-base));
+  --theme-elevation-400: color-mix(in srgb, white 40%, var(--menu-base));
+  --theme-elevation-450: color-mix(in srgb, white 45%, var(--menu-base));
+  --theme-elevation-500: color-mix(in srgb, white 50%, var(--menu-base));
+  --theme-elevation-550: color-mix(in srgb, white 55%, var(--menu-base));
+  --theme-elevation-600: color-mix(in srgb, white 60%, var(--menu-base));
+  --theme-elevation-650: color-mix(in srgb, white 65%, var(--menu-base));
+  --theme-elevation-700: color-mix(in srgb, white 70%, var(--menu-base));
+  --theme-elevation-750: color-mix(in srgb, white 75%, var(--menu-base));
+  --theme-elevation-800: color-mix(in srgb, white 80%, var(--menu-base));
+  --theme-elevation-850: color-mix(in srgb, white 85%, var(--menu-base));
+  --theme-elevation-900: color-mix(in srgb, white 90%, var(--menu-base));
+  --theme-elevation-950: color-mix(in srgb, white 95%, var(--menu-base));
   --theme-elevation-1000: #fff;
   --theme-bg: var(--theme-elevation-0);
   --theme-text: var(--theme-elevation-1000);
   --theme-input-bg: var(--theme-elevation-50);
   --theme-border-color: var(--theme-elevation-150);
-  /* Secondary, with dark text on it (7.0:1; 9.1:1 on its hover), as any button here. */
-  --dd2-brand-accent: var(--dd2-brand-secondary);
-  --dd2-brand-accent-hover: #b4baee;
-  --dd2-brand-on-accent: #14183d;
+  /* The site's second color, as light as it takes to read, with text that reads on it. */
+  --dd2-brand-accent: var(--site-menu-accent, var(--dd2-brand-secondary));
+  --dd2-brand-accent-hover: var(--site-menu-accent-hover, #b4baee);
+  --dd2-brand-on-accent: var(--site-menu-on-accent, #14183d);
 
   background: var(--theme-bg);
   color: var(--theme-text);
@@ -126,4 +130,21 @@
 /* The bar beside the current page in Payload's side menu. */
 .nav__link-indicator {
   background: var(--dd2-brand-accent);
+}
+
+/*
+ * No account link at the end of the top bar (Jason, 2026-12-18): people are managed in Administration → Users, Log out
+ * is in the side menu, and a forgotten password is reset from the sign-in screen. Payload has no setting to
+ * leave it out. `display: none` takes it from the keyboard and screen readers too.
+ */
+.app-header__account {
+  display: none;
+}
+
+/*
+ * Log out just under the menu (Jason, 2026-12-18), where Payload keeps it at the foot of the screen: a long way
+ * from the last item, and on the dashboard, below the band, out of sight until the page is scrolled.
+ */
+.nav__controls {
+  margin-block-start: 24px;
 }

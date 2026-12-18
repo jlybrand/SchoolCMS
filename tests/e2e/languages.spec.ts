@@ -74,12 +74,12 @@ adminTest.describe('the district turns languages on and off', () => {
         )
         await page.goto('/admin/collections/translation-overrides')
         await expect(page).toHaveURL(/\/admin\/translations$/, { timeout: 20_000 })
-        // In the admin's frame, as Languages is (Jason, 2026-12-09): the menu button, the account.
+        // In the admin's frame, as Languages is (Jason, 2026-12-09): the menu button, the top bar.
         await expect(page.getByRole('heading', { level: 1 })).toContainText('Translations')
         await expect(
           page.getByRole('button', { name: /^(Open|Close) Menu$/ }).first(),
         ).toBeVisible()
-        await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+        await expect(page.locator('.app-header')).toBeVisible()
 
         await setKorean(page, false)
         // A shared Korean link lands on the same page in English.

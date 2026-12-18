@@ -1,41 +1,65 @@
 /*
- * The brand band (Jason, 2026-11-18). WHITE in both of Payload's themes, so a district logo made
- * for a white page shows as made; the name in the district's primary (#2b3170 on white, 11.8:1).
- * A primary rule and a secondary stripe below — no text on the secondary, which is 2.4:1 on white.
- * The colors are the `--dd2-brand-*` variables (`admin-brand.css`); on a school manager's band the
- * rule and stripe take the school's two colors instead (`--band-rule`, `--band-stripe`, set on
- * the band by `BrandBand`; Jason, 2026-11-19). Decorative: no text is read against either.
+ * The brand band (Jason, 2026-11-18; as the Leader's message, 2026-12-18): across the top of the dashboard, over
+ * Payload's bar. WHITE words on a deep shade of the site's color (`--band-base`, `menuColors`). The line
+ * beneath is the site's second color: decoration, no text is read against it.
  *
- * Nothing under 15px (all text ≥16px — `admin-text-size.css`): px, since the admin root is 13px. Logical properties only.
+ * Nothing under 15px (all text ≥16px — `admin-text-size.css`): px, since the admin root is 13px. Logical
+ * properties only.
  */
 .band {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 12px 24px;
   align-items: center;
-  margin-block: 16px 8px;
-  padding-block: 14px;
-  padding-inline: 20px;
-  border-radius: 6px;
-  border-block-end: 4px solid var(--band-rule, var(--dd2-brand-primary));
+  padding-block: 12px;
+  /* The breadcrumb's and the screen's own side margin. */
+  padding-inline: var(--gutter-h);
+  border-block-end: 4px solid var(--band-stripe);
+  background: var(--band-base);
+  color: var(--dd2-brand-surface);
+}
+
+/* Logos are made for a white page. */
+.plate {
+  flex: none;
+  padding: 6px;
+  border-radius: 12px;
   background: var(--dd2-brand-surface);
-  box-shadow: inset 0 -8px 0 -4px var(--band-stripe, var(--dd2-brand-secondary));
-  color: var(--dd2-brand-primary);
 }
 
 .logo {
   display: block;
   inline-size: auto;
-  /* Larger (Jason, 2026-11-19): 56px tall was too small to read a school's crest. */
-  max-inline-size: 360px;
-  block-size: auto;
-  max-block-size: 96px;
+  /* Large enough to read a school's crest (Jason, 2026-11-19), and no taller than that (2026-12-18). */
+  max-inline-size: 240px;
+  /* A height of its own: an SVG may have no size to take one from. Its shape is kept. */
+  block-size: 64px;
+  object-fit: contain;
 }
 
 .name {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+/* A phone: the name stays beside the logo. */
+@media (max-width: 768px) {
+  .band {
+    flex-wrap: nowrap;
+    gap: 16px;
+    padding-block: 10px;
+  }
+
+  .logo {
+    max-inline-size: 34vw;
+    block-size: 48px;
+  }
+
+  .name {
+    min-inline-size: 0;
+    font-size: 22px;
+  }
 }
 
 /* The platform's logo on the sign-in screens, and its mark in the breadcrumb's home link. */
