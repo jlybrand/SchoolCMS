@@ -54,6 +54,22 @@
 
 /* ---- Grid ------------------------------------------------------------------------------- */
 
+/*
+ * As wide as the events row — the wide measure, short of the screen's edges, centered on the column — so
+ * seven days fit from a tablet up (Jason, 2026-12-18); in a Columns column, the column's width.
+ */
+.wide {
+  --edge: var(--space-xl);
+  --width: max(100%, min(var(--measure-wide), 100vw - 2 * var(--edge)));
+
+  inline-size: var(--width);
+  margin-inline: calc((100% - var(--width)) / 2);
+}
+
+:global([data-column]) .wide {
+  --width: 100%;
+}
+
 /* The container whose width decides grid or list — the block's, not the window's, so a calendar
    in a narrow column gets the list too. */
 .grid {
@@ -63,20 +79,42 @@
 .months {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
+/* District calendar … ‹ December 2026 › … the icons: the month in the center whatever is beside it. */
 .monthNav {
   align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  justify-content: space-between;
+  display: grid;
+  gap: var(--space-xs) var(--space-sm);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
 
+.monthHeading > *,
+.monthLabel > * {
+  margin-block: 0;
+}
+
+.monthChoice {
+  align-items: center;
+  display: flex;
+  gap: var(--space-xs);
+}
+
+/* Room for the longest name, so the arrows stay put as the months change. */
 .monthLabel {
-  flex: 1 1 auto;
+  min-inline-size: 11rem;
   text-align: center;
+}
+
+/* The arrows point the way the months go, which mirrors in a right-to-left language. */
+.arrow {
+  block-size: 1.375rem;
+  inline-size: 1.375rem;
+}
+
+.arrow:dir(rtl) {
+  transform: scaleX(-1);
 }
 
 .navButton,
@@ -104,15 +142,23 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* One rounded card: the table draws the outside, each cell only its start and top lines. */
 .table {
-  border-collapse: collapse;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-grid);
+  border-collapse: separate;
+  border-radius: var(--radius-sm);
+  border-spacing: 0;
   inline-size: 100%;
   table-layout: fixed;
 }
 
 .table th {
+  color: var(--color-text-muted);
   font-weight: 600;
-  padding-block: var(--space-xs);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-xs);
+  text-align: start;
 }
 
 .table abbr {
@@ -121,21 +167,30 @@
 
 .day,
 .outside {
-  border: 1px solid var(--color-border);
-  block-size: 6rem;
-  padding: var(--space-2xs);
+  border-block-start: 1px solid var(--color-border-grid);
+  block-size: 7.5rem;
+  padding: var(--space-xs);
   vertical-align: top;
 }
 
-/* Days outside the month are blank cells, unfilled: the one gray cell is today. */
-.outside {
-  background: var(--color-surface);
+.day:not(:first-child),
+.outside:not(:first-child) {
+  border-inline-start: 1px solid var(--color-border-grid);
 }
 
-/* Today (Jason, 2026-11-19): the whole cell slightly gray, not a color behind its number.
-   Screen readers hear it from `aria-current="date"`. */
+/* The last week's corners follow the card's, for when today is one of them. */
+.table tbody tr:last-child > :first-child {
+  border-end-start-radius: calc(var(--radius-sm) - 1px);
+}
+
+.table tbody tr:last-child > :last-child {
+  border-end-end-radius: calc(var(--radius-sm) - 1px);
+}
+
+/* Today (Jason, 2026-12-18): the whole cell in a light tint of the site's color. Screen readers
+   hear it from `aria-current="date"`. */
 .day[aria-current='date'] {
-  background: var(--color-surface-raised);
+  background: var(--color-brand-tint);
 }
 
 .dayNumber {
@@ -152,9 +207,7 @@
   padding-inline-start: 0;
 }
 
-/* An event in a day: its title, as a button that looks like a label. Full width, so it is an easy
-   target. */
-.dayEvent,
+/* An event's title in the phone's list and the events row: a button that reads as a link. */
 .agendaEvent {
   background: none;
   border: 0;
@@ -166,9 +219,21 @@
   text-decoration: underline;
 }
 
+/* An event in a day: a quiet label with a line of the site's color, paler than today's cell so that
+   stands out. Full width, so it is an easy target. */
 .dayEvent {
-  font-size: 1em;
+  background: var(--color-page);
+  border: 0;
+  border-inline-start: 3px solid var(--color-brand);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  cursor: pointer;
+  font: inherit;
   inline-size: 100%;
+  line-height: 1.3;
+  padding-block: var(--space-2xs);
+  padding-inline: var(--space-xs);
+  text-align: start;
   /* Whole words only (Jason, 2026-11-19): a title wraps between words, never inside one. A
      single word wider than the cell ends in "…" at its edge rather than spilling into the next
      day; the event's dialog shows it whole. The focus ring is outside the box, so it is not cut. */
@@ -179,13 +244,47 @@
   word-break: normal;
 }
 
+.dayEvent:hover {
+  text-decoration: underline;
+}
+
+/* On today's tint, the label is white. */
+.day[aria-current='date'] .dayEvent {
+  background: var(--color-surface);
+}
+
 .agenda {
   display: none;
 }
 
-/* Narrow: seven columns cannot be read, so the month's events are listed instead. `display: none`
-   takes the hidden one out of the accessibility tree too, so nothing is announced twice. */
-@container (width < 30rem) {
+/* A tablet held upright: the heading on its own line, and less space around the words, so long ones
+   fit their day. */
+@container (width < 56rem) {
+  .monthHeading {
+    grid-column: 1 / -1;
+  }
+
+  .monthChoice {
+    grid-column: 2;
+  }
+
+  .day,
+  .outside {
+    padding: var(--space-2xs);
+  }
+
+  .table th {
+    padding-inline: var(--space-2xs);
+  }
+
+  .dayEvent {
+    padding-inline: var(--space-2xs);
+  }
+}
+
+/* Narrower than a tablet: seven columns cannot be read, so the month's events are listed instead.
+   `display: none` takes the hidden one out of the accessibility tree too, so nothing is announced twice. */
+@container (width < 40rem) {
   .table {
     display: none;
   }
@@ -194,10 +293,18 @@
     display: block;
   }
 
-  /* The month's name on its own line, above the two buttons. */
-  .monthLabel {
-    flex-basis: 100%;
-    order: -1;
+  /* A phone: the month across the screen, then the icons. */
+  .monthChoice,
+  .monthNav > .toolbar {
+    grid-column: 1 / -1;
+  }
+
+  .monthNav {
+    row-gap: var(--space-md);
+  }
+
+  .monthChoice {
+    justify-content: space-between;
   }
 }
 
@@ -239,16 +346,23 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-2xs);
+  justify-content: flex-end;
+  /* At the end of the line (Jason, 2026-12-18): beside the month in a grid, on its own over a list. */
+  margin-inline-start: auto;
+}
+
+/* Over a list, which is not in a column with its own gap. */
+.root .toolbar:not(.monthNav > *) {
   margin-block-end: var(--space-sm);
 }
 
-/* Filter and Print: icon buttons, named in words for screen readers. 44px square (2.5.5). */
+/* The month's arrows, Filter, Subscribe and Print: icon buttons, named in words for screen readers. 44px square (2.5.5). */
 .iconButton {
   align-items: center;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   color: var(--color-text);
   cursor: pointer;
   display: inline-flex;
@@ -258,8 +372,14 @@
   padding: 0;
 }
 
-.iconButton:hover {
-  background: var(--color-surface-raised);
+.iconButton:hover:not(:disabled) {
+  background: var(--color-brand-tint);
+}
+
+.iconButton:disabled {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  cursor: default;
 }
 
 .iconButton:focus-visible {
@@ -383,6 +503,7 @@
   }
 
   .toolbar,
+  .monthChoice button,
   .navButton {
     display: none;
   }
@@ -402,7 +523,7 @@
     text-decoration: none;
   }
 
-  /* Today keeps its gray on paper: browsers drop backgrounds when printing. */
+  /* Today keeps its tint on paper: browsers drop backgrounds when printing. */
   .day[aria-current='date'] {
     print-color-adjust: exact;
   }

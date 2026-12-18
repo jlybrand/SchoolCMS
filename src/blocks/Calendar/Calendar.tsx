@@ -348,8 +348,15 @@ export const Calendar = ({ block, baseLevel }: CalendarProps) => {
     const labelId = `${block.id}-month`
     return (
       <div className={styles.grid}>
-        <CalendarToolbar />
         <MonthSwitcher
+          tools={<CalendarToolbar />}
+          heading={
+            block.heading === null ? null : (
+              <Heading id={`${block.id}-heading`} level={baseLevel}>
+                {block.heading}
+              </Heading>
+            )
+          }
           nextLabel={ui().nextMonth}
           previousLabel={ui().previousMonth}
           labelId={labelId}
@@ -378,6 +385,24 @@ export const Calendar = ({ block, baseLevel }: CalendarProps) => {
     )
   }
 
+  /** The grid draws its own heading, on the month's line, and is wider than the words around it. */
+  const whole =
+    block.display === 'grid' ? (
+      block.heading === null ? (
+        <div className={styles.wide}>{body(baseLevel)}</div>
+      ) : (
+        <section aria-labelledby={`${block.id}-heading`} className={styles.wide}>
+          {body(nextHeadingLevel(baseLevel))}
+        </section>
+      )
+    ) : block.heading === null ? (
+      body(baseLevel)
+    ) : (
+      <Section heading={block.heading} headingId={`${block.id}-heading`} level={baseLevel}>
+        {body(nextHeadingLevel(baseLevel))}
+      </Section>
+    )
+
   return (
     <CalendarFilterRoot
       calendars={block.calendars}
@@ -386,13 +411,7 @@ export const Calendar = ({ block, baseLevel }: CalendarProps) => {
       // The client half's words, in the page's language (Phase 7 PR 2b).
       words={ui()}
     >
-      {block.heading === null ? (
-        body(baseLevel)
-      ) : (
-        <Section heading={block.heading} headingId={`${block.id}-heading`} level={baseLevel}>
-          {body(nextHeadingLevel(baseLevel))}
-        </Section>
-      )}
+      {whole}
     </CalendarFilterRoot>
   )
 }

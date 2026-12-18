@@ -83,6 +83,8 @@ describe('design tokens: contrast (`07` §3)', () => {
       '--color-surface-raised',
       '--color-page',
       '--color-border',
+      // The lines between a calendar's days (2026-12-18): the same, the days being a table in the markup.
+      '--color-border-grid',
       // Decorative rules only, like `--color-border` — see its declaration in tokens.css.
       '--color-accent',
     ]
