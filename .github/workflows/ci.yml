@@ -105,9 +105,9 @@ jobs:
   # times that, which is headroom for a cold cache and still fails a hang in minutes.
   #
   # Gate order per `06` §3 — fail fast:
-  # typecheck -> lint -> unit -> integration -> build -> e2e -> axe -> lighthouse
-  # The component axe gate runs alongside e2e: it needs neither a database nor a Next build,
-  # so there is nothing to gain by making it wait for one.
+  # typecheck + lint first; then unit, integration, e2e + axe, the component axe gate and
+  # Lighthouse side by side (Jason, 2026-12-18). Every one must still pass; none waits for another,
+  # which is what made a run 20 minutes.
   static:
     name: typecheck + lint
     runs-on: ubuntu-latest
@@ -142,11 +142,38 @@ jobs:
       - name: Lint (includes both Phase 0 guardrails)
         run: pnpm run lint
 
-  test:
-    name: unit + integration
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: static
+    # No Postgres: nothing in tests/unit reaches a database.
+    env:
+      PAYLOAD_SECRET: ci-only-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '${{ env.NODE_VERSION }}'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Unit tests (includes the guardrail suites)
+        run: pnpm run test:unit
+
+  # Two machines, each with half the test files and a Postgres of its own. Files still run one at a
+  # time against their database, which is what keeps the isolation suite steady (`vitest.config.ts`).
+  integration:
+    name: integration (${{ matrix.shard }} of 2)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: static
+    strategy:
+      # One half failing does not hide what the other would have said.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
       postgres:
         image: postgres:18
@@ -177,20 +204,18 @@ jobs:
           node-version: '${{ env.NODE_VERSION }}'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Unit tests (includes the guardrail suites)
-        run: pnpm run test:unit
       - name: Integration tests
         # Includes the adversarial cross-tenant suite, which is the primary isolation
         # guarantee (`03` §6.4, `06` §2.2) rather than a secondary check. If this step is
         # not reaching Postgres, that guarantee is unenforced — it must fail loudly, never
         # be skipped.
-        run: pnpm run test:integration
+        run: pnpm run test:integration --shard=${{ matrix.shard }}/2
 
   components:
     name: component axe gate (Storybook, LTR + RTL)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [changes, test]
+    needs: [changes, static]
     if: needs.changes.outputs.components == 'true'
     # Playwright's own image: Chromium and every system library it needs are already in it, so
     # nothing is fetched from Ubuntu's package mirrors — which went unreachable from GitHub's
@@ -223,16 +248,20 @@ jobs:
   # The WHOLE e2e suite — not only `@smoke`. Smoke alone let a regression in a spec it does not
   # tag reach a PR (2026-11-12: `page-toolbar.spec.ts`, when the page header changed).
   #
-  # ONE machine, TWO workers (Jason, 2026-11-17), in place of two shards that each installed,
-  # built and seeded on their own: the same suite, one build instead of two. Two workers share
-  # one `next start`; locally the suite runs at four. Pull requests only — a merge's PR ran it.
+  # THREE machines, TWO workers each (Jason, 2026-12-18), each with its own build, database and
+  # server. It was one machine from 2026-11-17, to save minutes; the repository is public now and
+  # minutes are free, so waiting is the cost. Pull requests only — a merge's PR ran it.
   e2e:
-    name: build + e2e + axe gate
+    name: build + e2e + axe gate (${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
-    # The whole suite at two workers, after a build: ~10 minutes.
-    timeout-minutes: 30
-    needs: test
+    timeout-minutes: 20
+    needs: static
     if: github.event_name == 'pull_request'
+    strategy:
+      # One third failing does not hide what the others would have said.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     # Playwright's own image, for the reason the component job gives. Inside a container job
     # the Postgres service is reached by its name, `postgres`, not through a published port.
     container: mcr.microsoft.com/playwright:v1.62.1-noble
@@ -308,11 +337,23 @@ jobs:
         env:
           TRANSLATION_ENGINE: fake
       - name: E2E + axe gate (zero critical/serious to merge)
-        run: pnpm exec playwright test --workers=2
+        # The projects are NAMED because Playwright never splits a project another one depends on,
+        # and `languages-switch` depends on `chromium`: a bare `--shard` would run all of
+        # `chromium` on more than one machine. A new project in playwright.config.ts must be added
+        # here or to the step below, or CI does not run it
+        # (`tests/unit/guardrails/ci-e2e-projects.test.ts` fails until it is).
+        run: >-
+          pnpm exec playwright test --workers=2
+          --project=chromium --project=chromium-rtl --shard=${{ matrix.shard }}/3
+      - name: E2E — the Languages switch, alone
+        # It turns a language off for every site, so nothing may run beside it. `--no-deps`: the
+        # step above has just signed in, and its session file is still here.
+        if: matrix.shard == 1
+        run: pnpm exec playwright test --workers=1 --project=languages-switch --no-deps
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 
@@ -320,7 +361,7 @@ jobs:
     name: lighthouse budget
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [changes, e2e]
+    needs: [changes, static]
     if: needs.changes.outputs.public == 'true'
     # Postgres and the seed step mirror the `e2e` job above, and for the same reason: the
     # public site resolves a tenant from the request Host and 404s an unknown one by design

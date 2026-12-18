@@ -28,8 +28,8 @@ against the production directory.
 ## 2. CI/CD pipeline
 
 ```
-PR:   typecheck → lint (boundary + logical-properties) → unit → integration → build
-      → e2e (full, one machine) → axe gate → Lighthouse budget* → Preview deploy
+PR:   typecheck → lint (boundary + logical-properties) → side by side: unit, integration,
+      build + e2e (full) + axe gate, Lighthouse budget* → Preview deploy
       (* and the component axe gate and dependency audit: only when the PR can affect them — `06` §3)
       (a DRAFT PR runs nothing; marking it ready runs the above)
 main: typecheck → lint → unit → integration (the PR ran the rest) → Staging deploy → DB migration (guarded) → post-deploy smoke + a11y

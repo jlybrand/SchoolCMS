@@ -9,7 +9,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   /**
-   * CI runs serially. Locally, 4 — not Playwright's default of half the cores: every worker
+   * CI passes its own `--workers=2` (`.github/workflows/ci.yml`). Locally, 4 — not Playwright's default of half the cores: every worker
    * shares one `next start`, and at 16 workers it drops connections (ECONNRESET) and lets clicks
    * land before hydration, failing a different spec on most full runs. At 4 a full run takes
    * ~2m instead of ~1.5m.
